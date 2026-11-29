@@ -2436,3 +2436,94 @@
       font-size: 9.5px; background: rgba(16, 185, 129, 0.2); color: #6ee7b7;
       border: 1px solid rgba(16, 185, 129, 0.45); padding: 1px 5px; border-radius: 4px; font-weight: 800;
     }
+
+    /* ===== ワンタップ「おまかせ編成」ボタン＆通知バナー ===== */
+    .dx-auto-deck-btn {
+      padding: 3px 9px;
+      font-size: 10.5px;
+      font-weight: 800;
+      border: 1px solid rgba(251, 191, 36, 0.55) !important;
+      background: rgba(245, 158, 11, 0.16) !important;
+      color: #fde68a !important;
+      white-space: nowrap;
+    }
+    .dx-auto-deck-btn:hover {
+      background: rgba(245, 158, 11, 0.28) !important;
+    }
+    .dx-auto-deck-btn.is-locked {
+      border-color: rgba(148, 163, 184, 0.32) !important;
+      background: rgba(15, 23, 42, 0.55) !important;
+      color: #94a3b8 !important;
+      font-weight: 700;
+    }
+    .dx-deck-notice {
+      padding: 7px 9px;
+      border-radius: 7px;
+      margin-bottom: 7px;
+      font-size: 10.5px;
+      line-height: 1.45;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(15, 23, 42, 0.72);
+      color: #e0f2fe;
+    }
+    .dx-deck-notice--applied {
+      border-color: rgba(250, 204, 21, 0.48);
+      background: rgba(120, 53, 15, 0.24);
+      color: #fef3c7;
+    }
+    .dx-deck-notice--lock {
+      border-color: rgba(148, 163, 184, 0.4);
+      background: rgba(15, 23, 42, 0.75);
+      color: #cbd5e1;
+    }
+    .dx-deck-notice-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+    .dx-deck-notice-close {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 12px;
+      cursor: pointer;
+      padding: 0 3px;
+      line-height: 1;
+    }
+    .dx-deck-notice-diffs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 3px;
+    }
+    .dx-deck-diff-chip {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+    }
+    .dx-deck-diff-chip em {
+      font-style: normal;
+      font-weight: 900;
+      color: #6ee7b7;
+    }
+    .dx-deck-notice-sub {
+      font-size: 10px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+    .dx-deck-notice-lock {
+      font-size: 9.5px;
+      color: #fcd34d;
+      margin-top: 4px;
+    }
+    .dx-deck-notice-foot {
+      font-size: 9.5px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }

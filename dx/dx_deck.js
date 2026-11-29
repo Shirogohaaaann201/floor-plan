@@ -29,6 +29,8 @@
   let _pendingProceedFn = null;
   let _confirmKey = null;
   let _confirmTimer = null;
+  let _missionNotice = null;   // { stageKey, tone, title, changes, reasons, lockedNotes }
+  let _preNotice = null;       // { tone, title, changes, reasons, lockedNotes }
 
   function init(ctx) {
     _ctx = ctx || {};
@@ -343,6 +345,8 @@
     gs.company.activePresetId = found.id;
     copyDeckIntoCo(gs.company, found);
     _missionTempDeck = null;
+    _missionNotice = null;
+    _preNotice = null;
     _officeRenamingId = null;
     _preRenamingId = null;
     clearConfirm(true);
@@ -467,18 +471,21 @@
     _missionTempDeck = {
       basePresetId: deckObj.basePresetId || 'preset_1',
       slotOverrides: norm.slotOverrides,
-      customSlots: norm.customSlots
+      customSlots: norm.customSlots,
+      isRecommended: Boolean(deckObj.isRecommended)
     };
   }
 
   function clearMissionTempDeck() {
     _missionTempDeck = null;
+    _missionNotice = null;
   }
 
   function revertMissionTempDeck() {
     callInitAudio();
     callPlaySound('rotate');
     _missionTempDeck = null;
+    _missionNotice = null;
     if (_ctx.showFloatingText) {
       _ctx.showFloatingText('↩ プリセットの標準構成に戻しました', '#38bdf8');
     }
@@ -616,6 +623,482 @@
   }
 
   /* ============================================================
+     3.5 案件向けワンタップ「おまかせ編成」（Rank 2解放 / 75〜80点たたき台）
+  ============================================================ */
+  function isRecommendUnlocked(co) {
+    const targetCo = co || (getGameState() && getGameState().company);
+    return Boolean(targetCo && Number(targetCo.officeLevel || 0) >= 1);
+  }
+
+  function getStageKey(stage) {
+    if (!stage) return '';
+    return [
+      stage.name || '',
+      stage.lotType || '',
+      (stage.client && stage.client.name) || ''
+    ].join('|');
+  }
+
+  function getStageLotMetrics(stage) {
+    const blocked = Array.from({ length: 12 }, () => new Uint8Array(12));
+    const obsList = (stage && Array.isArray(stage.obstacles)) ? stage.obstacles : [];
+    for (const obs of obsList) {
+      if (!obs) continue;
+      const r0 = Math.max(0, Number(obs.r) || 0);
+      const c0 = Math.max(0, Number(obs.c) || 0);
+      const h = Math.max(0, Number(obs.h) || 1);
+      const w = Math.max(0, Number(obs.w) || 1);
+      const r1 = Math.min(12, r0 + h);
+      const c1 = Math.min(12, c0 + w);
+      for (let r = r0; r < r1; r++) {
+        for (let c = c0; c < c1; c++) {
+          blocked[r][c] = 1;
+        }
+      }
+    }
+    let blockedCount = 0;
+    for (let r = 0; r < 12; r++) {
+      for (let c = 0; c < 12; c++) {
+        if (blocked[r][c]) blockedCount++;
+      }
+    }
+    const usableCells = Math.max(0, 144 - blockedCount);
+    return {
+      lotType: (stage && stage.lotType) || '',
+      usableCells,
+      isTiny: usableCells <= 30,
+      isSmall: usableCells <= 44,
+      isLarge: usableCells >= 75
+    };
+  }
+
+  function resolveEffectiveSlotId(normDeck, slotDef) {
+    if (!slotDef) return null;
+    const pMap = getPieceMap();
+    const ov = normDeck && normDeck.slotOverrides && normDeck.slotOverrides[slotDef.id];
+    if (ov && pMap[ov] && isPieceAllowedSafe(slotDef, pMap[ov]) && isPieceUnlockedSafe(ov)) {
+      return ov;
+    }
+    return slotDef.defaultPieceId;
+  }
+
+  function computeDeckDiff(baseDeck, nextDeck) {
+    const pMap = getPieceMap();
+    const slots = getUpgradeSlots();
+    const customCnt = getCustomSlotsCount();
+    const baseNorm = normalizeDeckObj(baseDeck);
+    const nextNorm = normalizeDeckObj(nextDeck);
+    const changes = [];
+
+    for (const slot of slots) {
+      const fromId = resolveEffectiveSlotId(baseNorm, slot);
+      const toId = resolveEffectiveSlotId(nextNorm, slot);
+      if (fromId !== toId) {
+        changes.push({
+          label: slot.label,
+          fromId,
+          toId,
+          fromName: (pMap[fromId] && pMap[fromId].name) || fromId,
+          toName: (pMap[toId] && pMap[toId].name) || toId
+        });
+      }
+    }
+
+    for (let i = 0; i < customCnt; i++) {
+      const rawA = baseNorm.customSlots[i];
+      const rawB = nextNorm.customSlots[i];
+      const fromId = (rawA && pMap[rawA] && isPieceUnlockedSafe(rawA)) ? rawA : null;
+      const toId = (rawB && pMap[rawB] && isPieceUnlockedSafe(rawB)) ? rawB : null;
+      if (fromId !== toId) {
+        changes.push({
+          label: `追加枠${i + 1}`,
+          fromId,
+          toId,
+          fromName: fromId ? ((pMap[fromId] && pMap[fromId].name) || fromId) : '空枠',
+          toName: toId ? ((pMap[toId] && pMap[toId].name) || toId) : '空枠'
+        });
+      }
+    }
+
+    return changes;
+  }
+
+  function buildRecommendedDeckForMission(stage, compareBaseDeck = null) {
+    if (!stage || stage.isTutorial) return null;
+
+    const pMap = getPieceMap();
+    const slots = getUpgradeSlots();
+    const customCnt = getCustomSlotsCount();
+    const tEnum = getT();
+
+    const hasReq = (id) => Array.isArray(stage.requests) && stage.requests.some(r => r && r.id === id);
+    const hasOpt = (id) => Array.isArray(stage.optionalRequests) && stage.optionalRequests.some(o => o && o.id === id);
+    const canAssign = (pid) => Boolean(pid && pMap[pid] && isPieceUnlockedSafe(pid));
+
+    const ov = {};
+    const cust = Array(customCnt).fill(null);
+    const reasons = [];
+    const lockedNotes = [];
+
+    const addReason = (txt) => {
+      if (txt && !reasons.includes(txt)) reasons.push(txt);
+    };
+    const addLockedNote = (txt) => {
+      if (txt && !lockedNotes.includes(txt)) lockedNotes.push(txt);
+    };
+    const tryAssignSlot = (slotId, pieceId, reasonText, lockedLabel = null) => {
+      const slot = slots.find(s => s.id === slotId);
+      const p = pMap[pieceId];
+      if (!slot || !p || !isPieceAllowedSafe(slot, p)) return false;
+      if (!isPieceUnlockedSafe(pieceId)) {
+        if (lockedLabel) addLockedNote(lockedLabel);
+        return false;
+      }
+      if (pieceId === slot.defaultPieceId) {
+        delete ov[slotId];
+      } else {
+        ov[slotId] = pieceId;
+      }
+      if (reasonText) addReason(reasonText);
+      return true;
+    };
+
+    const metrics = getStageLotMetrics(stage);
+    const isCompact = hasReq('compact_living') || metrics.isTiny;
+    const isTight = isCompact || metrics.isSmall;
+    const reqPieceId = stage.requiredPieceId || null;
+
+    // A. 浴室枠（風呂トイレ別・2浴室時はUB回避、大浴室要望時は大型浴室(4)）
+    if (hasReq('btsep') || hasReq('reno_no_ub') || hasReq('bath2')) {
+      if (hasOpt('opt-bath') && !isCompact && metrics.usableCells >= 40 && canAssign('bath-wide')) {
+        tryAssignSlot('bath_slot_1', 'bath-wide', '分離条件＆ゆったり浴室向けに「大型浴室(4)」を編成');
+      } else {
+        tryAssignSlot('bath_slot_1', 'bath', '「風呂・トイレ別」/浴室2つ向けに独立「浴室(2)」を編成');
+      }
+    } else if (hasOpt('opt-bath') && !isCompact && metrics.usableCells >= 40 && canAssign('bath-wide')) {
+      tryAssignSlot('bath_slot_1', 'bath-wide', '任意「ゆったり浴室」向けに「大型浴室(4)」を編成');
+    }
+
+    // B. 洗面枠（ランドリー室・家事動線）
+    if (hasReq('req_laundry') || reqPieceId === 'wash-laundry') {
+      tryAssignSlot('wash_slot_1', 'wash-laundry', '必須「ランドリー室(2)」を編成', 'ランドリー室(2)');
+    } else if ((hasOpt('opt-housework') || hasOpt('opt-circulation')) && !isCompact && metrics.usableCells >= 45 && canAssign('wash-laundry')) {
+      tryAssignSlot('wash_slot_1', 'wash-laundry', '家事/回遊動線向けに「ランドリー室(2)」を編成');
+    }
+
+    // C. 収納枠（ガレージ優先、それ以外は収納要望でWIC）
+    if (hasReq('req_garage') || reqPieceId === 'closet-garage') {
+      tryAssignSlot('closet_slot_1', 'closet-garage', '必須「土間ガレージ(4)」を編成', '土間ガレージ(4)');
+    } else if ((hasReq('closet4') || hasReq('closet2') || hasOpt('opt-closet2')) && canAssign('closet-2')) {
+      tryAssignSlot('closet_slot_1', 'closet-2', '収納要望向けに「WIC収納(2)」を編成');
+    }
+
+    // D. 設備汎用枠（トイレ2箇所が不要なら大型収納補強へ活用可）
+    if (!hasReq('toilet2')) {
+      const closetSlotId = ov.closet_slot_1 || 'closet';
+      const curClosetCells = 1 + (closetSlotId === 'closet-2' ? 2 : (closetSlotId === 'closet-garage' ? 0 : 1));
+      if ((hasReq('closet4') && curClosetCells < 4) || ((hasReq('closet2') || hasOpt('opt-closet2')) && curClosetCells < 2)) {
+        if (canAssign('closet-2')) {
+          tryAssignSlot('utility_slot_1', 'closet-2', '収納マス確保のため設備枠①を「WIC収納(2)」に変更');
+        } else {
+          tryAssignSlot('utility_slot_1', 'closet', '収納マス確保のため設備枠①を「収納(1)」に変更');
+        }
+      }
+    }
+
+    // E. 居室枠①〜③（特注専用部屋 → 和室 → 広々居室の順で無理なく割当）
+    const roomQueue = ['room_slot_1', 'room_slot_2', 'room_slot_3'];
+    const popRoomSlot = () => roomQueue.shift();
+    let placedLargeBed = false;
+
+    if (hasReq('req_studio') || reqPieceId === 'room-studio') {
+      const sid = popRoomSlot();
+      if (sid) tryAssignSlot(sid, 'room-studio', '必須「防音書斎(2)」を編成', '防音書斎(2)');
+    }
+    if (hasReq('req_sunroom') || reqPieceId === 'room-sunroom') {
+      const sid = popRoomSlot();
+      if (sid) tryAssignSlot(sid, 'room-sunroom', '必須「サンルーム(2)」を編成', 'サンルーム(2)');
+    }
+    if (hasOpt('opt-washitsu') && roomQueue.length > 0) {
+      if (hasReq('bed_large') && !isCompact && metrics.usableCells >= 55 && canAssign('room-wa2')) {
+        const sid = popRoomSlot();
+        tryAssignSlot(sid, 'room-wa2', '「和の趣」＆広々居室向けに「和室(中6)」を編成');
+        placedLargeBed = true;
+      } else if (canAssign('room-wa')) {
+        const sid = popRoomSlot();
+        tryAssignSlot(sid, 'room-wa', '任意「和の趣」向けに「和室(4)」を編成');
+      } else if (canAssign('room-wa2')) {
+        const sid = popRoomSlot();
+        tryAssignSlot(sid, 'room-wa2', '任意「和の趣」向けに「和室(中6)」を編成');
+        placedLargeBed = true;
+      } else {
+        addLockedNote('和室(4)');
+      }
+    }
+    if (hasReq('bed_large') && !placedLargeBed && !isCompact && metrics.usableCells >= 45 && roomQueue.length > 0) {
+      if (canAssign('room-23')) {
+        const sid = popRoomSlot();
+        tryAssignSlot(sid, 'room-23', '必須「広々居室」向けに「洋室(中6)」を編成');
+      } else if (canAssign('room-wa2')) {
+        const sid = popRoomSlot();
+        tryAssignSlot(sid, 'room-wa2', '必須「広々居室」向けに「和室(中6)」を編成');
+      }
+    }
+
+    // F. LDK枠（大型要望/大敷地は大型LDK(6)止まりで余白残し、極小・細長はスリムDK(3)）
+    if ((hasOpt('opt-ldk8') || (hasReq('ldk2') && metrics.usableCells >= 70) || metrics.isLarge) && !isCompact && canAssign('ldk-23')) {
+      tryAssignSlot('ldk_slot_1', 'ldk-23', '広いLDK/大型敷地向けに「大型LDK(6)」を編成');
+    }
+    if ((isTight || metrics.lotType === 'narrow_strip' || metrics.lotType === 'crank') && canAssign('ldk-l')) {
+      tryAssignSlot('ldk_slot_2', 'ldk-l', '省スペース/細長敷地向けに「スリムDK(3)」を編成');
+    }
+
+    // G. 廊下枠（ホワイエ/長廊下/変形地向け。極小地は小回り重視で標準維持）
+    if (hasOpt('opt-foyer') && !isCompact && metrics.usableCells >= 40 && canAssign('corr-s')) {
+      tryAssignSlot('corr_slot_2', 'corr-s', '任意「大ホワイエ」向けに「広間廊下(4)」を編成');
+    } else if (['crank', 'flag_lot', 'l_shape', 'u_shape', 'hourglass', 'courtyard'].includes(metrics.lotType) && !isCompact && canAssign('corr-t')) {
+      tryAssignSlot('corr_slot_2', 'corr-t', '変形/分岐敷地向けに「廊下(T4)」を編成');
+    }
+    if ((hasOpt('opt-corridor') || metrics.isLarge) && !isCompact && canAssign('corr-i3')) {
+      tryAssignSlot('corr_slot_1', 'corr-i3', '長廊下/大型敷地向けに「廊下(長3)」を編成');
+    }
+
+    // H. 20枠で1周目条件が未達の場合のみ最小限の追加枠を補完（無闇にデッキを膨らませない）
+    const candidateDeck = { slotOverrides: ov, customSlots: cust };
+    const countSim = () => {
+      const ids = getActiveDeckIdsSafe(candidateDeck);
+      let sepToilet = 0;
+      let totalBath = 0;
+      let sepBath = 0;
+      let normalCloset = 0;
+      for (const pid of ids) {
+        const p = pMap[pid];
+        if (!p) continue;
+        if (p.cat === tEnum.TOILET) sepToilet++;
+        if (p.cat === tEnum.BATH) {
+          totalBath++;
+          if (pid !== 'unit-bath') sepBath++;
+        }
+        if (p.cat === tEnum.CLOSET && pid !== 'closet-garage') {
+          normalCloset += countCells(p.shape);
+        }
+      }
+      return { sepToilet, totalBath, sepBath, normalCloset };
+    };
+    const pushCustom = (pid, reasonText) => {
+      if (!canAssign(pid)) return false;
+      const idx = cust.indexOf(null);
+      if (idx < 0) return false;
+      cust[idx] = pid;
+      if (reasonText) addReason(reasonText);
+      return true;
+    };
+
+    if (hasReq('toilet2')) {
+      let sim = countSim();
+      while (sim.sepToilet < 2) {
+        if (!pushCustom('toilet', 'トイレ2箇所要件のため追加枠へ「トイレ」を補完')) break;
+        sim = countSim();
+      }
+    }
+    if (hasReq('bath2')) {
+      const needSep = hasReq('btsep') || hasReq('reno_no_ub');
+      let sim = countSim();
+      while ((needSep ? sim.sepBath : sim.totalBath) < 2) {
+        if (!pushCustom('bath', '浴室2つ要件のため追加枠へ「浴室(2)」を補完')) break;
+        sim = countSim();
+      }
+    }
+    if (hasReq('closet4') || hasReq('closet2')) {
+      const targetCloset = hasReq('closet4') ? 4 : 2;
+      let sim = countSim();
+      while (sim.normalCloset < targetCloset) {
+        const needLeft = targetCloset - sim.normalCloset;
+        const pickPid = (needLeft >= 2 && canAssign('closet-2')) ? 'closet-2' : 'closet';
+        if (!pushCustom(pickPid, `収納${targetCloset}マス要件のため追加枠へ「${pMap[pickPid].name}」を補完`)) break;
+        sim = countSim();
+      }
+    }
+
+    const finalDiag = diagnoseMissionDeck(stage, candidateDeck);
+    const changes = compareBaseDeck ? computeDeckDiff(compareBaseDeck, candidateDeck) : [];
+
+    return {
+      deck: candidateDeck,
+      diag: finalDiag,
+      changes,
+      reasons,
+      lockedNotes
+    };
+  }
+
+  function renderRecommendNoticeHtml(notice, context = 'mission') {
+    if (!notice || !notice.title) return '';
+    const dismissFn = context === 'pre' ? 'DXDeck.dismissPreNotice()' : 'DXDeck.dismissMissionNotice()';
+    const changesHtml = (Array.isArray(notice.changes) && notice.changes.length > 0)
+      ? `<div class="dx-deck-notice-diffs">${notice.changes.map(ch =>
+          `<span class="dx-deck-diff-chip"><strong>${escHtml(ch.label)}</strong>: ${escHtml(ch.fromName)} → <em>${escHtml(ch.toName)}</em></span>`
+        ).join('')}</div>`
+      : '';
+    const reasonsHtml = (!changesHtml && Array.isArray(notice.reasons) && notice.reasons.length > 0)
+      ? `<div class="dx-deck-notice-sub">${notice.reasons.slice(0, 3).map(r => escHtml(r)).join(' ／ ')}</div>`
+      : '';
+    const detailHtml = notice.detail
+      ? `<div class="dx-deck-notice-sub">${escHtml(notice.detail)}</div>`
+      : '';
+    const lockedHtml = (Array.isArray(notice.lockedNotes) && notice.lockedNotes.length > 0)
+      ? `<div class="dx-deck-notice-lock">🔒 未開発のため対象外: ${notice.lockedNotes.map(n => escHtml(n)).join('・')}（オフィス＞開発で解放可）</div>`
+      : '';
+    const hintFoot = notice.tone === 'applied'
+      ? `<div class="dx-deck-notice-foot">※ 要件を満たす基本編成です。大型寄せ・特化コンボは「調整する」で自由に上乗せできます。</div>`
+      : '';
+
+    return `
+      <div class="dx-deck-notice dx-deck-notice--${escHtml(notice.tone || 'info')}">
+        <div class="dx-deck-notice-head">
+          <span>${escHtml(notice.title)}</span>
+          <button type="button" class="dx-deck-notice-close" onclick="${dismissFn}" aria-label="閉じる">✕</button>
+        </div>
+        ${detailHtml}
+        ${changesHtml}
+        ${reasonsHtml}
+        ${lockedHtml}
+        ${hintFoot}
+      </div>
+    `;
+  }
+
+  function dismissMissionNotice() {
+    _missionNotice = null;
+    renderMissionDeckPanel(getStage());
+  }
+
+  function dismissPreNotice() {
+    _preNotice = null;
+    renderPrePuzzleModal();
+  }
+
+  function applyRecommendedToMission() {
+    const gs = getGameState();
+    const stg = getStage();
+    const co = gs && gs.company;
+    if (!co || !stg || stg.isTutorial) return;
+
+    callInitAudio();
+    const sKey = getStageKey(stg);
+    if (!isRecommendUnlocked(co)) {
+      callPlaySound('tap');
+      _missionNotice = {
+        stageKey: sKey,
+        tone: 'lock',
+        title: '🔒 Rank 2「地元事務所」へ移転で解放',
+        detail: '序盤は初期デッキのまま進められます。Rank 2に成長すると案件条件に合わせた「おまかせ編成」が使えるようになります。'
+      };
+      renderMissionDeckPanel(stg);
+      return;
+    }
+
+    const unlocked = ensurePresets(co);
+    const activePreset = unlocked.find(p => p.id === co.activePresetId) || unlocked[0];
+    const currentDeck = _missionTempDeck || activePreset;
+    const rec = buildRecommendedDeckForMission(stg, currentDeck);
+    if (!rec) return;
+
+    const diffFromPreset = computeDeckDiff(activePreset, rec.deck);
+
+    if (rec.changes.length === 0) {
+      callPlaySound('tap');
+      _missionNotice = {
+        stageKey: sKey,
+        tone: 'info',
+        title: _missionTempDeck ? '✅ おまかせ編成を適用済みです' : '✅ 現在の構成はすでにおすすめ仕様です',
+        reasons: rec.reasons,
+        lockedNotes: rec.lockedNotes
+      };
+      renderMissionDeckPanel(stg);
+      return;
+    }
+
+    if (diffFromPreset.length === 0) {
+      // 元プリセット自体が最適だった場合、仮デッキ状態を外して元プリセットへ戻す
+      _missionTempDeck = null;
+      callPlaySound('rotate');
+      _missionNotice = {
+        stageKey: sKey,
+        tone: 'info',
+        title: `✅ 元の「${activePreset ? activePreset.name : 'プリセット'}」へ戻しました（おすすめ構成と一致）`,
+        reasons: rec.reasons,
+        lockedNotes: rec.lockedNotes
+      };
+      renderMissionDeckPanel(stg);
+      return;
+    }
+
+    callPlaySound('clear');
+    setMissionTempDeck({
+      basePresetId: activePreset ? activePreset.id : 'preset_1',
+      slotOverrides: rec.deck.slotOverrides,
+      customSlots: rec.deck.customSlots,
+      isRecommended: true
+    });
+    _missionNotice = {
+      stageKey: sKey,
+      tone: 'applied',
+      title: `✨ おまかせ編成を仮適用しました（変更 ${rec.changes.length}件）`,
+      changes: rec.changes,
+      lockedNotes: rec.lockedNotes
+    };
+    renderMissionDeckPanel(stg);
+  }
+
+  function applyRecommendedToPreDraft() {
+    const gs = getGameState();
+    const stg = getStage();
+    const co = gs && gs.company;
+    if (!_editorDraft || !co || !stg || stg.isTutorial) return;
+
+    callInitAudio();
+    if (!isRecommendUnlocked(co)) {
+      callPlaySound('tap');
+      _preNotice = {
+        tone: 'lock',
+        title: '🔒 Rank 2「地元事務所」へ移転で解放',
+        detail: '序盤は手動のまま進められます。Rank 2へ移転すると案件条件に合わせた「おまかせ編成」をワンタップで呼び出せます。'
+      };
+      renderPrePuzzleModal();
+      return;
+    }
+
+    const rec = buildRecommendedDeckForMission(stg, _editorDraft);
+    if (!rec) return;
+
+    if (rec.changes.length === 0) {
+      callPlaySound('tap');
+      _preNotice = {
+        tone: 'info',
+        title: '✅ 現在の編集案はすでにおすすめ構成を満たしています',
+        reasons: rec.reasons,
+        lockedNotes: rec.lockedNotes
+      };
+      renderPrePuzzleModal();
+      return;
+    }
+
+    callPlaySound('place');
+    const norm = normalizeDeckObj(rec.deck);
+    _editorDraft.slotOverrides = norm.slotOverrides;
+    _editorDraft.customSlots = norm.customSlots;
+    _editorDraft.editingSlot = null;
+    _preNotice = {
+      tone: 'applied',
+      title: `✨ おすすめ基本編成をセットしました（変更 ${rec.changes.length}件）`,
+      changes: rec.changes,
+      lockedNotes: rec.lockedNotes
+    };
+    renderPrePuzzleModal();
+  }
+
+  /* ============================================================
      4. オフィス＞デッキタブ用 プリセットバー
   ============================================================ */
   function renderOfficePresetBarHtml(co) {
@@ -695,6 +1178,11 @@
     const deckIds = getActiveDeckIdsSafe(null);
     const diag = diagnoseMissionDeck(stage, null);
     const nextInfo = getNextUnlockOfficeInfo(co.officeLevel || 0);
+    const autoUnlocked = isRecommendUnlocked(co);
+    const curStageKey = getStageKey(stage);
+    if (_missionNotice && _missionNotice.stageKey !== curStageKey) {
+      _missionNotice = null;
+    }
 
     let presetBtnsHtml = '';
     for (const p of unlocked) {
@@ -708,7 +1196,7 @@
     }
 
     const activeLabelHtml = isTemp
-      ? `<span style="font-size:11px; font-weight:bold; color:#fde047;">⚡ この案件だけ調整中</span>
+      ? `<span style="font-size:11px; font-weight:bold; color:#fde047;">${(_missionTempDeck && _missionTempDeck.isRecommended) ? '✨ おまかせ仮適用中' : '⚡ この案件だけ調整中'}</span>
          <button type="button" class="btn btn-slate" onclick="DXDeck.revertMissionTempDeck()" style="padding:2px 7px; font-size:9.5px;">元に戻す</button>`
       : `<span style="font-size:11.5px; font-weight:bold; color:#e0f2fe;">📁 ${escHtml(activePreset ? activePreset.name : '標準バランス')}</span>`;
 
@@ -716,16 +1204,25 @@
       ? `<span style="font-size:9.5px; color:#64748b;">🔒${escHtml(nextInfo.officeName)}で${nextInfo.nextCount}枠目</span>`
       : '';
 
+    const autoBtnHtml = autoUnlocked
+      ? `<button type="button" id="btn-mission-deck-auto" class="btn btn-slate dx-auto-deck-btn" onclick="DXDeck.applyRecommendedToMission()" title="案件条件・敷地に合わせた基本編成を仮適用（既存プリセットは変更しません）">✨ おまかせ</button>`
+      : `<button type="button" id="btn-mission-deck-auto" class="btn btn-slate dx-auto-deck-btn is-locked" onclick="DXDeck.applyRecommendedToMission()" title="Rank 2 地元事務所への移転で解放">🔒 おまかせ(Rank2)</button>`;
+
+    const noticeHtml = _missionNotice ? renderRecommendNoticeHtml(_missionNotice, 'mission') : '';
+
     panel.style.display = 'block';
     panel.innerHTML = `
-      <div class="mission-card-title" style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:7px;">
+      <div class="mission-card-title" style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:7px;">
         <span style="display:inline-flex; align-items:center; gap:6px;">
           <i class="ph-bold ph-cards" style="color:#38bdf8;"></i> 使用デッキ
           <span style="font-size:10.5px; color:#fbbf24; font-weight:bold;">(計 ${deckIds.length}枚)</span>
         </span>
-        <button type="button" class="btn btn-slate" onclick="DXDeck.openPrePuzzleEditor()" style="padding:3px 9px; font-size:10.5px; font-weight:bold; border:1px solid rgba(56,189,248,0.45); color:#bae6fd;">
-          🃏 調整する
-        </button>
+        <div style="display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap;">
+          ${autoBtnHtml}
+          <button type="button" class="btn btn-slate" onclick="DXDeck.openPrePuzzleEditor()" style="padding:3px 9px; font-size:10.5px; font-weight:bold; border:1px solid rgba(56,189,248,0.45); color:#bae6fd;">
+            🃏 調整する
+          </button>
+        </div>
       </div>
       <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:7px;">
         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -736,6 +1233,7 @@
       <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;">
         ${presetBtnsHtml}
       </div>
+      ${noticeHtml}
       ${renderDiagnosisBannerHtml(diag, { compact: true })}
     `;
   }
@@ -766,6 +1264,7 @@
       editingSlot: null
     };
     _preRenamingId = null;
+    _preNotice = null;
 
     renderPrePuzzleModal();
     const modal = document.getElementById('pre-puzzle-deck-modal');
@@ -774,6 +1273,7 @@
 
   function closePrePuzzleEditor() {
     _preRenamingId = null;
+    _preNotice = null;
     if (_editorDraft) _editorDraft.editingSlot = null;
     const modal = document.getElementById('pre-puzzle-deck-modal');
     if (modal) modal.style.display = 'none';
@@ -807,6 +1307,7 @@
       _editorDraft.slotOverrides[slotId] = pieceId;
     }
     _editorDraft.editingSlot = null;
+    _preNotice = null;
     renderPrePuzzleModal();
   }
 
@@ -826,6 +1327,7 @@
       callPlaySound('place');
     }
     _editorDraft.editingSlot = null;
+    _preNotice = null;
     renderPrePuzzleModal();
   }
 
@@ -837,6 +1339,7 @@
     _editorDraft.slotOverrides = norm.slotOverrides;
     _editorDraft.customSlots = norm.customSlots;
     _editorDraft.editingSlot = null;
+    _preNotice = null;
     renderPrePuzzleModal();
   }
 
@@ -844,6 +1347,7 @@
     if (!_editorDraft) return;
     callInitAudio();
     callPlaySound('place');
+    _missionNotice = null;
     setMissionTempDeck({
       basePresetId: _editorDraft.presetId,
       slotOverrides: _editorDraft.slotOverrides,
@@ -1164,12 +1668,18 @@
       : '';
 
     const presetName = curPreset ? curPreset.name : '標準バランス';
+    const preAutoUnlocked = isRecommendUnlocked(co);
+    const preAutoBtnHtml = preAutoUnlocked
+      ? `<button type="button" id="btn-pre-deck-auto" class="btn btn-slate dx-auto-deck-btn" onclick="DXDeck.applyRecommendedToPreDraft()" style="padding:2px 8px; font-size:9.5px;">✨ おまかせ</button>`
+      : `<button type="button" id="btn-pre-deck-auto" class="btn btn-slate dx-auto-deck-btn is-locked" onclick="DXDeck.applyRecommendedToPreDraft()" style="padding:2px 8px; font-size:9.5px;">🔒 おまかせ(Rank2)</button>`;
+    const preNoticeHtml = _preNotice ? renderRecommendNoticeHtml(_preNotice, 'pre') : '';
 
     body.innerHTML = `
       <div style="background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.28); border-radius:8px; padding:8px 9px; margin-bottom:8px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:5px;">
           <span style="font-size:11px; font-weight:bold; color:#7dd3fc;">📁 プリセット (${unlocked.length}枠)</span>
-          <div style="display:flex; gap:5px;">
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            ${preAutoBtnHtml}
             ${curPreset ? `<button type="button" class="btn btn-slate" onclick="DXDeck.toggleRenameUI('${escHtml(curPreset.id)}', 'pre')" style="padding:2px 7px; font-size:9.5px;">✏️ 名前変更</button>` : ''}
             <button type="button" class="btn btn-slate" onclick="DXDeck.resetPreDraftToDefault()" style="padding:2px 7px; font-size:9.5px;">初期値</button>
           </div>
@@ -1177,6 +1687,8 @@
         <div style="display:flex; flex-wrap:wrap; gap:4px;">${presetTabsHtml}</div>
         ${renameRowHtml}
       </div>
+
+      ${preNoticeHtml}
 
       <div style="margin-bottom:8px;">
         ${renderDiagnosisBannerHtml(diag, { compact: true })}
@@ -1231,6 +1743,14 @@
       return;
     }
     msgEl.innerHTML = diag.errors.map(e => `<li>${escHtml(e)}</li>`).join('');
+    const autoWarnBtn = document.getElementById('btn-deck-warn-auto');
+    if (autoWarnBtn) {
+      const gs = getGameState();
+      const rec = isRecommendUnlocked(gs && gs.company)
+        ? buildRecommendedDeckForMission(stage, null)
+        : null;
+      autoWarnBtn.style.display = (rec && !rec.diag.hasError) ? 'inline-flex' : 'none';
+    }
     modal.style.display = 'flex';
   }
 
@@ -1249,6 +1769,16 @@
       if (e.target && e.target.id === 'pre-puzzle-deck-modal') closePrePuzzleEditor();
     });
 
+    document.getElementById('btn-deck-warn-auto')?.addEventListener('click', () => {
+      const stg = getStage();
+      const fn = _pendingProceedFn;
+      applyRecommendedToMission();
+      const postDiag = stg ? diagnoseMissionDeck(stg, null) : { hasError: false };
+      if (!postDiag.hasError) {
+        closeWarnModal();
+        if (typeof fn === 'function') fn();
+      }
+    });
     document.getElementById('btn-deck-warn-adjust')?.addEventListener('click', () => {
       closeWarnModal();
       openPrePuzzleEditor();
@@ -1292,6 +1822,12 @@
     clearMissionTempDeck,
     revertMissionTempDeck,
     diagnoseMissionDeck,
+    isRecommendUnlocked,
+    buildRecommendedDeckForMission,
+    applyRecommendedToMission,
+    applyRecommendedToPreDraft,
+    dismissMissionNotice,
+    dismissPreNotice,
     renderOfficePresetBarHtml,
     renderMissionDeckPanel,
     openPrePuzzleEditor,

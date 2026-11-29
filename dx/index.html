@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
   <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js"></script>
-  <link rel="stylesheet" href="style.css?v=b1a">
+  <link rel="stylesheet" href="style.css?v=dk1">
 
 </head>
 
@@ -894,6 +894,7 @@
                 ・<strong>入替枠（11枠：同カテゴリ10＋設備汎用1）</strong>：開発した上位ピースへ差し替え可能（設備枠①はトイレ／洗面／浴室／収納全般と入替可）。<br>
                 ・<strong>自由追加枠（最大 +4枚）</strong>：解放済みの全カテゴリから自由に追加（空枠も可）。<br>
                 ・<strong>名前付きデッキプリセット（2〜6枠）</strong>：会社規模（オフィス移転 Rank 1〜5）に応じて最大6枠まで拡張。パズル直前でプリセット切替や「この案件だけ一時適用」も選べます。<br>
+                ・<strong>案件おまかせ編成（Rank 2「地元事務所」で解放）</strong>：案件確認画面や調整画面の「✨ おまかせ」ボタンで、今の案件条件・敷地に合った基本編成を1タップで仮適用できます（保存中のプリセットは上書きしません）。<br>
                 ・<strong>技術開発（15種・80〜350万）</strong>：和室・スリムDK(3)・広間廊下(4)・大型LDK(6)・特大LDK(3×3)・WIC・防音書斎・サンルーム・土間ガレージ・ランドリー室などを永久解放。<br>
                 ※建築途中でオフィスから変えても<strong>今の山札には反映されず、次の「設計開始」（またはやり直し）から反映</strong>されます（案件確認画面からは即反映）。
               </div>
@@ -1680,9 +1681,12 @@
       <p style="margin:0 0 14px; font-size:11.5px; color:#cbd5e1; line-height:1.5;">
         このまま設計を始めると必須依頼を達成できない可能性があります。デッキ調整画面から編成を見直しますか？
       </p>
-      <div style="display:flex; gap:8px;">
-        <button id="btn-deck-warn-proceed" type="button" class="btn btn-slate" style="flex:1; padding:10px 8px; font-size:11.5px; justify-content:center;">このまま設計開始</button>
-        <button id="btn-deck-warn-adjust" type="button" class="btn btn-amber" style="flex:1.25; padding:10px 10px; font-size:12px; font-weight:bold; justify-content:center;">🃏 デッキを調整する</button>
+      <div style="display:flex; flex-direction:column; gap:7px;">
+        <button id="btn-deck-warn-auto" type="button" class="btn btn-primary" style="display:none; width:100%; padding:10px 10px; font-size:12px; font-weight:bold; justify-content:center; background:var(--c-emerald); border-color:#34d399;">✨ おまかせ編成を仮適用して開始</button>
+        <div style="display:flex; gap:8px;">
+          <button id="btn-deck-warn-proceed" type="button" class="btn btn-slate" style="flex:1; padding:10px 8px; font-size:11.5px; justify-content:center;">このまま設計開始</button>
+          <button id="btn-deck-warn-adjust" type="button" class="btn btn-amber" style="flex:1.25; padding:10px 10px; font-size:12px; font-weight:bold; justify-content:center;">🃏 デッキを調整する</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1803,11 +1807,11 @@
   <script src="furniture_catalog.js?v=a3e"></script>
   <script src="dx_stage2.js?v=a3e"></script>
   <script src="dx_stage3.js?v=a3e"></script>
-  <script src="dx_deck.js?v=a3e"></script>
+  <script src="dx_deck.js?v=dk1"></script>
   <script src="dx_events.js?v=b1a"></script>
   <script src="pixel_renderer.js?v=a3e"></script>
   <script src="pixel_office.js?v=off4"></script>
-  <script src="game-1.js?v=b1a"></script>
+  <script src="game-1.js?v=dk1"></script>
   <script src="game-2.js?v=b1a"></script>
 </body>
 </html>

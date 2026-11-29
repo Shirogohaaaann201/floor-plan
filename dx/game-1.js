@@ -662,7 +662,7 @@
           { type: 'netCombos', label: '設計品質', target: 12, discount: 300, unit: '個' },
           { type: 'earnedRent', label: '賃貸実績', target: 500, discount: 300, unit: '万' }
         ],
-        desc: '雑居ビルの1室。'
+        desc: '雑居ビルの1室（おまかせ編成解放）。'
       },
       {
         level: 2,
