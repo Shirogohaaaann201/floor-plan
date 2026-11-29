@@ -639,6 +639,7 @@
         name: '個人事務所',
         basePrice: 0,
         minPrice: 0,
+        monthlyCost: 0,
         maxDesks: 0,
         maxCapacityLevel: 0,
         maxSalesLevel: 1,
@@ -651,6 +652,7 @@
         name: '地元事務所',
         basePrice: 1200,
         minPrice: 300,
+        monthlyCost: 6,
         maxDesks: 1,
         maxCapacityLevel: 1,
         maxSalesLevel: 2,
@@ -667,6 +669,7 @@
         name: '駅前オフィス',
         basePrice: 3000,
         minPrice: 800,
+        monthlyCost: 18,
         maxDesks: 2,
         maxCapacityLevel: 2,
         maxSalesLevel: 3,
@@ -683,6 +686,7 @@
         name: '本格スタジオ',
         basePrice: 7000,
         minPrice: 2000,
+        monthlyCost: 42,
         maxDesks: 3,
         maxCapacityLevel: 3,
         maxSalesLevel: 4,
@@ -699,6 +703,7 @@
         name: '本社自社ビル',
         basePrice: 16000,
         minPrice: 5000,
+        monthlyCost: 85,
         maxDesks: 4,
         maxCapacityLevel: 4,
         maxSalesLevel: 5,
@@ -1860,6 +1865,9 @@
         pool.push(stg);
       }
     }
+    if (window.DXEvents && typeof window.DXEvents.applyMissionPoolBoost === 'function') {
+      window.DXEvents.applyMissionPoolBoost(pool, GameState);
+    }
     return pool;
   }
 
@@ -2380,6 +2388,10 @@
       chance += (vm - 2) * 10;
     }
 
+    if (window.DXEvents && typeof window.DXEvents.getFillChanceBonus === 'function') {
+      chance += window.DXEvents.getFillChanceBonus(GameState);
+    }
+
     return Math.min(95, Math.max(10, Math.round(chance)));
   }
 
@@ -2570,7 +2582,7 @@
         const stats = calcPropertyStats(p);
         maint += (stats.maintCost || 0);
         if ((p.vacantMonths || 0) <= 0 && (p.vacancyTurns || 0) <= 0) {
-          income += (p.rent || 0);
+          income += (stats.effectiveRentMonthly !== undefined ? stats.effectiveRentMonthly : (p.rent || 0));
         }
       }
     }
@@ -2578,12 +2590,14 @@
     if (GameState && GameState.company && GameState.company.hiredStaff) {
       salaries = GameState.company.hiredStaff.reduce((sum, s) => sum + (s.salary || 0), 0);
     }
+    const officeCost = (window.DXEvents && typeof window.DXEvents.getOfficeMonthlyCost === 'function')
+      ? window.DXEvents.getOfficeMonthlyCost(GameState) : 0;
     const recMaint = (GameState?.company?.recruitment?.status === 'active') ? RECRUIT_MAINT_COST : 0;
     const currentDebt = (GameState && GameState.company && GameState.company.debt) || 0;
     const loanPay = calcMonthlyLoanPayment(currentDebt);
     const emergDebt = (GameState && GameState.company && GameState.company.emergencyDebt) || 0;
     const emergPay = calcMonthlyEmergencyPayment(emergDebt);
-    const net = income - maint - salaries - recMaint - loanPay.total - emergPay.total;
+    const net = income - maint - officeCost - salaries - recMaint - loanPay.total - emergPay.total;
     return Math.round(net * 10) / 10;
   }
 
@@ -2592,6 +2606,7 @@
     let totalMaintCost = 0;
     let evictedList = [];
     let reEnteredList = [];
+    const dxEv = window.DXEvents || null;
 
     for (const p of GameState.properties) {
       if (p.isSold) continue;
@@ -2618,11 +2633,12 @@
           p.isOriginalTenant = false;
           p.rent = calcMarketRent(p, GameState.month);
           const pNum = p.propertyNo || (p.level !== undefined ? p.level + 1 : 1);
-          reEnteredList.push({ num: pNum, rent: p.rent });
+          const monthRent = (dxEv && dxEv.getEffectivePropRent) ? dxEv.getEffectivePropRent(p, GameState) : p.rent;
+          reEnteredList.push({ num: pNum, rent: monthRent });
 
           // 初月分の家賃収入を計上
-          totalIncome += p.rent;
-          p.earnedRent = Math.round(((p.earnedRent || 0) + p.rent) * 10) / 10;
+          totalIncome += monthRent;
+          p.earnedRent = Math.round(((p.earnedRent || 0) + monthRent) * 10) / 10;
         } else {
           // 入居不成立: 空室継続
           p.vacantMonths++;
@@ -2631,11 +2647,12 @@
       } else {
         // 入居中: 退去判定
         const tenantTenure = Math.max(0, GameState.month - (p.moveInMonth || p.createdMonth || GameState.month));
+        const monthRent = (dxEv && dxEv.getEffectivePropRent) ? dxEv.getEffectivePropRent(p, GameState) : p.rent;
 
         // 引き渡し当月（入居0ヶ月目）は退去判定をスキップ
         if (tenantTenure <= 0) {
-          totalIncome += p.rent;
-          p.earnedRent = Math.round(((p.earnedRent || 0) + p.rent) * 10) / 10;
+          totalIncome += monthRent;
+          p.earnedRent = Math.round(((p.earnedRent || 0) + monthRent) * 10) / 10;
           continue;
         }
 
@@ -2650,12 +2667,13 @@
           const pNum = p.propertyNo || (p.level !== undefined ? p.level + 1 : 1);
           evictedList.push(pNum);
         } else {
-          totalIncome += p.rent;
-          p.earnedRent = Math.round(((p.earnedRent || 0) + p.rent) * 10) / 10;
+          totalIncome += monthRent;
+          p.earnedRent = Math.round(((p.earnedRent || 0) + monthRent) * 10) / 10;
         }
       }
     }
 
+    const finishedMonth = GameState.month;
     GameState.month += 1;
 
     if (totalIncome > 0) {
@@ -2690,6 +2708,15 @@
     }
     totalSalaries = Math.round((totalSalaries + recruitMaintCost) * 10) / 10;
 
+    // オフィス固定費（Rank 2以降）＋ 年末固定資産税（12月決算）
+    const officeCost = (dxEv && dxEv.getOfficeMonthlyCost) ? dxEv.getOfficeMonthlyCost(GameState) : 0;
+    let propertyTax = 0;
+    let taxDetail = null;
+    if (!isTutorialPracticeMode && finishedMonth > 0 && finishedMonth % 12 === 0 && dxEv && dxEv.calcYearEndPropertyTax) {
+      taxDetail = dxEv.calcYearEndPropertyTax(GameState);
+      propertyTax = taxDetail.totalTax || 0;
+    }
+
     // 銀行借入の月次返済（元本＋利息）
     const currentDebt = (GameState.company && GameState.company.debt) || 0;
     const loanPay = calcMonthlyLoanPayment(currentDebt);
@@ -2704,13 +2731,16 @@
       GameState.company.emergencyDebt = Math.max(0, Math.round((curEmergDebt - emergPay.principal) * 10) / 10);
     }
 
-    const netIncome = Math.round((totalIncome - totalMaintCost - totalSalaries - loanPay.total - emergPay.total) * 10) / 10;
+    const netIncome = Math.round((totalIncome - totalMaintCost - officeCost - totalSalaries - propertyTax - loanPay.total - emergPay.total) * 10) / 10;
     GameState.funds = Math.round((GameState.funds + netIncome) * 10) / 10;
 
-    // 資金ショート（マイナス転落）時の処理
+    // 資金ショート（マイナス転落）時の処理：先にRank別1回救済補助金を判定
     let overdraftAmount = 0;
     let isBankrupt = false;
     let bankruptReason = '';
+    const bailout = (GameState.funds < 0 && dxEv && dxEv.tryTriggerBailout)
+      ? dxEv.tryTriggerBailout(GameState, isTutorialPracticeMode)
+      : null;
 
     if (GameState.funds < 0) {
       let deficit = Math.round(Math.abs(GameState.funds) * 10) / 10;
@@ -2735,7 +2765,7 @@
         } else {
           // 融資限度額超過による不渡り（倒産）
           isBankrupt = true;
-          bankruptReason = `月末の支払い（維持管理費・人件費・借入返済）により運転資金が不足し、銀行融資および街金枠の限度額を超過して不渡りが発生しました。`;
+          bankruptReason = `月末の支払い（維持管理費・事務所費・人件費・借入返済）により運転資金が不足し、銀行融資および街金枠の限度額を超過して不渡りが発生しました。`;
         }
       }
     }
@@ -2748,12 +2778,19 @@
       }
     }
 
+    const evRes = (!isBankrupt && dxEv && dxEv.onMonthProcessed)
+      ? dxEv.onMonthProcessed(GameState, finishedMonth, isTutorialPracticeMode)
+      : { hasAward: false, hasChoiceEvent: false, activeMarket: null };
+
     saveGame();
     const remBankDebt = (GameState.company && GameState.company.debt) || 0;
     const remEmergDebt = (GameState.company && GameState.company.emergencyDebt) || 0;
     return {
       income: totalIncome,
       maintCost: totalMaintCost,
+      officeCost: officeCost,
+      propertyTax: propertyTax,
+      taxDetail: taxDetail,
       salaries: totalSalaries,
       loanPayment: Math.round((loanPay.total + emergPay.total) * 10) / 10,
       loanPrincipal: Math.round((loanPay.principal + emergPay.principal) * 10) / 10,
@@ -2765,6 +2802,9 @@
       evicted: evictedList,
       reEntered: reEnteredList,
       overdraftAmount: overdraftAmount,
+      bailout: bailout,
+      hasAward: !!evRes.hasAward,
+      hasChoiceEvent: !!evRes.hasChoiceEvent,
       isBankrupt: isBankrupt,
       bankruptReason: bankruptReason
     };
@@ -2811,6 +2851,9 @@
           }
         }
       }
+    }
+    if (window.DXEvents && typeof window.DXEvents.ensureEventsState === 'function') {
+      window.DXEvents.ensureEventsState(GameState);
     }
   }
 
@@ -3213,6 +3256,9 @@
       const evictDiscount = [0, 1.0, 2.0, 3.5][storeLv] || 1.0;
       evictRateVal = Math.max(0, evictRateVal - evictDiscount);
     }
+    if (window.DXEvents && typeof window.DXEvents.getEvictMultiplier === 'function' && evictRateVal > 0) {
+      evictRateVal *= window.DXEvents.getEvictMultiplier(p, satisfaction, GameState);
+    }
 
     const evictRate = Math.min(100, Math.max(0, evictRateVal)).toFixed(1);
 
@@ -3281,9 +3327,15 @@
     const ageMaintMult = 1 + buildingAge * 0.04;
     // 経年老朽化による修繕維持費上昇: 1ヶ月あたり +4% (1年で+48%)
     const maintCost = Math.round(baseMaintCost * ageMaintMult * 10) / 10;
-    const activeRent = isVacant ? 0 : currentRent;
+    const effectiveRentMonthly = (window.DXEvents && typeof window.DXEvents.getEffectivePropRent === 'function')
+      ? window.DXEvents.getEffectivePropRent(p, GameState)
+      : currentRent;
+    const activeRent = isVacant ? 0 : effectiveRentMonthly;
     const netMonthlyProfit = Math.round((activeRent - maintCost) * 10) / 10;
     const ageValFactor = Math.max(0.3, 1.0 - (buildingAge * 0.02));
+    const taxObj = (window.DXEvents && typeof window.DXEvents.calcPropertyAnnualTax === 'function')
+      ? window.DXEvents.calcPropertyAnnualTax(p, GameState, { standardResaleValue, buildingAge, isVacant })
+      : { tax: 0 };
 
     return {
       satisfaction: satisfaction,
@@ -3321,6 +3373,8 @@
       storeLv: storeLv,
       amenityPenalty: amenityPenalty,
       currentRent: currentRent,
+      effectiveRentMonthly: effectiveRentMonthly,
+      annualTax: taxObj.tax || 0,
       isOriginal: isOriginal,
       floorCells: floorCells,
       marginGardenCells: marginGardenCells,
@@ -3758,6 +3812,9 @@
     }
     const pCycle = overrideCycle !== null ? overrideCycle : (piece.deckCycle || 1);
     base *= getCycleMultiplier(pCycle);
+    if (window.DXEvents && typeof window.DXEvents.getBuildCostMultiplier === 'function') {
+      base *= window.DXEvents.getBuildCostMultiplier(GameState);
+    }
     if (!mirrored) {
       return Math.round(base * 10) / 10;
     }

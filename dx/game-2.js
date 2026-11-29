@@ -3328,10 +3328,13 @@
     customSubtitle = null,
     income = 0,
     maintCost = 0,
+    officeCost = 0,
+    propertyTax = 0,
     salaries = 0,
     loanPayment = 0,
     remainingDebt = 0,
     overdraftAmount = 0,
+    bailout = null,
     isBankrupt = false,
     bankruptReason = '',
     netIncome = 0,
@@ -3405,15 +3408,17 @@
     }
 
     const grandTotal = netIncome + reward;
-    if (salaries > 0 || maintCost > 0 || income > 0 || loanPayment > 0) {
+    if (salaries > 0 || maintCost > 0 || officeCost > 0 || propertyTax > 0 || income > 0 || loanPayment > 0) {
       if (salaryBox) {
         salaryBox.style.display = 'flex';
         salaryBox.style.flexWrap = 'wrap';
         salaryBox.style.gap = '4px 10px';
         const expParts = [];
         if (maintCost > 0) expParts.push(`維持費: <strong style="color:var(--c-rose);">-${maintCost.toFixed(1)}万</strong>`);
+        if (officeCost > 0) expParts.push(`事務所費: <strong style="color:var(--c-rose);">-${officeCost.toFixed(1)}万</strong>`);
         if (salaries > 0) expParts.push(`人件・求人: <strong id="mem-salaries" style="color:var(--c-rose);">-${salaries.toFixed(1)}万</strong>`);
-        else expParts.push(`経費: <strong id="mem-salaries" style="color:var(--c-rose);">-0.0万</strong>`);
+        if (propertyTax > 0) expParts.push(`固定資産税: <strong style="color:#fbbf24;">-${propertyTax.toFixed(1)}万</strong>`);
+        if (expParts.length === 0) expParts.push(`経費: <strong id="mem-salaries" style="color:var(--c-rose);">-0.0万</strong>`);
         salaryBox.innerHTML = `
           <span>家賃: <strong id="mem-raw-income" style="color:var(--c-emerald);">+${income.toFixed(1)}万</strong></span>
           <span>${expParts.join(' / ')}</span>
@@ -3454,6 +3459,11 @@
         overdraftBox.style.background = 'rgba(244,63,94,0.18)';
         overdraftBox.style.borderColor = '#f43f5e';
         overdraftText.innerHTML = `<strong style="color:#fda4af;">🚨 経営破綻（不渡り）発生</strong><br>${bankruptReason}`;
+      } else if (bailout && overdraftAmount <= 0) {
+        overdraftBox.style.display = 'block';
+        overdraftBox.style.background = 'rgba(16,185,129,0.14)';
+        overdraftBox.style.borderColor = 'rgba(16,185,129,0.45)';
+        overdraftText.innerHTML = `<strong style="color:#6ee7b7;">🏛️ 商工会 事業継続応援金（+${bailout.amount.toFixed(1)}万）を受給</strong><br>資金ショートを緊急支援で回避しました（詳細は次画面へ）。`;
       } else if (overdraftAmount > 0) {
         overdraftBox.style.display = 'block';
         overdraftBox.style.background = 'rgba(245,158,11,0.15)';
@@ -3741,10 +3751,17 @@
     window.pendingSalaryNegMonth = null;
     const cb = monthEndCallback;
     monthEndCallback = null;
-    if (pendingMonth && (GameState?.company?.hiredStaff?.length || 0) > 0) {
-      openSalaryNegotiationModal(pendingMonth, () => {
-        if (typeof cb === 'function') cb();
+    const salFn = (pendingMonth && (GameState?.company?.hiredStaff?.length || 0) > 0)
+      ? openSalaryNegotiationModal
+      : null;
+    if (window.DXEvents && typeof window.DXEvents.drainPostMonthModals === 'function') {
+      window.DXEvents.drainPostMonthModals({
+        salaryNegMonth: salFn ? pendingMonth : null,
+        openSalaryNeg: salFn,
+        onAllDone: cb
       });
+    } else if (salFn) {
+      salFn(pendingMonth, () => { if (typeof cb === 'function') cb(); });
     } else if (typeof cb === 'function') {
       cb();
     }
@@ -3884,24 +3901,29 @@
     let monthsRun = 0;
     let totalIncome = 0;
     let totalMaintCost = 0;
+    let totalOfficeCost = 0;
+    let totalPropertyTax = 0;
     let totalSalaries = 0;
     let totalLoanPayment = 0;
     let totalLoanPrincipal = 0;
     let totalLoanInterest = 0;
     let totalNetIncome = 0;
     let totalOverdraft = 0;
+    let lastBailout = null;
     let lastRemainingDebt = (GameState.company && GameState.company.debt) || 0;
     let lastEvicted = [];
     let lastReEntered = [];
     let isBankrupt = false;
     let bankruptReason = '';
-    let stopReason = 'completed'; // 'completed' | 'eviction' | 'reentry' | 'overdraft' | 'bankrupt'
+    let stopReason = 'completed';
 
     for (let i = 0; i < targetMonths; i++) {
       const res = processMonthEnd();
       monthsRun++;
       totalIncome += res.income;
       totalMaintCost += (res.maintCost || 0);
+      totalOfficeCost += (res.officeCost || 0);
+      totalPropertyTax += (res.propertyTax || 0);
       totalSalaries += res.salaries;
       totalLoanPayment += res.loanPayment;
       totalLoanPrincipal += res.loanPrincipal;
@@ -3909,6 +3931,7 @@
       totalNetIncome += res.netIncome;
       lastRemainingDebt = res.remainingDebt;
       if (res.overdraftAmount > 0) totalOverdraft += res.overdraftAmount;
+      if (res.bailout) lastBailout = res.bailout;
 
       if (res.isBankrupt) {
         isBankrupt = true;
@@ -3930,10 +3953,15 @@
         stopReason = 'overdraft';
         break;
       }
+      if (res.bailout) { stopReason = 'bailout'; break; }
+      if (res.hasAward) { stopReason = 'award'; break; }
+      if (res.hasChoiceEvent) { stopReason = 'event'; break; }
     }
 
     totalIncome = Math.round(totalIncome * 10) / 10;
     totalMaintCost = Math.round(totalMaintCost * 10) / 10;
+    totalOfficeCost = Math.round(totalOfficeCost * 10) / 10;
+    totalPropertyTax = Math.round(totalPropertyTax * 10) / 10;
     totalSalaries = Math.round(totalSalaries * 10) / 10;
     totalLoanPayment = Math.round(totalLoanPayment * 10) / 10;
     totalNetIncome = Math.round(totalNetIncome * 10) / 10;
@@ -3949,6 +3977,12 @@
         customSubtitle = `🎉 空室に新しい入居者が決まったため、${formatYearMonth(endMonth)}で一時停止しました。`;
       } else if (stopReason === 'overdraft') {
         customSubtitle = `🚨 運転資金不足が発生したため、${formatYearMonth(endMonth)}で一時停止しました。`;
+      } else if (stopReason === 'bailout') {
+        customSubtitle = `🏛️ 商工会応援金が発動したため、${formatYearMonth(endMonth)}で一時停止しました。`;
+      } else if (stopReason === 'award') {
+        customSubtitle = `🏆 年末間取りアワード開催のため、${formatYearMonth(endMonth)}で一時停止しました。`;
+      } else if (stopReason === 'event') {
+        customSubtitle = `📰 月次イベントが発生したため、${formatYearMonth(endMonth)}で一時停止しました。`;
       } else {
         customSubtitle = `予定していた期間（${monthsRun}ヶ月分）時間を進めました。`;
       }
@@ -3963,12 +3997,15 @@
       customSubtitle: customSubtitle,
       income: totalIncome,
       maintCost: totalMaintCost,
+      officeCost: totalOfficeCost,
+      propertyTax: totalPropertyTax,
       salaries: totalSalaries,
       loanPayment: totalLoanPayment,
       loanPrincipal: totalLoanPrincipal,
       loanInterest: totalLoanInterest,
       remainingDebt: lastRemainingDebt,
       overdraftAmount: totalOverdraft,
+      bailout: lastBailout,
       isBankrupt: isBankrupt,
       bankruptReason: bankruptReason,
       netIncome: totalNetIncome,
@@ -4061,7 +4098,7 @@
     }));
     
     const propNo = (GameState.properties.length > 0) ? Math.max(...GameState.properties.map(x => x.propertyNo || 0)) + 1 : 1;
-    GameState.properties.push({
+    const newPropObj = {
       propertyNo: propNo,
       id: Date.now(),
       level: GameState.level,
@@ -4122,13 +4159,23 @@
       entranceFacing: p.entranceFacing || (STAGE && STAGE.entranceFacing ? STAGE.entranceFacing : 'bottom'),
       isWideEntrance: p.isWideEntrance !== undefined ? !!p.isWideEntrance : !!(STAGE && STAGE.entranceCells && STAGE.entranceCells.length >= 2),
       customCombo: p.customCombo || null
-    });
-    
+    };
+    GameState.properties.push(newPropObj);
+
     const wasTutorialBuild = !!(STAGE && STAGE.isTutorial && isTutorialPhaseActive());
+    const deliveryReward = (window.DXEvents && !wasTutorialBuild && !isTutorialPracticeMode && window.DXEvents.calcDeliveryBonus)
+      ? window.DXEvents.calcDeliveryBonus(newPropObj, STAGE, GameState) : 0;
+    if (deliveryReward > 0) {
+      GameState.funds = Math.round((GameState.funds + deliveryReward) * 10) / 10;
+    }
+    if (window.DXEvents && window.DXEvents.consumeNextBuildDiscount && !wasTutorialBuild && !isTutorialPracticeMode) {
+      window.DXEvents.consumeNextBuildDiscount(GameState);
+    }
     const result = processMonthEnd();
     showMonthEndModal({
       type: 'deliver',
       month: GameState.month - 1,
+      reward: deliveryReward,
       ...result,
       onConfirm: () => {
         GameState.level++;
@@ -6106,7 +6153,7 @@
               </span>
             </div>
             <div style="font-size:10px; color:var(--c-text2); line-height:1.4; margin-bottom:6px;">
-              ${nextDef.desc}（デスク${nextDef.maxDesks}席 / 管理${nextCapNum}棟 / プリセット${nextPresetCnt}枠）
+              ${nextDef.desc}（デスク${nextDef.maxDesks}席 / 管理${nextCapNum}棟 / プリセット${nextPresetCnt}枠 / 運営費 <strong>月${nextDef.monthlyCost || 0}万</strong>）
             </div>
 
             <div style="font-size:10.5px; font-weight:bold; color:#cbd5e1; margin-top:6px;">
@@ -6144,7 +6191,7 @@
           </span>
         </div>
         <div style="font-size:11px; color:#cbd5e1; margin-bottom:8px; line-height:1.4;">
-          上限: デスク <strong>${curDef.maxDesks}席</strong> / 管理 <strong>${curCapNum}棟</strong> / プリセット <strong>${curPresetCnt}枠</strong> / 営業・知名度 <strong>Lv.${curDef.maxSalesLevel}</strong>
+          上限: デスク <strong>${curDef.maxDesks}席</strong> / 管理 <strong>${curCapNum}棟</strong> / プリセット <strong>${curPresetCnt}枠</strong> / 運営費 <strong style="color:${(curDef.monthlyCost || 0) > 0 ? '#fb7185' : '#34d399'};">月${curDef.monthlyCost || 0}万</strong>
         </div>
         ${nextHtml}
       `;
@@ -7617,6 +7664,7 @@
       lifetimeGoodCombos: 0,
       lifetimeBadCombos: 0
     };
+    GameState.events = null;
     STAGE = null;
     currentLevelIdx = 0;
     window.pendingSalaryNegMonth = null;
@@ -8255,22 +8303,25 @@ function updateHomeUI() {
         const stats = calcPropertyStats(p);
         totalMaint += stats.maintCost;
 
-        let rentDisplay = p.rent;
+        let rentDisplay = stats.effectiveRentMonthly !== undefined ? stats.effectiveRentMonthly : p.rent;
         if (stats.isVacant) {
           rentDisplay = 0;
         } else {
-          totalRent += p.rent;
+          totalRent += rentDisplay;
         }
 
         const rank = getPropertyRank(stats.degRate);
         const rankStyle = getRankBadgeStyle(rank);
         const color = p.isClear ? '#34d399' : '#fbbf24';
         const propNo = p.propertyNo || (p.level !== undefined ? p.level + 1 : idx + 1);
-        const statusBadge = stats.isVacant
+        const evBadges = [];
+        if (p.awardBadge) evBadges.push(`<span class="dx-prop-badge-award">${p.awardBadge}</span>`);
+        if ((p.buzzUntilMonth || 0) >= (GameState.month || 1)) evBadges.push(`<span class="dx-prop-badge-buzz">${p.buzzLabel || '📺取材+25%'}</span>`);
+        const statusBadge = (stats.isVacant
           ? `<span style="font-size:10px; background:rgba(225,29,72,0.22); color:#fda4af; border:1px solid rgba(244,63,94,0.45); padding:2px 6px; border-radius:4px; font-weight:700;">⚠️ 空室${stats.vacantMonths || 1}ヶ月目</span>`
           : (!stats.canSell
             ? `<span style="font-size:10px; background:#334155; color:#cbd5e1; padding:2px 6px; border-radius:4px; font-weight:700;">🔒売ロック${stats.sellLockRemain}ヶ月</span>`
-            : '');
+            : '')) + (evBadges.length ? ' ' + evBadges.join(' ') : '');
         const remBarrier = (stats.barrierMonths > 0)
           ? Math.max(0, stats.barrierMonths - Math.max(0, stats.tenantTenure - 1))
           : 0;
@@ -8310,20 +8361,22 @@ function updateHomeUI() {
 
     totalMaint = Math.round(totalMaint * 10) / 10;
     const totalSalaries = (GameState.company?.hiredStaff || []).reduce((acc, s) => acc + (s.salary || 0), 0);
+    const officeCost = (window.DXEvents && window.DXEvents.getOfficeMonthlyCost) ? window.DXEvents.getOfficeMonthlyCost(GameState) : 0;
     const recMaint = (GameState.company?.recruitment?.status === 'active') ? RECRUIT_MAINT_COST : 0;
     const loanPay = calcMonthlyLoanPayment(debt);
     const emergPay = (typeof calcMonthlyEmergencyPayment === 'function')
       ? calcMonthlyEmergencyPayment(emergDebt)
       : { total: 0 };
     const totalLoanPay = Math.round((loanPay.total + emergPay.total) * 10) / 10;
-    const netIncome = Math.round((totalRent - totalMaint - totalSalaries - recMaint - totalLoanPay) * 10) / 10;
+    const netIncome = Math.round((totalRent - totalMaint - officeCost - totalSalaries - recMaint - totalLoanPay) * 10) / 10;
     const incomeEl = document.getElementById('home-co-income');
     if (incomeEl) {
       const sign = netIncome >= 0 ? '+' : '';
       incomeEl.style.color = netIncome >= 0 ? 'var(--c-emerald)' : 'var(--c-rose)';
-      if (totalMaint > 0 || totalSalaries > 0 || recMaint > 0 || totalLoanPay > 0) {
+      if (totalMaint > 0 || officeCost > 0 || totalSalaries > 0 || recMaint > 0 || totalLoanPay > 0) {
         const parts = [`家賃 ${totalRent.toFixed(1)}`];
         if (totalMaint > 0) parts.push(`維持費 -${totalMaint.toFixed(1)}`);
+        if (officeCost > 0) parts.push(`事務所 -${officeCost.toFixed(1)}`);
         if (totalSalaries > 0) parts.push(`人件費 -${totalSalaries.toFixed(1)}`);
         if (recMaint > 0) parts.push(`求人 -${recMaint.toFixed(1)}`);
         if (totalLoanPay > 0) parts.push(`返済 -${totalLoanPay.toFixed(1)}`);
@@ -8431,6 +8484,9 @@ function updateHomeUI() {
     }
     if (window.PixelOffice) {
       window.PixelOffice.refresh();
+    }
+    if (window.DXEvents && typeof window.DXEvents.renderHomeBanner === 'function') {
+      window.DXEvents.renderHomeBanner(GameState);
     }
   }
 
@@ -9833,8 +9889,41 @@ function updateHomeUI() {
       showFloatingText('🔨 リフォーム案件3件を受付へ招待しました！', '#fbbf24');
     });
 
+    document.getElementById('btn-sb-test-event')?.addEventListener('click', () => {
+      initAudio(); closeSb();
+      if (window.DXEvents) window.DXEvents.debugTriggerChoiceEvent();
+    });
+    document.getElementById('btn-sb-test-award')?.addEventListener('click', () => {
+      initAudio(); closeSb();
+      if (window.DXEvents) window.DXEvents.debugTriggerYearEndAward();
+    });
+    document.getElementById('btn-sb-test-bailout')?.addEventListener('click', () => {
+      initAudio(); closeSb();
+      if (window.DXEvents) window.DXEvents.debugTriggerBailout();
+    });
+
     syncTogglePixelBtn();
     if (window.PixelOffice) window.PixelOffice.init();
+    if (window.DXEvents && typeof window.DXEvents.init === 'function') {
+      window.DXEvents.init({
+        getGameState: () => GameState,
+        getUpgradeConfig: () => UPGRADE_CONFIG,
+        calcPropertyStats,
+        processMonthEnd,
+        generateMissionPool,
+        updateHomeUI,
+        showMonthEndModal,
+        saveGame,
+        initAudio,
+        playSound,
+        showFloatingText,
+        isPracticeMode: () => isTutorialPracticeMode
+      });
+      window.DXEvents.ensureEventsState(GameState);
+      if (document.getElementById('screen-home')?.classList.contains('active')) {
+        window.DXEvents.renderHomeBanner(GameState);
+      }
+    }
     if (typeof DXDeck !== 'undefined' && typeof DXDeck.init === 'function') {
       DXDeck.init({
         getGameState: () => GameState,
