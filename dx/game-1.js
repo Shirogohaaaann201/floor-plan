@@ -1052,7 +1052,7 @@
     }
     const totalSalary = Math.round((baseSalary + skillSalaryTotal) * 10) / 10;
 
-    return {
+    const cand = {
       id: 'staff_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
       name: fullName,
       avatar: avatar,
@@ -1063,6 +1063,9 @@
       salary: totalSalary,
       skills: chosenSkills
     };
+    return (window.DXStaff && typeof window.DXStaff.decorateNewCandidate === 'function')
+      ? window.DXStaff.decorateNewCandidate(cand)
+      : cand;
   }
 
   function generateCandidateBatch(count = 3, officeLevel = 1) {
@@ -2778,6 +2781,10 @@
       }
     }
 
+    const staffRes = (!isBankrupt && window.DXStaff && typeof window.DXStaff.onMonthProcessed === 'function')
+      ? window.DXStaff.onMonthProcessed(GameState, isTutorialPracticeMode)
+      : { hasTrainingResult: false };
+
     const evRes = (!isBankrupt && dxEv && dxEv.onMonthProcessed)
       ? dxEv.onMonthProcessed(GameState, finishedMonth, isTutorialPracticeMode)
       : { hasAward: false, hasChoiceEvent: false, activeMarket: null };
@@ -2805,6 +2812,7 @@
       bailout: bailout,
       hasAward: !!evRes.hasAward,
       hasChoiceEvent: !!evRes.hasChoiceEvent,
+      hasTrainingResult: !!staffRes.hasTrainingResult,
       isBankrupt: isBankrupt,
       bankruptReason: bankruptReason
     };
@@ -2854,6 +2862,9 @@
     }
     if (window.DXEvents && typeof window.DXEvents.ensureEventsState === 'function') {
       window.DXEvents.ensureEventsState(GameState);
+    }
+    if (window.DXStaff && typeof window.DXStaff.ensureStaffState === 'function') {
+      window.DXStaff.ensureStaffState(GameState);
     }
   }
 

@@ -3696,6 +3696,7 @@
         // 5%: 新スキル獲得！
         const newSkillId = unownedIds[Math.floor(Math.random() * unownedIds.length)];
         staff.skills.push({ id: newSkillId, level: 1 });
+        if (window.DXStaff && window.DXStaff.syncStaffRankAndRole) window.DXStaff.syncStaffRankAndRole(staff);
         const def = STAFF_SKILL_DEFS[newSkillId];
         msg += `<div style="margin-top:4px; padding:4px 6px; background:rgba(245,158,11,0.22); border:1px solid #f59e0b; border-radius:4px; color:#fef08a; font-weight:bold;">🌟 【新能力開眼！】「${def ? def.name : newSkillId} Lv1」を新たに習得しました！</div>`;
         bonusTriggered = true;
@@ -3704,6 +3705,7 @@
         const targetSk = upgradableSkills[Math.floor(Math.random() * upgradableSkills.length)];
         const oldLv = targetSk.level || 1;
         targetSk.level = oldLv + 1;
+        if (window.DXStaff && window.DXStaff.syncStaffRankAndRole) window.DXStaff.syncStaffRankAndRole(staff);
         const def = STAFF_SKILL_DEFS[targetSk.id];
         msg += `<div style="margin-top:4px; padding:4px 6px; background:rgba(16,185,129,0.22); border:1px solid #10b981; border-radius:4px; color:#a7f3d0; font-weight:bold;">🎉 【スキル成長！】「${def ? def.name : targetSk.id}」が Lv${oldLv} ➔ Lv${targetSk.level} にパワーアップ！</div>`;
         bonusTriggered = true;
@@ -3955,6 +3957,7 @@
       }
       if (res.bailout) { stopReason = 'bailout'; break; }
       if (res.hasAward) { stopReason = 'award'; break; }
+      if (res.hasTrainingResult) { stopReason = 'training'; break; }
       if (res.hasChoiceEvent) { stopReason = 'event'; break; }
     }
 
@@ -3981,6 +3984,8 @@
         customSubtitle = `🏛️ 商工会応援金が発動したため、${formatYearMonth(endMonth)}で一時停止しました。`;
       } else if (stopReason === 'award') {
         customSubtitle = `🏆 年末間取りアワード開催のため、${formatYearMonth(endMonth)}で一時停止しました。`;
+      } else if (stopReason === 'training') {
+        customSubtitle = `🎓 社員研修が完了したため、${formatYearMonth(endMonth)}で一時停止しました。`;
       } else if (stopReason === 'event') {
         customSubtitle = `📰 月次イベントが発生したため、${formatYearMonth(endMonth)}で一時停止しました。`;
       } else {
@@ -6543,64 +6548,9 @@
     // 雇用中リスト
     const hiredListEl = document.getElementById('upg-hired-staff-list');
     if (hiredListEl) {
-      if (co.hiredStaff.length === 0) {
-        hiredListEl.innerHTML = `<div style="font-size:11px; color:var(--c-text3); text-align:center; padding:12px; background:rgba(15,23,42,0.3); border-radius:6px; border:1px dashed rgba(255,255,255,0.1);">現在雇用中のスタッフはいません</div>`;
-      } else {
-        let hiredHtml = '';
-        co.hiredStaff.forEach(s => {
-          const isConfirming = window.dismissConfirmingStaffId === s.id;
-          const dismissBtn = isConfirming
-            ? `<button class="btn btn-rose" onclick="confirmDismissStaff('${s.id}')" style="padding:4px 8px; font-size:11px; font-weight:bold; background:#e11d48; color:white;">本当に解雇？</button>`
-            : `<button class="btn btn-slate" onclick="startDismissStaff('${s.id}')" style="padding:4px 8px; font-size:11px;">解雇</button>`;
-
-          let skillsHtml = '';
-          if (Array.isArray(s.skills)) {
-            skillsHtml = s.skills.map(sk => {
-              const def = STAFF_SKILL_DEFS[sk.id];
-              const desc = def ? def.desc[sk.level - 1] : '';
-              return `
-                <div style="font-size:10px; color:var(--c-text); background:rgba(255,255,255,0.06); padding:3px 6px; border-radius:4px; margin-top:3px; border-left:2px solid var(--c-amber);">
-                  <strong style="color:var(--c-amber-lt);">${def ? def.name : sk.id} Lv${sk.level}</strong>: ${desc}
-                </div>
-              `;
-            }).join('');
-          } else if (s.desc) {
-            skillsHtml = `<div style="font-size:10px; color:var(--c-text2); margin-top:2px;">${s.desc}</div>`;
-          }
-
-          let rankBadge = '';
-          if (s.rank === 'expert') {
-            rankBadge = `<span style="font-size:9px; background:rgba(244,63,94,0.2); color:#fda4af; border:1px solid rgba(244,63,94,0.4); padding:1px 5px; border-radius:4px;">★★★ エキスパート</span>`;
-          } else if (s.rank === 'specialist') {
-            rankBadge = `<span style="font-size:9px; background:rgba(245,158,11,0.2); color:#fcd34d; border:1px solid rgba(245,158,11,0.4); padding:1px 5px; border-radius:4px;">★★ スペシャリスト</span>`;
-          } else {
-            rankBadge = `<span style="font-size:9px; background:rgba(59,130,246,0.15); color:#93c5fd; border:1px solid rgba(59,130,246,0.3); padding:1px 5px; border-radius:4px;">★ アシスタント</span>`;
-          }
-
-          hiredHtml += `
-            <div style="padding:10px; background:rgba(15,23,42,0.5); border:1px solid rgba(245,158,11,0.25); border-radius:8px; margin-bottom:8px;">
-              <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                <div style="display:flex; gap:8px; align-items:center;">
-                  <span style="font-size:24px; line-height:1;">${s.avatar}</span>
-                  <div>
-                    <div style="font-size:13px; font-weight:bold; color:var(--c-text); display:flex; align-items:center; gap:6px;">
-                      ${s.name}
-                      ${rankBadge}
-                    </div>
-                    <div style="font-size:10px; color:var(--c-text2); margin-top:1px;">${s.role || ''}</div>
-                  </div>
-                </div>
-                <div style="text-align:right;">
-                  <div style="font-size:11px; color:var(--c-rose); font-weight:bold;">-${s.salary.toFixed(1)}万/月</div>
-                  <div style="margin-top:4px;">${dismissBtn}</div>
-                </div>
-              </div>
-              <div style="margin-top:6px;">${skillsHtml}</div>
-            </div>
-          `;
-        });
-        hiredListEl.innerHTML = hiredHtml;
-      }
+      hiredListEl.innerHTML = (window.DXStaff && typeof window.DXStaff.renderHiredStaffListHtml === 'function')
+        ? window.DXStaff.renderHiredStaffListHtml(co)
+        : '';
     }
 
     // 候補リスト（満席でも入替採用のために求人可能・雇用人数に応じて費用上昇・掲載中は月次維持費発生）
@@ -6701,15 +6651,23 @@
               rankBadge = `<span style="font-size:9px; background:rgba(59,130,246,0.15); color:#93c5fd; border:1px solid rgba(59,130,246,0.3); padding:1px 5px; border-radius:4px;">★ アシスタント</span>`;
             }
 
+            const candMeta = (window.DXStaff && window.DXStaff.renderCandidateCardMetaHtml)
+              ? window.DXStaff.renderCandidateCardMetaHtml(c)
+              : { badgesHtml: '', feeHtml: '', contractFee: c.contractFee || 0 };
+            const hireCheck = (window.DXStaff && window.DXStaff.getHireActionCheck)
+              ? window.DXStaff.getHireActionCheck(c)
+              : { fee: c.contractFee || 0, canAfford: true };
+
             const isReplacingThis = (window.replacingCandidateId === c.id);
             let replaceSelectorHtml = '';
             if (isSlotFull && isReplacingThis) {
               const targetBtns = co.hiredStaff.map(hs => {
                 const rKey = `staff:replace:${c.id}:${hs.id}`;
                 const rArmed = isArmed(rKey);
+                const feeNote = hireCheck.fee > 0 ? ` (-${hireCheck.fee}万)` : '';
                 return `
-                  <button class="btn ${rArmed ? 'btn-confirm-armed' : 'btn-slate'}" onclick="replaceHireCandidate('${c.id}', '${hs.id}')" style="padding:5px 8px; font-size:10.5px; border:1px solid rgba(245,158,11,0.45); color:#fde68a; justify-content:space-between; width:100%; margin-top:4px;">
-                    <span>${rArmed ? `⚠️ もう一度押して ${hs.name} と入替確定` : `🔄 ${hs.avatar} <strong>${hs.name}</strong> (${hs.role || ''}) と入れ替える`}</span>
+                  <button class="btn ${rArmed ? 'btn-confirm-armed' : 'btn-slate'}" onclick="replaceHireCandidate('${c.id}', '${hs.id}')" style="padding:5px 8px; font-size:10.5px; border:1px solid rgba(245,158,11,0.45); color:#fde68a; justify-content:space-between; width:100%; margin-top:4px; opacity:${hireCheck.canAfford ? '1' : '0.55'};">
+                    <span>${rArmed ? `⚠️ もう一度押して確定${feeNote}` : `🔄 ${hs.avatar || '🧑‍💼'} <strong>${hs.name}</strong> (${hs.role || ''}) と入替`}</span>
                     <span style="font-size:9.5px; color:${rArmed ? '#fff' : '#fca5a5'};">現給-${hs.salary.toFixed(1)}万</span>
                   </button>
                 `;
@@ -6717,7 +6675,7 @@
               replaceSelectorHtml = `
                 <div style="margin-top:8px; padding:8px; background:rgba(15,23,42,0.85); border:1px solid rgba(245,158,11,0.4); border-radius:6px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; font-size:10.5px; color:#fcd34d; font-weight:bold; margin-bottom:2px;">
-                    <span>誰と入れ替えますか？（解雇して採用）</span>
+                    <span>誰と入れ替えますか？${hireCheck.fee > 0 ? `（契約金 ${hireCheck.fee}万）` : ''}</span>
                     <button onclick="cancelReplaceCandidate()" style="background:none; border:none; color:var(--c-text2); font-size:10px; cursor:pointer; text-decoration:underline;">キャンセル</button>
                   </div>
                   ${targetBtns}
@@ -6726,29 +6684,34 @@
             }
 
             const hKey = `staff:hire:${c.id}`;
+            const hireLabel = isArmed(hKey)
+              ? (hireCheck.fee > 0 ? `⚠️ 確定 (-${hireCheck.fee}万)` : '⚠️ 確定する')
+              : (hireCheck.fee > 0 ? `採用 (${hireCheck.fee}万)` : '採用する');
             const actionBtnHtml = isSlotFull
               ? `<button class="btn btn-amber" onclick="startReplaceCandidate('${c.id}')" style="padding:6px 10px; font-size:11px; font-weight:bold; gap:4px; white-space:nowrap;">
                    <i class="ph-bold ph-arrows-left-right"></i> 入替採用
                  </button>`
-              : `<button class="btn ${isArmed(hKey) ? 'btn-confirm-armed' : 'btn-primary'}" onclick="hireCandidate('${c.id}')" style="padding:6px 12px; font-size:11px; font-weight:bold; gap:4px; white-space:nowrap;">
-                   <i class="ph-bold ph-user-plus"></i> ${isArmed(hKey) ? '⚠️ 確定する' : '採用する'}
+              : `<button class="btn ${isArmed(hKey) ? 'btn-confirm-armed' : 'btn-primary'}" onclick="hireCandidate('${c.id}')" style="padding:6px 12px; font-size:11px; font-weight:bold; gap:4px; white-space:nowrap; opacity:${hireCheck.canAfford ? '1' : '0.55'};">
+                   <i class="ph-bold ph-user-plus"></i> ${hireLabel}
                  </button>`;
 
             candHtml += `
               <div style="padding:10px; background:rgba(15,23,42,0.35); border:1px solid rgba(255,255,255,0.08); border-radius:8px; margin-bottom:8px;">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                  <div style="display:flex; gap:8px; align-items:center;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                  <div style="display:flex; gap:8px; align-items:center; min-width:0; flex:1;">
                     <span style="font-size:24px; line-height:1;">${c.avatar}</span>
-                    <div>
-                      <div style="font-size:13px; font-weight:bold; color:var(--c-text); display:flex; align-items:center; gap:6px;">
-                        ${c.name}
+                    <div style="min-width:0; flex:1;">
+                      <div style="font-size:13px; font-weight:bold; color:var(--c-text); display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                        <span>${c.name}</span>
                         ${rankBadge}
+                        ${candMeta.badgesHtml}
                       </div>
                       <div style="font-size:10px; color:var(--c-text2); margin-top:1px;">${c.role || ''}</div>
                     </div>
                   </div>
-                  <div style="text-align:right;">
-                    <div style="font-size:11px; color:var(--c-amber-lt); font-weight:bold; margin-bottom:4px;">給与: ${c.salary.toFixed(1)}万/月</div>
+                  <div style="text-align:right; flex-shrink:0;">
+                    <div style="font-size:11px; color:var(--c-amber-lt); font-weight:bold;">給与: ${c.salary.toFixed(1)}万/月</div>
+                    <div style="margin-bottom:4px;">${candMeta.feeHtml}</div>
                     ${actionBtnHtml}
                   </div>
                 </div>
@@ -7665,6 +7628,7 @@
       lifetimeBadCombos: 0
     };
     GameState.events = null;
+    GameState.pendingTrainingResults = [];
     STAGE = null;
     currentLevelIdx = 0;
     window.pendingSalaryNegMonth = null;
@@ -8012,34 +7976,45 @@
     renderCompanyUpgradeUI();
   }
 
+  function buildHiredStaffRecord(cand) {
+    const rec = {
+      id: cand.id, name: cand.name, avatar: cand.avatar,
+      rank: cand.rank, rankLabel: cand.rankLabel, stars: cand.stars,
+      role: cand.role, salary: cand.salary, skills: cand.skills,
+      aptitude: cand.aptitude, contractFee: cand.contractFee || 0
+    };
+    return (window.DXStaff && window.DXStaff.ensureStaffMember) ? window.DXStaff.ensureStaffMember(rec) : rec;
+  }
+
   function replaceHireCandidate(candId, targetStaffId) {
     initAudio();
     if (!GameState?.company) return;
     const co = GameState.company;
     if (!co.hiredStaff) co.hiredStaff = [];
-    const candIdx = co.recruitment?.candidates?.findIndex(c => c.id === candId);
+    const cand = co.recruitment?.candidates?.find(c => c.id === candId);
     const staffIdx = co.hiredStaff.findIndex(s => s.id === targetStaffId);
-    if (candIdx === -1 || candIdx === undefined || staffIdx === -1) return;
+    if (!cand || staffIdx === -1) return;
+    const preCheck = window.DXStaff?.getHireActionCheck ? window.DXStaff.getHireActionCheck(cand) : { fee: 0, canAfford: true };
+    if (!preCheck.canAfford) {
+      playSound('error');
+      showUpgradeFeedback(`契約金（${preCheck.fee}万円）が不足しています！`, 'var(--c-rose)');
+      return;
+    }
 
     const execReplace = () => {
       const cIdx = co.recruitment?.candidates?.findIndex(c => c.id === candId);
       const sIdx = co.hiredStaff.findIndex(s => s.id === targetStaffId);
       if (cIdx === -1 || cIdx === undefined || sIdx === -1) return;
-      const cand = co.recruitment.candidates[cIdx];
+      const picked = co.recruitment.candidates[cIdx];
       const oldStaff = co.hiredStaff[sIdx];
+      const pay = window.DXStaff?.chargeCandidateContractFee ? window.DXStaff.chargeCandidateContractFee(picked) : { ok: true, fee: 0 };
+      if (!pay.ok) {
+        playSound('error');
+        showUpgradeFeedback(`契約金（${pay.fee}万円）が不足しています！`, 'var(--c-rose)');
+        return;
+      }
 
-      co.hiredStaff[sIdx] = {
-        id: cand.id,
-        name: cand.name,
-        avatar: cand.avatar,
-        rank: cand.rank,
-        rankLabel: cand.rankLabel,
-        stars: cand.stars,
-        role: cand.role,
-        salary: cand.salary,
-        skills: cand.skills
-      };
-
+      co.hiredStaff[sIdx] = buildHiredStaffRecord(picked);
       co.recruitment.candidates.splice(cIdx, 1);
       window.replacingCandidateId = null;
 
@@ -8051,7 +8026,8 @@
       }
 
       playSound('clear');
-      showUpgradeFeedback(`🔄 ${oldStaff.name}を解雇し、新たに${cand.name}を迎え入れました！`, 'var(--c-emerald)');
+      const feeTxt = pay.fee > 0 ? `（契約金 -${pay.fee}万）` : '';
+      showUpgradeFeedback(`🔄 ${oldStaff.name}を解雇し、新たに${picked.name}を迎え入れました！${feeTxt}`, 'var(--c-emerald)');
       saveGame();
       renderCompanyUpgradeUI();
       updateHomeUI();
@@ -8073,24 +8049,26 @@
       startReplaceCandidate(candId);
       return;
     }
-    const candIdx = co.recruitment?.candidates?.findIndex(c => c.id === candId);
-    if (candIdx === -1 || candIdx === undefined) return;
+    const cand = co.recruitment?.candidates?.find(c => c.id === candId);
+    if (!cand) return;
+    const preCheck = window.DXStaff?.getHireActionCheck ? window.DXStaff.getHireActionCheck(cand) : { fee: 0, canAfford: true };
+    if (!preCheck.canAfford) {
+      playSound('error');
+      showUpgradeFeedback(`契約金（${preCheck.fee}万円）が不足しています！`, 'var(--c-rose)');
+      return;
+    }
 
     const execHire = () => {
       const idx = co.recruitment?.candidates?.findIndex(c => c.id === candId);
       if (idx === -1 || idx === undefined) return;
-      const cand = co.recruitment.candidates[idx];
-      co.hiredStaff.push({
-        id: cand.id,
-        name: cand.name,
-        avatar: cand.avatar,
-        rank: cand.rank,
-        rankLabel: cand.rankLabel,
-        stars: cand.stars,
-        role: cand.role,
-        salary: cand.salary,
-        skills: cand.skills
-      });
+      const picked = co.recruitment.candidates[idx];
+      const pay = window.DXStaff?.chargeCandidateContractFee ? window.DXStaff.chargeCandidateContractFee(picked) : { ok: true, fee: 0 };
+      if (!pay.ok) {
+        playSound('error');
+        showUpgradeFeedback(`契約金（${pay.fee}万円）が不足しています！`, 'var(--c-rose)');
+        return;
+      }
+      co.hiredStaff.push(buildHiredStaffRecord(picked));
 
       co.recruitment.candidates.splice(idx, 1);
       window.replacingCandidateId = null;
@@ -8101,7 +8079,8 @@
       }
 
       playSound('clear');
-      showUpgradeFeedback(`🤝 ${cand.name}を採用しました！`, 'var(--c-emerald)');
+      const feeTxt = pay.fee > 0 ? `（契約金 -${pay.fee}万）` : '';
+      showUpgradeFeedback(`🤝 ${picked.name}を採用しました！${feeTxt}`, 'var(--c-emerald)');
       saveGame();
       renderCompanyUpgradeUI();
       updateHomeUI();
@@ -9697,12 +9676,14 @@ function updateHomeUI() {
       const maxDesks = UPGRADE_CONFIG.office[rk]?.maxDesks || 4;
       GameState.company.deskCount = maxDesks;
       const demoRoster = [
-        { id: 'sb_staff_1', name: '佐藤 健太', rank: 'assistant', rankLabel: 'アシスタント', stars: '★', role: '資材調達補佐', salary: 0.9, skills: [{ id: 'broker', level: 1 }] },
-        { id: 'sb_staff_2', name: '田中 美咲', rank: 'specialist', rankLabel: 'スペシャリスト', stars: '★★', role: '空間デザイン主任', salary: 3.0, skills: [{ id: 'space_designer', level: 2 }] },
-        { id: 'sb_staff_3', name: '高橋 大和', rank: 'expert', rankLabel: 'エキスパート', stars: '★★★', role: '営業交渉統括', salary: 6.5, skills: [{ id: 'negotiator', level: 3 }] },
-        { id: 'sb_staff_4', name: '山本 凛', rank: 'specialist', rankLabel: 'スペシャリスト', stars: '★★', role: '物件管理主任', salary: 2.9, skills: [{ id: 'property_manager', level: 2 }] }
+        { id: 'sb_staff_1', name: '佐藤 健太', avatar: '👷', rank: 'assistant', rankLabel: 'アシスタント', stars: '★', role: '資材調達補佐', salary: 0.9, skills: [{ id: 'broker', level: 1 }] },
+        { id: 'sb_staff_2', name: '田中 美咲', avatar: '👩‍🎨', rank: 'specialist', rankLabel: 'スペシャリスト', stars: '★★', role: '空間デザイン主任', salary: 3.0, skills: [{ id: 'space_designer', level: 2 }] },
+        { id: 'sb_staff_3', name: '高橋 大和', avatar: '🤵', rank: 'expert', rankLabel: 'エキスパート', stars: '★★★', role: '営業交渉統括', salary: 6.5, skills: [{ id: 'negotiator', level: 3 }] },
+        { id: 'sb_staff_4', name: '山本 凛', avatar: '👩‍💻', rank: 'specialist', rankLabel: 'スペシャリスト', stars: '★★', role: '物件管理主任', salary: 2.9, skills: [{ id: 'property_manager', level: 2 }] }
       ];
-      GameState.company.hiredStaff = demoRoster.slice(0, maxDesks);
+      const hired = demoRoster.slice(0, maxDesks);
+      if (window.DXStaff && window.DXStaff.ensureStaffMember) hired.forEach(s => window.DXStaff.ensureStaffMember(s));
+      GameState.company.hiredStaff = hired;
       saveGame();
       updateHomeUI();
       closeSb();
@@ -9901,9 +9882,26 @@ function updateHomeUI() {
       initAudio(); closeSb();
       if (window.DXEvents) window.DXEvents.debugTriggerBailout();
     });
+    document.getElementById('btn-sb-test-training')?.addEventListener('click', () => {
+      initAudio(); closeSb();
+      if (window.DXStaff) window.DXStaff.debugTriggerTrainingResult();
+    });
 
     syncTogglePixelBtn();
     if (window.PixelOffice) window.PixelOffice.init();
+    if (window.DXStaff && typeof window.DXStaff.init === 'function') {
+      window.DXStaff.init({
+        getGameState: () => GameState,
+        getStaffSkillDefs: () => STAFF_SKILL_DEFS,
+        saveGame,
+        renderCompanyUpgradeUI,
+        updateHomeUI,
+        showUpgradeFeedback,
+        initAudio,
+        playSound
+      });
+      window.DXStaff.ensureStaffState(GameState);
+    }
     if (window.DXEvents && typeof window.DXEvents.init === 'function') {
       window.DXEvents.init({
         getGameState: () => GameState,

@@ -903,13 +903,21 @@
       }
     };
 
+    const runStep2bTraining = () => {
+      if (global.DXStaff && typeof global.DXStaff.hasPendingResults === 'function' && global.DXStaff.hasPendingResults(state)) {
+        global.DXStaff.showPendingResultsModal(runStep3Salary);
+      } else {
+        runStep3Salary();
+      }
+    };
+
     const runStep2Award = () => {
       if (ev && ev.pendingAward) {
         const aw = ev.pendingAward;
         ev.pendingAward = null;
-        showAwardModal(aw, runStep3Salary);
+        showAwardModal(aw, runStep2bTraining);
       } else {
-        runStep3Salary();
+        runStep2bTraining();
       }
     };
 

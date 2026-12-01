@@ -2527,3 +2527,96 @@
       color: #94a3b8;
       margin-top: 4px;
     }
+
+    /* ===== DX 第3段階 B-2: 社員スキル研修モーダル ===== */
+    .dx-trn-offer-list,
+    .dx-trn-course-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .dx-trn-offer-btn,
+    .dx-trn-course-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dx-trn-offer-btn:hover,
+    .dx-trn-course-btn:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+    .dx-trn-offer-btn.is-selected {
+      background: rgba(12, 74, 110, 0.45);
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+    .dx-trn-course-btn.is-selected {
+      background: rgba(120, 53, 15, 0.35);
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+    }
+    .dx-trn-course-btn.is-short {
+      opacity: 0.72;
+    }
+    .dx-trn-offer-top,
+    .dx-trn-course-top,
+    .dx-trn-course-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .dx-trn-offer-name {
+      font-size: 12px;
+      font-weight: 900;
+      color: #f8fafc;
+    }
+    .dx-trn-apt-tag {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(250, 204, 21, 0.2);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+    }
+    .dx-trn-apt-tag.is-off {
+      background: rgba(100, 116, 139, 0.22);
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.28);
+    }
+    .dx-trn-type-tag,
+    .dx-trn-course-badge {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .dx-trn-offer-desc,
+    .dx-trn-course-desc {
+      font-size: 10px;
+      color: #cbd5e1;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+    .dx-trn-offer-meta {
+      font-size: 9.5px;
+      color: #6ee7b7;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .dx-trn-course-stats {
+      font-size: 10.5px;
+      color: #cbd5e1;
+      margin-top: 3px;
+    }

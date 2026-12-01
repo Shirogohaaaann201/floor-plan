@@ -1159,7 +1159,10 @@
         draw: () => {
           if (staff) {
             const mainSkill = (Array.isArray(staff.skills) && staff.skills[0]) ? staff.skills[0].id : null;
-            const charPrefix = SKILL_TO_STAFF_SPR[mainSkill] || 'staff_design';
+            const aptSpr = (staff.aptitude && global.DXStaff && global.DXStaff.getAptitudeDef)
+              ? global.DXStaff.getAptitudeDef(staff.aptitude).spr
+              : null;
+            const charPrefix = aptSpr || SKILL_TO_STAFF_SPR[mainSkill] || 'staff_design';
             const frame = ((tick + i) % 3 === 0) ? 1 : 0;
             global.PixelAssets.drawSprite(ctx, `${charPrefix}_${frame}`, charX, charY, cs, cs);
             global.PixelAssets.drawSprite(ctx, deskSprId, sDraw.dx, sDraw.dy, dw, cs);
@@ -1507,12 +1510,30 @@
     const skillStr = primary
       ? `${primary.name} Lv.${skills[0].level || 1}`
       : (staff.role || 'スタッフ');
+    const aptDef = (staff.aptitude && global.DXStaff && global.DXStaff.getAptitudeDef)
+      ? global.DXStaff.getAptitudeDef(staff.aptitude)
+      : null;
+    const aptTxt = aptDef ? ` / 適性:${aptDef.shortName}` : '';
+
+    const rankQuote = staff.rank === 'expert'
+      ? `${staff.name}「統括として完璧な提案を！」`
+      : (staff.rank === 'specialist'
+        ? `${staff.name}「主任として設計も抜かりなく！」`
+        : `${staff.name}「良い物件を作りましょう！」`);
 
     const linesByMode = [
-      [`${staff.name} (${staff.stars || '★'})`, `得意: ${skillStr}`],
+      [`${staff.name} (${staff.stars || '★'}${aptTxt})`, `得意: ${skillStr}`],
       [`${staff.name}「間取りお任せを！」`, `月給: ${Number(staff.salary || 0).toFixed(1)}万 / 業務中`],
-      [`${staff.name}「良い物件を作りましょう」`, `${staff.role || '設計スタッフ'}として活躍中！`]
+      [rankQuote, `${staff.role || '設計スタッフ'}として活躍中！`]
     ];
+    if (staff.activeTraining) {
+      const t = staff.activeTraining;
+      const tDef = defs[t.skillId];
+      linesByMode.push([
+        `📚 ${staff.name} (${t.courseName})`,
+        `「${tDef ? tDef.name : t.skillId}」修得中・あと${t.remainingMonths}ヶ月！`
+      ]);
+    }
     return linesByMode[cycleIdx % linesByMode.length];
   }
 

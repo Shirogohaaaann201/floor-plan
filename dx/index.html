@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
   <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js"></script>
-  <link rel="stylesheet" href="style.css?v=dk1">
+  <link rel="stylesheet" href="style.css?v=b2a">
 
 </head>
 
@@ -998,6 +998,8 @@
               </div>
               <div class="help-wiki-body">
                 ・<strong>同スキルは最大Lvのみ適用</strong>：複数人が同じスキルを持っていても合算されず、最高Lvのみ有効です（満席時の入替雇用・解雇の退職金は0円）。<br>
+                ・<strong>即戦力契約金と生え抜き育成</strong>：★1採用は契約金0万ですが、★2・★3の即戦力採用は<strong>契約金（120〜450万）と割増月給</strong>が掛かります。在籍社員を<strong>「📚 研修」（月替わり3択・期間/投資3コース）</strong>で育てると<strong>増給幅が半額（生え抜き優遇）</strong>に抑えられ、昇格時はオフィスの机も豪華になります。<br>
+                ・<strong>適性と失敗蓄積ボーナス</strong>：スタッフの適性（現場/設計/営業/管理）に合う研修は成功率UP。万一失敗しても次回以降の成功率へ蓄積ボーナスが加算されます。<br>
                 ・<strong>求人広告の維持費に注意</strong>：広告掲載の翌月から候補が3名並びますが、<strong>募集中（アクティブ）の間は毎月 15.0万 の広告維持費</strong>がかかり続けます（即時スカウト後も枠が残っていれば継続）。見送る時は必ず「掲載停止」を押してください。<br>
                 ・<strong>年末の昇給交渉（毎年12月）</strong>：承認で給与 <strong>+15%（最低+0.3万/月）</strong>＋成長抽選（<strong>5%で新スキル開眼［3個未満時］／10%で既存スキルLvUP</strong>）。拒否すると <strong>40%（連続拒否で80%）</strong> の確率で退職します。
               </div>
@@ -1788,8 +1790,8 @@
         </button>
       </div>
 
-      <div style="font-size:11px; font-weight:800; color:#7dd3fc; margin-top:8px; margin-bottom:5px; padding-top:8px; border-top:1px solid #334155;">📰🏆 DX第3段階 B-1：月次イベント＆アワード</div>
-      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:4px;">
+      <div style="font-size:11px; font-weight:800; color:#7dd3fc; margin-top:8px; margin-bottom:5px; padding-top:8px; border-top:1px solid #334155;">📰🏆 DX第3段階 B-1 / B-2：イベント・アワード・研修</div>
+      <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; margin-bottom:4px;">
         <button id="btn-sb-test-event" type="button" class="btn btn-slate" style="padding:7px 4px; font-size:10.5px; font-weight:bold; border-color:#38bdf8; color:#bae6fd;">
           📰 イベント
         </button>
@@ -1798,6 +1800,9 @@
         </button>
         <button id="btn-sb-test-bailout" type="button" class="btn btn-slate" style="padding:7px 4px; font-size:10.5px; font-weight:bold; border-color:#34d399; color:#a7f3d0;">
           🏛️ 救済補助金
+        </button>
+        <button id="btn-sb-test-training" type="button" class="btn btn-slate" style="padding:7px 4px; font-size:10.5px; font-weight:bold; border-color:#c084fc; color:#e9d5ff;">
+          🎓 研修完了報告
         </button>
       </div>
     </div>
@@ -1808,10 +1813,11 @@
   <script src="dx_stage2.js?v=a3e"></script>
   <script src="dx_stage3.js?v=a3e"></script>
   <script src="dx_deck.js?v=dk1"></script>
-  <script src="dx_events.js?v=b1a"></script>
+  <script src="dx_staff.js?v=b2b"></script>
+  <script src="dx_events.js?v=b2a"></script>
   <script src="pixel_renderer.js?v=a3e"></script>
-  <script src="pixel_office.js?v=off4"></script>
-  <script src="game-1.js?v=dk1"></script>
-  <script src="game-2.js?v=b1a"></script>
+  <script src="pixel_office.js?v=b2a"></script>
+  <script src="game-1.js?v=b2a"></script>
+  <script src="game-2.js?v=b2b"></script>
 </body>
 </html>
