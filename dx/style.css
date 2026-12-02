@@ -2620,3 +2620,373 @@
       color: #cbd5e1;
       margin-top: 3px;
     }
+
+
+    /* ===== DX 第3段階 C-1: 建築設計コンペ ===== */
+    .office-tool-btn.is-comp-open {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.9), rgba(245, 158, 11, 0.85)) !important;
+      border-color: #fde047 !important;
+      color: #0f172a !important;
+      font-weight: 900 !important;
+      box-shadow: 0 0 0 1px rgba(253, 224, 71, 0.45), 0 2px 8px rgba(245, 158, 11, 0.35);
+    }
+    .dxc-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.9);
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .dxc-modal-shell {
+      position: relative;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      padding: 15px;
+      box-sizing: border-box;
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+    }
+    .dxc-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+    .dxc-close-btn {
+      background: none;
+      border: none;
+      color: var(--c-text2);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 4px;
+      line-height: 1;
+    }
+    .dxc-scroll-body {
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+      padding-right: 2px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .dxc-comp-card {
+      background: rgba(15, 23, 42, 0.68);
+      border: 1.5px solid #334155;
+      border-radius: 9px;
+      padding: 10px 11px;
+      margin-bottom: 9px;
+    }
+    .dxc-comp-card.is-major {
+      border-color: rgba(250, 204, 21, 0.55);
+      background: linear-gradient(160deg, rgba(120, 53, 15, 0.2), rgba(15, 23, 42, 0.8));
+    }
+    .dxc-comp-card.is-locked {
+      opacity: 0.78;
+    }
+    .dxc-comp-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .dxc-comp-avatar {
+      font-size: 24px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .dxc-comp-name {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #f8fafc;
+      margin-top: 2px;
+    }
+    .dxc-comp-desc {
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-top: 5px;
+      line-height: 1.45;
+    }
+    .dxc-comp-meta {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(30, 41, 59, 0.72);
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+    .dxc-comp-meta strong {
+      color: #e2e8f0;
+    }
+    .dxc-comp-reqs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .dxc-req-chip {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .dxc-req-chip.is-ok {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .dxc-req-chip.is-lock {
+      background: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.4);
+    }
+    .dxc-comp-prizes {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+      font-size: 10.5px;
+      color: #cbd5e1;
+    }
+    .dxc-comp-prizes strong {
+      color: #fde047;
+    }
+    .dxc-enter-btn {
+      width: 100%;
+      justify-content: center;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      gap: 5px;
+    }
+    .dxc-tier-pill {
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .dxc-tier-entry { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .dxc-tier-std { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .dxc-tier-adv { background: rgba(168, 85, 247, 0.24); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.5); }
+    .dxc-tier-major { background: rgba(245, 158, 11, 0.26); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.65); }
+    .dxc-season-pill {
+      font-size: 9.5px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .dxc-medal-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .dxc-medal-gold { background: rgba(250, 204, 21, 0.22); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.55); }
+    .dxc-medal-silver { background: rgba(148, 163, 184, 0.24); color: #e2e8f0; border: 1px solid rgba(203, 213, 225, 0.5); }
+    .dxc-medal-bronze { background: rgba(217, 119, 6, 0.22); color: #fdba74; border: 1px solid rgba(251, 146, 60, 0.45); }
+    .dxc-medal-none { background: rgba(30, 41, 59, 0.8); color: #64748b; border: 1px solid #334155; }
+    .dxc-offmonth-banner {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 7px;
+      padding: 8px 10px;
+      margin-bottom: 9px;
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+    .dxc-roster-stats {
+      display: flex;
+      justify-content: space-around;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 7px 10px;
+      margin-bottom: 8px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+    }
+    .dxc-roster-stats strong { color: #fde047; margin-left: 4px; }
+    .dxc-gate-summary {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 7px;
+      padding: 7px 9px;
+      margin-bottom: 10px;
+      font-size: 11px;
+      color: #fde68a;
+    }
+    .dxc-gate-summary.is-clear {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+    .dxc-roster-sec-title {
+      margin: 10px 0 6px;
+    }
+    .dxc-select-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, rgba(120, 53, 15, 0.45), rgba(30, 41, 59, 0.85));
+      border: 1.5px solid rgba(250, 204, 21, 0.55);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .dxc-piece-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .dxc-piece-chip {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      font-weight: 700;
+    }
+    .dxc-alpha-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .dxc-alpha-pill {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 8px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid #475569;
+      color: #94a3b8;
+      font-size: 10.5px;
+      cursor: pointer;
+    }
+    .dxc-alpha-pill.is-filled {
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+    }
+    .dxc-alpha-pill.is-editing {
+      border-color: #fde047;
+      box-shadow: 0 0 0 1px rgba(253, 224, 71, 0.45);
+    }
+    .dxc-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      padding-bottom: 6px;
+    }
+    .dxc-picker-btn {
+      padding: 6px 5px;
+      border-radius: 6px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid #475569;
+      cursor: pointer;
+      text-align: center;
+    }
+    .dxc-picker-btn.is-selected {
+      background: rgba(2, 132, 199, 0.35);
+      border-color: #38bdf8;
+    }
+    .dxc-sub-section {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 8px 10px;
+    }
+    .dxc-sub-sec-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #93c5fd;
+      margin-bottom: 5px;
+    }
+    .dxc-check-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      padding: 3px 0;
+      color: #e2e8f0;
+    }
+    .dxc-check-row.is-ok strong { color: #34d399; }
+    .dxc-check-row.is-ng strong { color: #fb7185; }
+    .dxc-check-row.is-wait { color: #94a3b8; }
+    .dxc-submit-alert {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 11px;
+      color: #fde68a;
+      line-height: 1.5;
+    }
+    .dxc-submit-alert.is-danger {
+      background: rgba(225, 29, 72, 0.18);
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #fecdd3;
+    }
+    .dxc-award-hero {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1.5px solid #475569;
+      background: rgba(15, 23, 42, 0.78);
+    }
+    .dxc-award-hero--gold {
+      border-color: #facc15;
+      background: linear-gradient(135deg, rgba(120, 53, 15, 0.35), rgba(15, 23, 42, 0.85));
+    }
+    .dxc-award-hero--silver {
+      border-color: #cbd5e1;
+      background: linear-gradient(135deg, rgba(51, 65, 85, 0.5), rgba(15, 23, 42, 0.85));
+    }
+    .dxc-award-hero--bronze {
+      border-color: #fb923c;
+    }
+    .dxc-award-hero--none {
+      border-color: #f43f5e;
+    }
+    .dxc-award-seal {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(30, 41, 59, 0.88);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .dxc-disc-banner {
+      margin-top: 9px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.5;
+    }

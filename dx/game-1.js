@@ -1889,7 +1889,7 @@
     }
     if (!stage.optionalRequests) stage.optionalRequests = [];
     const hasBaseKitchenReq = (stage.requests || []).some(r => r.id === 'ldk1_room1' || r.id === 'ldk1_room2' || r.id === 'ldk2');
-    if (!hasBaseKitchenReq && !stage.optionalRequests.some(o => o.id === 'opt-kitchen') && REQUEST_REGISTRY['opt-kitchen']) {
+    if (!stage.competition && !hasBaseKitchenReq && !stage.optionalRequests.some(o => o.id === 'opt-kitchen') && REQUEST_REGISTRY['opt-kitchen']) {
       stage.optionalRequests.unshift({ ...REQUEST_REGISTRY['opt-kitchen'] });
     }
     if (stage.optionalRequests) {
@@ -2274,6 +2274,10 @@
   function getActiveDeckPieceIds(overrideDeckObj = null) {
     if (!overrideDeckObj && typeof isTutorialPuzzleActive === 'function' && isTutorialPuzzleActive()) {
       return [...TUTORIAL_DECK_IDS];
+    }
+    if (!overrideDeckObj && STAGE && STAGE.competition && typeof DXCompetition !== 'undefined') {
+      const compDeck = DXCompetition.getActiveDeckIds(STAGE, GameState);
+      if (Array.isArray(compDeck)) return compDeck;
     }
     ensureDeckState();
     const co = GameState.company;
@@ -2837,6 +2841,9 @@
   }
 
   function ensureGameState() {
+    if (typeof DXCompetition !== 'undefined' && typeof DXCompetition.ensureState === 'function') {
+      DXCompetition.ensureState(GameState);
+    }
     if (GameState.hasCleared === undefined) GameState.hasCleared = false;
     if (GameState.clearedMonth === undefined) GameState.clearedMonth = null;
     if (GameState.clearedSnapshot === undefined) GameState.clearedSnapshot = null;
@@ -3734,6 +3741,9 @@
       updateBudgetUI();
       updateDeckPeekButton();
       updateHandRefreshButton();
+      if (typeof DXCompetition !== 'undefined' && typeof DXCompetition.syncGameScreenChrome === 'function') {
+        DXCompetition.syncGameScreenChrome(STAGE);
+      }
       if (typeof syncDemolishModeButton === 'function') syncDemolishModeButton();
 
       if (ab.screen === 'result') {
@@ -3742,7 +3752,7 @@
         return true;
       } else if (ab.screen === 'game') {
         const _hdrT = document.getElementById('hdr-target-rent');
-        if (_hdrT) _hdrT.innerHTML = `${STAGE.targetRent.toFixed(1)}<span style="font-size:9px;color:var(--c-text2);">万</span>`;
+        if (_hdrT && !(STAGE && STAGE.competition)) _hdrT.innerHTML = `${STAGE.targetRent.toFixed(1)}<span style="font-size:9px;color:var(--c-text2);">万</span>`;
         const mbt = document.getElementById('mission-banner-text');
         if (mbt) {
           const spPrefix = STAGE.customCombo ? `✨特注[${STAGE.customCombo.name}] ／ ` : '';
@@ -5352,8 +5362,12 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
     // Check Budget (Piece Cost + Encroachment Cost on Obstacle cells)
     if (!canAfford) {
       playSound('error');
-      showFloatingText('資金不足！', 'var(--c-rose)');
-      showEmergencyLoanPrompt(totalPlaceCost - budget);
+      if (STAGE && STAGE.competition) {
+        showFloatingText('モデル予算不足！', 'var(--c-rose)');
+      } else {
+        showFloatingText('資金不足！', 'var(--c-rose)');
+        showEmergencyLoanPrompt(totalPlaceCost - budget);
+      }
       return false;
     }
 
@@ -5466,7 +5480,7 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
 
     saveActiveBuild('game');
 
-    if (!isTutorialPuzzleActive() && isGridFull()) setTimeout(evaluate, 300);
+    if (!isTutorialPuzzleActive() && !(STAGE && STAGE.competition) && isGridFull()) setTimeout(evaluate, 300);
     return true;
   }
 
@@ -5573,8 +5587,12 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
     const cost = getWallRemoveCost();
     if (budget < cost) {
       playSound('error');
-      showFloatingText('資金不足！', 'var(--c-rose)');
-      showEmergencyLoanPrompt(cost - budget);
+      if (STAGE && STAGE.competition) {
+        showFloatingText('モデル予算不足！', 'var(--c-rose)');
+      } else {
+        showFloatingText('資金不足！', 'var(--c-rose)');
+        showEmergencyLoanPrompt(cost - budget);
+      }
       return false;
     }
 
@@ -5638,8 +5656,12 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
     const cost = target.cost || 0;
     if (budget < cost) {
       playSound('error');
-      showFloatingText('資金不足！', 'var(--c-rose)');
-      showEmergencyLoanPrompt(cost - budget);
+      if (STAGE && STAGE.competition) {
+        showFloatingText('モデル予算不足！', 'var(--c-rose)');
+      } else {
+        showFloatingText('資金不足！', 'var(--c-rose)');
+        showEmergencyLoanPrompt(cost - budget);
+      }
       return false;
     }
     for (const pt of target.cells) {

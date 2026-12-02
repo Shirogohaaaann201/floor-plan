@@ -1168,6 +1168,9 @@
       panel.innerHTML = '';
       return;
     }
+    if (stage.competition && typeof DXCompetition !== 'undefined' && DXCompetition.renderMissionDeckPanel(stage)) {
+      return;
+    }
 
     const gs = getGameState();
     const co = gs && gs.company;
@@ -1725,7 +1728,7 @@
      7. 必須ピース欠落時の開始確認ダイアログ
   ============================================================ */
   function confirmStartWithDiagnosis(stage, onProceed) {
-    if (!stage || stage.isTutorial) {
+    if (!stage || stage.isTutorial || (stage.competition && stage.competition.deckMode !== 'free')) {
       if (typeof onProceed === 'function') onProceed();
       return;
     }

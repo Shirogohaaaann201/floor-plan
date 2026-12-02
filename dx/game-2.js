@@ -1887,20 +1887,25 @@
     const visited = runBFS();
     const counts  = countCells(visited);
     const combos  = detectCombos(counts, visited);
-    let { rent }  = calcRent(counts, combos, visited);
+    const rentRes = calcRent(counts, combos, visited);
+    let { rent }  = rentRes;
 
     updateRealtimeRequests(counts, visited, skipToast);
 
-    const rentEl = document.getElementById('realtime-rent-badge');
-    if (rentEl) {
-      const isCleared = STAGE && rent >= STAGE.targetRent;
-      rentEl.innerHTML = `${rent.toFixed(1)}<span style="font-size:9px;color:var(--c-text2);">万</span>`;
-      rentEl.style.transform = 'scale(1.18)';
-      rentEl.style.color = '#fbbf24';
-      setTimeout(() => {
-        rentEl.style.transform = 'scale(1)';
-        rentEl.style.color = isCleared ? 'var(--c-emerald)' : 'var(--c-amber-lt)';
-      }, 200);
+    if (STAGE && STAGE.competition && window.DXCompetition) {
+      window.DXCompetition.updateRealtimeFromGame(counts, combos, rentRes);
+    } else {
+      const rentEl = document.getElementById('realtime-rent-badge');
+      if (rentEl) {
+        const isCleared = STAGE && rent >= STAGE.targetRent;
+        rentEl.innerHTML = `${rent.toFixed(1)}<span style="font-size:9px;color:var(--c-text2);">万</span>`;
+        rentEl.style.transform = 'scale(1.18)';
+        rentEl.style.color = '#fbbf24';
+        setTimeout(() => {
+          rentEl.style.transform = 'scale(1)';
+          rentEl.style.color = isCleared ? 'var(--c-emerald)' : 'var(--c-amber-lt)';
+        }, 200);
+      }
     }
 
     const newCombos = combos.filter(c => !activeCombos.some(ac => ac.name === c.name));
@@ -2458,6 +2463,9 @@
         ? '<i class="ph-bold ph-arrow-left"></i> ホーム'
         : '<i class="ph-bold ph-arrow-left"></i> 一覧へ';
     }
+    if (window.DXCompetition && window.DXCompetition.setupPreMissionButtons) {
+      window.DXCompetition.setupPreMissionButtons(STAGE);
+    }
   }
 
   function drawSitePreview() {
@@ -2534,7 +2542,8 @@
   function startGame() {
     loadGame();
     updateStage();
-    budget = GameState.funds;
+    const isComp = Boolean(STAGE && STAGE.competition);
+    budget = isComp ? STAGE.competition.budgetLimit : GameState.funds;
     buildBaseCost = 0;
     buildPiecePaidCost = 0;
     buildMirrorExtraCost = 0;
@@ -2555,7 +2564,7 @@
     updateCompanyUI();
 
     initGrid();
-    budget = GameState.funds;
+    budget = (STAGE && STAGE.competition) ? STAGE.competition.budgetLimit : GameState.funds;
     selectedSlot = 0; selectedRot = 0;
     isMirrored = false;
     previewMode = false; hoverCell = null;
@@ -2574,7 +2583,10 @@
     
     // Update Header UI
     updateCompanyUI();
-    const _hdrT = document.getElementById('hdr-target-rent'); if (_hdrT) _hdrT.innerHTML = `${STAGE.targetRent.toFixed(1)}<span style="font-size:9px;color:var(--c-text2);">万</span>`;
+    const _hdrT = document.getElementById('hdr-target-rent'); if (_hdrT && !(STAGE && STAGE.competition)) _hdrT.innerHTML = `${STAGE.targetRent.toFixed(1)}<span style="font-size:9px;color:var(--c-text2);">万</span>`;
+    if (window.DXCompetition && window.DXCompetition.syncGameScreenChrome) {
+      window.DXCompetition.syncGameScreenChrome(STAGE);
+    }
     updateBudgetUI();
     
     if (typeof syncHintOverlay === 'function') syncHintOverlay(false);
@@ -2677,6 +2689,10 @@
   }
 
   document.getElementById('btn-mission-deck')?.addEventListener('click', () => {
+    if (STAGE && STAGE.competition && STAGE.competition.deckMode !== 'free' && window.DXCompetition) {
+      window.DXCompetition.openDeckModal(STAGE.competition.compId);
+      return;
+    }
     if (typeof DXDeck !== 'undefined' && typeof DXDeck.openPrePuzzleEditor === 'function') {
       DXDeck.openPrePuzzleEditor();
     } else {
@@ -2686,13 +2702,17 @@
 
   document.getElementById('btn-start').addEventListener('click', () => {
     initAudio();
-    if (!ensureCanStartBuild()) return;
     const launchPuzzle = () => {
       if (GameState.attempts === undefined || GameState.attempts < 0) GameState.attempts = getMaxAttempts();
-      GameState.lastFunds = GameState.funds; // 開始時の資金を記録
+      if (!(STAGE && STAGE.competition)) GameState.lastFunds = GameState.funds;
       saveGame();
       startGame();
     };
+    if (STAGE && STAGE.competition && window.DXCompetition) {
+      window.DXCompetition.startCompetitionBuild(STAGE, launchPuzzle);
+      return;
+    }
+    if (!ensureCanStartBuild()) return;
     if (typeof DXDeck !== 'undefined' && typeof DXDeck.confirmStartWithDiagnosis === 'function') {
       DXDeck.confirmStartWithDiagnosis(STAGE, launchPuzzle);
     } else {
@@ -2800,9 +2820,13 @@
     const costs = getRerollCost();
     if (budget < costs.total) {
       playSound('error');
-      showFloatingText('資金不足！', 'var(--c-rose)');
       cancelRerollConfirm();
-      showEmergencyLoanPrompt(costs.total - budget);
+      if (STAGE && STAGE.competition) {
+        showFloatingText('モデル予算不足！', 'var(--c-rose)');
+      } else {
+        showFloatingText('資金不足！', 'var(--c-rose)');
+        showEmergencyLoanPrompt(costs.total - budget);
+      }
       return;
     }
 
@@ -2888,6 +2912,9 @@
     renderDraftUI();
     updatePieceLabel();
     drawPlan();
+    if (STAGE && STAGE.competition && window.DXCompetition) {
+      window.DXCompetition.updateRealtimeFromGame();
+    }
     playSound('clear');
     saveActiveBuild('game');
   });
@@ -3007,6 +3034,9 @@
       }
     }
     
+    if (window.DXCompetition && window.DXCompetition.renderInGameDetailModal) {
+      window.DXCompetition.renderInGameDetailModal(STAGE);
+    }
     document.getElementById('mission-modal').style.display = 'flex';
   }
 
@@ -3066,6 +3096,10 @@
         return;
       }
       evaluate();
+      return;
+    }
+    if (STAGE && STAGE.competition && window.DXCompetition) {
+      window.DXCompetition.handleFinishButton();
       return;
     }
     const visited = runBFS();
@@ -3213,6 +3247,9 @@
     });
 
     container.innerHTML = html;
+    if (window.DXCompetition && window.DXCompetition.renderMissionSelectBanner) {
+      window.DXCompetition.renderMissionSelectBanner(container);
+    }
     if (window.PixelRenderer && typeof window.PixelRenderer.renderClientPortraitCanvas === 'function') {
       container.querySelectorAll('.mission-select-char-canvas').forEach(cv => {
         const mIdx = parseInt(cv.dataset.missionIdx, 10);
@@ -3284,6 +3321,15 @@
     if (typeof DXDeck !== 'undefined' && typeof DXDeck.clearMissionTempDeck === 'function') {
       DXDeck.clearMissionTempDeck();
     }
+    if (STAGE && STAGE.competition) {
+      GameState.currentMission = null;
+      STAGE = null;
+      saveGame();
+      updateHomeUI();
+      showScreen('home');
+      if (window.DXCompetition) window.DXCompetition.openModal('current');
+      return;
+    }
     if (STAGE && STAGE.isTutorial && isTutorialPhaseActive()) {
       updateHomeUI();
       showScreen('home');
@@ -3296,6 +3342,16 @@
   function openHomeMissionFlow() {
     initAudio();
     if (GameState.tutorialPhase === 'home_advance_month') return;
+    if (GameState.activeBuild && GameState.activeBuild.stage && GameState.activeBuild.stage.competition) {
+      if (restoreActiveBuild()) return;
+    }
+    if (GameState.currentMission && GameState.currentMission.competition && !(GameState.activeBuild && GameState.activeBuild.stage)) {
+      STAGE = GameState.currentMission;
+      attachRequestFunctions(STAGE);
+      setupMissionScreen();
+      showScreen('mission');
+      return;
+    }
     if (!ensureCanStartBuild()) return;
     if (GameState.activeBuild && GameState.activeBuild.stage) {
       if (restoreActiveBuild()) return;
@@ -3398,6 +3454,14 @@
       badgeEl.textContent = '案件破棄';
       badgeEl.className = 'badge badge-rose';
       subtitleEl.textContent = '依頼を破棄しました。';
+    } else if (type === 'competition') {
+      badgeEl.textContent = 'コンペ終了';
+      badgeEl.className = 'badge badge-amber';
+      subtitleEl.textContent = '設計コンペの審査を終えました。';
+    } else if (type === 'comp_giveup') {
+      badgeEl.textContent = 'コンペ棄権';
+      badgeEl.className = 'badge badge-rose';
+      subtitleEl.textContent = 'コンペを棄権しました。';
     }
 
     if (reward > 0) {
@@ -6147,6 +6211,9 @@
 
         const nextCapNum = UPGRADE_CONFIG.capacity[nextDef.maxCapacityLevel]?.capacity || 4;
         const nextPresetCnt = (typeof DXDeck !== 'undefined' && DXDeck.getMaxPresetCount) ? DXDeck.getMaxPresetCount(nextDef.level) : (2 + nextDef.level);
+        const compGate = window.DXCompetition ? window.DXCompetition.getOfficeUpgradeGate(curLv + 1, GameState) : { unlocked: true };
+        const canUpgradeOffice = canAfford && compGate.unlocked;
+        const gateHtml = window.DXCompetition ? window.DXCompetition.renderOfficeGateHtml(curLv + 1, GameState) : '';
         nextHtml = `
           <div style="background:rgba(15,23,42,0.45); padding:10px; border-radius:6px; border:1px dashed rgba(255,255,255,0.15); margin-bottom:8px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
@@ -6160,7 +6227,7 @@
             <div style="font-size:10px; color:var(--c-text2); line-height:1.4; margin-bottom:6px;">
               ${nextDef.desc}（デスク${nextDef.maxDesks}席 / 管理${nextCapNum}棟 / プリセット${nextPresetCnt}枠 / 運営費 <strong>月${nextDef.monthlyCost || 0}万</strong>）
             </div>
-
+            ${gateHtml}
             <div style="font-size:10.5px; font-weight:bold; color:#cbd5e1; margin-top:6px;">
               🎯 実績値引:
             </div>
@@ -6175,8 +6242,8 @@
             </div>
           </div>
 
-          <button class="btn ${isArmed('upg:office') ? 'btn-confirm-armed' : (canAfford ? 'btn-primary' : 'btn-slate')}" ${canAfford ? '' : 'disabled'} onclick="buyCompanyUpgrade('office')" style="width:100%; padding:10px; font-size:12px; font-weight:bold; cursor:${canAfford ? 'pointer' : 'not-allowed'}; opacity:${canAfford ? '1' : '0.55'}; justify-content:center; gap:6px;">
-            <i class="ph-bold ph-buildings"></i> ${isArmed('upg:office') ? `⚠️ もう一度押して確定 (-${effCost}万)` : `Rank ${nextDef.level + 1} ${nextDef.name} へ移転（${effCost}万）`}
+          <button class="btn ${isArmed('upg:office') ? 'btn-confirm-armed' : (canUpgradeOffice ? 'btn-primary' : 'btn-slate')}" ${canUpgradeOffice ? '' : 'disabled'} onclick="buyCompanyUpgrade('office')" style="width:100%; padding:10px; font-size:12px; font-weight:bold; cursor:${canUpgradeOffice ? 'pointer' : 'not-allowed'}; opacity:${canUpgradeOffice ? '1' : '0.55'}; justify-content:center; gap:6px;">
+            <i class="ph-bold ph-buildings"></i> ${!compGate.unlocked ? '🔒 昇格必須条件 未達成' : (isArmed('upg:office') ? `⚠️ もう一度押して確定 (-${effCost}万)` : `Rank ${nextDef.level + 1} ${nextDef.name} へ移転（${effCost}万）`)}
           </button>
         `;
       }
@@ -7628,6 +7695,7 @@
       lifetimeBadCombos: 0
     };
     GameState.events = null;
+    GameState.competition = null;
     GameState.pendingTrainingResults = [];
     STAGE = null;
     currentLevelIdx = 0;
@@ -7682,6 +7750,14 @@
     if (type === 'office') {
       const curLevel = co.officeLevel || 0;
       if (curLevel >= UPGRADE_CONFIG.office.length - 1) return;
+      const compGate = (window.DXCompetition && window.DXCompetition.getOfficeUpgradeGate)
+        ? window.DXCompetition.getOfficeUpgradeGate(curLevel + 1, GameState)
+        : { unlocked: true };
+      if (!compGate.unlocked) {
+        playSound('error');
+        showUpgradeFeedback(`🔒 昇格必須条件 未達成（${compGate.label}）`, 'var(--c-rose)');
+        return;
+      }
       const nextDef = UPGRADE_CONFIG.office[curLevel + 1];
       const effCost = getOfficeUpgradeCost(curLevel + 1);
       if (GameState.funds < effCost) {
@@ -8389,6 +8465,9 @@ function updateHomeUI() {
         btnGo.innerHTML = `<i class="ph-bold ph-newspaper" style="margin-right:8px;"></i>今月の案件を探す（3件）`;
         btnGo.className = 'btn btn-primary';
       }
+    }
+    if (window.DXCompetition && window.DXCompetition.updateHomeUI) {
+      window.DXCompetition.updateHomeUI(GameState);
     }
 
     const tutHomeBanner = document.getElementById('tutorial-home-banner');
@@ -9886,6 +9965,10 @@ function updateHomeUI() {
       initAudio(); closeSb();
       if (window.DXStaff) window.DXStaff.debugTriggerTrainingResult();
     });
+    document.getElementById('btn-sb-test-competition')?.addEventListener('click', () => {
+      initAudio(); closeSb();
+      if (window.DXCompetition) window.DXCompetition.debugJumpToNextCompMonth();
+    });
 
     syncTogglePixelBtn();
     if (window.PixelOffice) window.PixelOffice.init();
@@ -9947,6 +10030,36 @@ function updateHomeUI() {
         showUpgradeFeedback,
         showFloatingText,
         setDeckSubTab
+      });
+    }
+    if (window.DXCompetition && typeof window.DXCompetition.init === 'function') {
+      window.DXCompetition.init({
+        getGameState: () => GameState, getStage: () => STAGE,
+        getPieceMap: () => PIECE_MAP, getPieceLib: () => PIECE_LIB,
+        getLotDefinitions: () => LOT_DEFINITIONS, getRequestRegistry: () => REQUEST_REGISTRY,
+        pickEntranceForLot, isPieceUnlocked, getMaxAttempts, attachRequestFunctions,
+        calcPropertyStats, clearActiveBuild, checkBankrupt: checkDeadEndBankruptcy,
+        showGameOverModal, recordDiscoveredCombos, recordDiscoveredFurniture,
+        saveGame, updateHomeUI, initAudio, playSound, showFloatingText,
+        openBankModal: () => openCompanyUpgradeModal('bank'),
+        clearMissionTempDeck: () => { if (typeof DXDeck !== 'undefined' && DXDeck.clearMissionTempDeck) DXDeck.clearMissionTempDeck(); },
+        confirmFreeDeckStart: (st, cb) => { if (typeof DXDeck !== 'undefined' && DXDeck.confirmStartWithDiagnosis) DXDeck.confirmStartWithDiagnosis(st, cb); else cb(); },
+        setCurrentMission: (m) => { GameState.currentMission = m; STAGE = m; },
+        openPreparedStage: (st) => { GameState.currentMission = st; STAGE = st; attachRequestFunctions(STAGE); saveGame(); setupMissionScreen(); showScreen('mission'); },
+        getEvalInputs: (oc, ocb, orr) => {
+          const v = oc ? null : runBFS();
+          const cts = oc || countCells(v);
+          const cbs = ocb || detectCombos(cts, v);
+          const rr = orr || calcRent(cts, cbs, v);
+          return { stage: STAGE, grid, visited: v, counts: cts, combos: cbs, rentRes: rr, fp: calcFootprintStats(grid, encroachCount), totalSpent: Math.round((buildPiecePaidCost + buildRerollCost + buildWallRemoveCost + buildEncroachCost + (buildDemolishCost || 0)) * 10) / 10 };
+        },
+        prepareSubmissionVisuals: () => { gardenize(); drawPlan(); },
+        renderResultThumb: () => { drawResultCanvas('furnished'); try { return document.getElementById('result-canvas')?.toDataURL('image/png') || ''; } catch (e) { return ''; } },
+        completeCompetitionMonth: (kind) => {
+          if (kind === 'comp_giveup') window._lastBuiltPlan = null;
+          const mRes = processMonthEnd();
+          showMonthEndModal({ type: kind, month: GameState.month - 1, reward: 0, ...mRes, onConfirm: () => { GameState.availableMissions = generateMissionPool(GameState.level); saveGame(); updateHomeUI(); showScreen('home'); } });
+        }
       });
     }
   })();
