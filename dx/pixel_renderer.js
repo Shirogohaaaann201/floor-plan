@@ -3473,6 +3473,39 @@
      4. BFS動線パス生成 & 連隊キャラクター構成
   ============================================================ */
   function selectTourActors(stageObj, combos, isVampireDemo = false) {
+    if (stageObj && stageObj.competition) {
+      const tier = stageObj.competition.tier || 'entry';
+      if (tier === 'major') {
+        return {
+          actors: ['char_king', 'char_vip', 'char_lady_vip', 'char_mystery', 'char_sennin'],
+          isVampire: false,
+          isJudgeTour: true,
+          label: '特別審査団(5名)'
+        };
+      }
+      if (tier === 'advanced') {
+        return {
+          actors: ['char_vip', 'char_mystery', 'char_fashion', 'char_housepro'],
+          isVampire: false,
+          isJudgeTour: true,
+          label: '審査委員会(4名)'
+        };
+      }
+      if (tier === 'standard') {
+        return {
+          actors: ['char_suit', 'char_fashion', 'char_worker'],
+          isVampire: false,
+          isJudgeTour: true,
+          label: '審査員(3名)'
+        };
+      }
+      return {
+        actors: ['char_suit', 'char_housepro'],
+        isVampire: false,
+        isJudgeTour: true,
+        label: '審査員(2名)'
+      };
+    }
     const badge = stageObj?.client?.typeBadge || '';
     const comboNames = new Set((combos || []).map(c => typeof c === 'string' ? c : c.name));
     if (isVampireDemo || badge.includes('吸血鬼') || badge.includes('闇')) {
@@ -3700,6 +3733,73 @@
     return { text: '👀 なるほど〜！', mood: null };
   }
 
+  function getJudgeReactionSpeech(rm, comboNames, stageObj, hiddenRoomKeys) {
+    const isHidden = Boolean(hiddenRoomKeys && hiddenRoomKeys.has(rm.key));
+    if (rm.type === T.BATH) {
+      if (comboNames.has('海見えビューバス')) return { text: '🌊 海を望む浴室計画、審査員評価も上々です', mood: 'love' };
+      if (comboNames.has('セレブ浴室')) return { text: '✨ ゆとりある高級バスルームですね', mood: 'love' };
+      if (comboNames.has('玄関直風呂')) return { text: '😱 玄関直結の浴室は減点対象になり得ますな…', mood: 'shock' };
+      if (comboNames.has('プライバシーゼロ')) return { text: '😳 通過動線に浴室を組み込むのは攻めすぎでは…', mood: 'shock' };
+      return { text: '🛁 清潔感のある適切な浴室サイズです', mood: 'good' };
+    }
+    if (rm.type === T.TOILET) {
+      if (comboNames.has('食欲減退')) return { text: '🤢 食空間に隣接したトイレ配置は厳しく評価します', mood: 'bad' };
+      if (isHidden || comboNames.has('秘密のトイレ')) return { text: '🕵️ 独特なアプローチのトイレ配置ですね…', mood: 'weird' };
+      if (comboNames.has('トイレビュッフェ')) return { text: '🚽 設備数は多いですが動線意図を確認します', mood: 'weird' };
+      return { text: '🧻 衛生設備の位置取りは良好です', mood: 'good' };
+    }
+    if (rm.type === T.LDK) {
+      if (comboNames.has('幹線道路の騒音')) return { text: '🚗 道路騒音への遮音配慮が課題に見えますな', mood: 'bad' };
+      if (comboNames.has('桜並木ビュー')) return { text: '🌸 LDKから桜並木を切り取る借景、お見事です', mood: 'love' };
+      if (comboNames.has('パークビュー')) return { text: '🌳 公園の緑を取り込んだ心地よいリビング計画ですね', mood: 'love' };
+      if (comboNames.has('オーシャンビュー')) return { text: '🌊 眺望を主役にした堂々たるLDK設計です', mood: 'love' };
+      if (comboNames.has('家事ラク動線')) return { text: '🧺 調理と水回りの連携動線が美しくまとまっています', mood: 'love' };
+      if (comboNames.has('日当たり良好')) return { text: '☀️ 南面採光を活かした明るい団らん空間ですね', mood: 'good' };
+      return { text: '📐 主空間としてのまとまりが感じられます', mood: 'good' };
+    }
+    if (rm.type === T.ROOM) {
+      if (isHidden || comboNames.has('隠し部屋')) return { text: '🕵️ 意表を突く隠し区画…独創性がありますね', mood: 'weird' };
+      if (comboNames.has('幹線道路の騒音')) return { text: '🚗 居室への遮音計画にもう一工夫欲しい所', mood: 'bad' };
+      if (comboNames.has('防音緩衝レイアウト')) return { text: '🤫 収納帯を挟んだ防音計画、実にクレバーです！', mood: 'love' };
+      if (global.DXStage3 && global.DXStage3.isStudioCell(rm)) {
+        if (comboNames.has('完全防音スタジオ') || comboNames.has('究極の配信要塞')) {
+          return { text: '🎙️ 徹底した防音ゾーニング。専門審査でも高評価です', mood: 'love' };
+        }
+        return { text: '🎧 用途特化のスタジオ区画、意図が明確ですね', mood: 'good' };
+      }
+      if (global.DXStage3 && global.DXStage3.isSunroomCell(rm)) {
+        if (comboNames.has('ネコと回遊サンルーム') || comboNames.has('ひなたぼっこ空間')) {
+          return { text: '☀️ サンルームの抜け感と快適性が際立っています', mood: 'love' };
+        }
+        return { text: '🌿 採光を取り込む緩衝空間として機能していますね', mood: 'good' };
+      }
+      if (rm.label === '和室' && comboNames.has('古き良き日本家屋')) return { text: '🏮 和室の格式と連続性が端正に表現されています', mood: 'love' };
+      if (rm.label === '和室') return { text: '🍵 現代空間に馴染む落ち着いた和室配置ですね', mood: 'good' };
+      return { text: '📐 居室の採光とプロポーションが整っています', mood: 'good' };
+    }
+    if (rm.type === T.CLOSET) {
+      if (global.DXStage3 && global.DXStage3.isGarageCell(rm)) {
+        if (comboNames.has('インナーガレージ') || comboNames.has('ガレージライフ')) {
+          return { text: '🚘 ガレージと居住動線の融合、テーマ性抜群です！', mood: 'love' };
+        }
+        if (comboNames.has('閉じ込めガレージ')) return { text: '🔒 鑑賞特化の閉鎖型ガレージ…発想がユニークです', mood: 'weird' };
+        return { text: '🚘 ガレージ区画の収まりを確認しました', mood: 'good' };
+      }
+      if (comboNames.has('防音緩衝レイアウト')) return { text: '🧱 収納を緩衝壁に使う巧みな設計テクニックです', mood: 'love' };
+      return { text: '👕 収納容量・使い勝手ともに基準を満たしています', mood: 'good' };
+    }
+    if (rm.type === T.CORRIDOR) {
+      if (comboNames.has('無限回廊') || comboNames.has('家事回遊動線')) return { text: '🌀 行き止まりのない回遊動線、完成度が高いです', mood: 'love' };
+      if (comboNames.has('大ホワイエ')) return { text: '🏛️ 堂々たるホワイエ空間が格調を高めています', mood: 'love' };
+      if (comboNames.has('スケルトンバス')) return { text: '👀 玄関視線の抜け先が浴室なのは要減点ですな', mood: 'shock' };
+    }
+    if (rm.type === T.WASHROOM) {
+      if (comboNames.has('神家事動線')) return { text: '🧺 ランドリー連携動線、審査テーマにピタリと合致！', mood: 'love' };
+      return { text: '🫧 洗面・脱衣ゾーニングは過不足なく機能的です', mood: 'good' };
+    }
+    return { text: '📝 構成と納まりを詳しくチェックします', mood: 'good' };
+  }
+
   /**
    * 内見ツアーのステップリストを構築
    */
@@ -3709,11 +3809,14 @@
     const { rooms, gardenClusters } = analyzeRoomsAndClusters(targetGrid, visited);
     const comboNames = new Set((combos || []).map(c => typeof c === 'string' ? c : c.name));
     const start = entCells[0] || { r: 0, c: 0 };
+    const isComp = Boolean(stageObj && stageObj.competition);
 
     const steps = [];
     let cur = { r: start.r, c: start.c };
 
-    if (comboNames.has('水門')) {
+    if (isComp) {
+      steps.push({ type: 'pause', speech: '📋 現地審査を開始します。規定と空間構成を確認しましょう', mood: 'good', durationMs: 850 });
+    } else if (comboNames.has('水門')) {
       steps.push({ type: 'pause', speech: '🌊 玄関すぐが水回りばかり…不思議な造り！', mood: 'weird', durationMs: 950 });
     } else if (comboNames.has('スケルトンバス')) {
       steps.push({ type: 'pause', speech: '👀 玄関正面にお風呂が丸見え！？', mood: 'shock', durationMs: 950 });
@@ -3737,7 +3840,9 @@
       const targetCell = rm.cells[Math.floor(rm.cells.length / 2)];
       const path = buildShortestGridPath(targetGrid, cur, targetCell);
       if (path && path.length > 0) {
-        const react = getRoomReactionSpeech(rm, comboNames, stageObj, planForScript.hiddenRoomKeys);
+        const react = isComp
+          ? getJudgeReactionSpeech(rm, comboNames, stageObj, planForScript.hiddenRoomKeys)
+          : getRoomReactionSpeech(rm, comboNames, stageObj, planForScript.hiddenRoomKeys);
         steps.push({
           type: 'walk',
           path,
@@ -3749,25 +3854,34 @@
     }
 
     const bigGarden = gardenClusters.find(cl => cl.length >= 8);
-    if (comboNames.has('公園つづきの庭')) {
-      steps.push({ type: 'pause', speech: '🌳 専用庭がそのまま公園に繋がって開放的！', mood: 'love', durationMs: 1050 });
-    } else if (bigGarden && comboNames.has('もはや公園')) {
-      steps.push({ type: 'pause', speech: '🏞️ 庭がもはや児童公園だ！', mood: 'love', durationMs: 1100 });
-    } else if (comboNames.has('広大なる庭園')) {
-      steps.push({ type: 'pause', speech: '🌳 鯉の泳ぐ日本庭園が素敵！', mood: 'love', durationMs: 1000 });
-    } else if (comboNames.has('箱庭のある暮らし')) {
-      steps.push({ type: 'pause', speech: '🎍 石灯籠の箱庭が落ち着く〜', mood: 'good', durationMs: 900 });
-    }
+    if (isComp) {
+      if (comboNames.has('公園つづきの庭') || comboNames.has('広大なる庭園') || comboNames.has('箱庭のある暮らし')) {
+        steps.push({ type: 'pause', speech: '🌳 外構・庭園と建物の余白設計も審査対象として高評価です', mood: 'love', durationMs: 900 });
+      }
+      if (comboNames.has('駅前好立地')) {
+        steps.push({ type: 'pause', speech: '🚉 立地条件を的確に活かしきっていますな', mood: 'good', durationMs: 850 });
+      }
+    } else {
+      if (comboNames.has('公園つづきの庭')) {
+        steps.push({ type: 'pause', speech: '🌳 専用庭がそのまま公園に繋がって開放的！', mood: 'love', durationMs: 1050 });
+      } else if (bigGarden && comboNames.has('もはや公園')) {
+        steps.push({ type: 'pause', speech: '🏞️ 庭がもはや児童公園だ！', mood: 'love', durationMs: 1100 });
+      } else if (comboNames.has('広大なる庭園')) {
+        steps.push({ type: 'pause', speech: '🌳 鯉の泳ぐ日本庭園が素敵！', mood: 'love', durationMs: 1000 });
+      } else if (comboNames.has('箱庭のある暮らし')) {
+        steps.push({ type: 'pause', speech: '🎍 石灯籠の箱庭が落ち着く〜', mood: 'good', durationMs: 900 });
+      }
 
-    if (comboNames.has('駅前好立地')) {
-      steps.push({ type: 'pause', speech: '🚉 駅が近くて毎日の通勤・お出かけが最高！', mood: 'love', durationMs: 950 });
+      if (comboNames.has('駅前好立地')) {
+        steps.push({ type: 'pause', speech: '🚉 駅が近くて毎日の通勤・お出かけが最高！', mood: 'love', durationMs: 950 });
+      }
     }
 
     const unreachableRooms = rooms.filter(rm => !rm.reachable && rm.type !== T.ENTRANCE);
     if (unreachableRooms.length > 0) {
       const darkTarget = unreachableRooms[0];
       const darkCell = darkTarget.cells[Math.floor(darkTarget.cells.length / 2)];
-      if (isVampire) {
+      if (isVampire && !isComp) {
         steps.push({
           type: 'warp',
           target: darkCell,
@@ -3777,11 +3891,25 @@
         });
       } else {
         const backPath = buildShortestGridPath(targetGrid, cur, start);
+        const msg = isComp ? '💦 玄関から到達できない区画を確認…規定違反の恐れあり！' : '💦 あれ…入れない部屋がある！？';
         if (backPath && backPath.length > 1) {
-          steps.push({ type: 'walk', path: backPath, speech: '💦 あれ…入れない部屋がある！？', mood: 'shock' });
+          steps.push({ type: 'walk', path: backPath, speech: msg, mood: 'shock' });
         } else {
-          steps.push({ type: 'pause', speech: '💦 入れない部屋がある…！？', mood: 'shock', durationMs: 1200 });
+          steps.push({ type: 'pause', speech: isComp ? '💦 到達不能区画が存在しています…！' : '💦 入れない部屋がある…！？', mood: 'shock', durationMs: 1200 });
         }
+      }
+    } else if (isComp) {
+      const hint = stageObj._compTourHint || null;
+      if (hint && !hint.passedGate) {
+        steps.push({ type: 'pause', speech: '📄 必須レギュレーションに未達があり厳しい審査になりそうです', mood: 'bad', durationMs: 1000 });
+      } else if (hint && hint.rank === 'gold') {
+        steps.push({ type: 'pause', speech: '🥇 審査員一同納得！金賞クラスの完成度です！', mood: 'love', durationMs: 1050 });
+      } else if (hint && hint.rank === 'silver') {
+        steps.push({ type: 'pause', speech: '🥈 まとまりの良い力作。上位入賞が狙える出来栄えです', mood: 'love', durationMs: 950 });
+      } else if (hint && hint.rank === 'bronze') {
+        steps.push({ type: 'pause', speech: '🥉 基準は達成。あと一歩テーマ性を尖らせたい所です', mood: 'good', durationMs: 950 });
+      } else {
+        steps.push({ type: 'pause', speech: '📋 全区画の現地確認を完了しました', mood: 'good', durationMs: 900 });
       }
     } else if (steps.length === 0) {
       steps.push({ type: 'pause', speech: '👀 まずは玄関チェック！', mood: 'good', durationMs: 900 });
@@ -3887,8 +4015,11 @@
     let elapsedTotal = 0;
     let lastTs = performance.now();
 
+    const isCompTour = Boolean(actorInfo && actorInfo.isJudgeTour);
     if (finishBtn) {
-      finishBtn.innerHTML = `<i class="ph-bold ph-fast-forward"></i> スキップして結果へ`;
+      finishBtn.innerHTML = isCompTour
+        ? `<i class="ph-bold ph-fast-forward"></i> スキップして審査結果へ`
+        : `<i class="ph-bold ph-fast-forward"></i> スキップして結果へ`;
       finishBtn.classList.remove('is-ready');
     }
     if (replayBtn) replayBtn.style.display = 'none';
@@ -3975,7 +4106,11 @@
         let headPos = actorTrail[0];
         if (!tourCompleted && stepIdx < script.steps.length) {
           const curStep = script.steps[stepIdx];
-          if (phaseEl) phaseEl.textContent = `🚶 ${actorInfo.label} が内見中... (${tourSpeed}x)`;
+          if (phaseEl) {
+            phaseEl.textContent = isCompTour
+              ? `🔍 ${actorInfo.label} が現地審査中... (${tourSpeed}x)`
+              : `🚶 ${actorInfo.label} が内見中... (${tourSpeed}x)`;
+          }
 
           if (curStep.type === 'walk') {
             const msPerTile = 290;
@@ -4048,11 +4183,15 @@
           // ツアー完了
           if (!tourCompleted) {
             tourCompleted = true;
-            currentSpeech = actorInfo.isVampire ? '🦇 悪くない闇だ…' : '✨ 内見完了！';
+            currentSpeech = actorInfo.isVampire
+              ? '🦇 悪くない闇だ…'
+              : (isCompTour ? '📋 採点集計が完了しました！' : '✨ 内見完了！');
             currentMood = 'love';
-            if (phaseEl) phaseEl.textContent = '✨ 内見ツアー完了！';
+            if (phaseEl) phaseEl.textContent = isCompTour ? '📋 現地審査完了！' : '✨ 内見ツアー完了！';
             if (finishBtn) {
-              finishBtn.innerHTML = `<i class="ph-bold ph-check-circle"></i> 査定結果チラシを見る`;
+              finishBtn.innerHTML = isCompTour
+                ? `<i class="ph-bold ph-trophy"></i> 審査結果を見る`
+                : `<i class="ph-bold ph-check-circle"></i> 査定結果チラシを見る`;
               finishBtn.classList.add('is-ready');
             }
             if (replayBtn) replayBtn.style.display = 'inline-flex';

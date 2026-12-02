@@ -10054,7 +10054,7 @@ function updateHomeUI() {
           return { stage: STAGE, grid, visited: v, counts: cts, combos: cbs, rentRes: rr, fp: calcFootprintStats(grid, encroachCount), totalSpent: Math.round((buildPiecePaidCost + buildRerollCost + buildWallRemoveCost + buildEncroachCost + (buildDemolishCost || 0)) * 10) / 10 };
         },
         prepareSubmissionVisuals: () => { gardenize(); drawPlan(); },
-        renderResultThumb: () => { drawResultCanvas('furnished'); try { return document.getElementById('result-canvas')?.toDataURL('image/png') || ''; } catch (e) { return ''; } },
+        renderResultThumb: (mode) => { drawResultCanvas(mode || 'furnished'); try { return document.getElementById('result-canvas')?.toDataURL('image/png') || ''; } catch (e) { return ''; } },
         completeCompetitionMonth: (kind) => {
           if (kind === 'comp_giveup') window._lastBuiltPlan = null;
           const mRes = processMonthEnd();

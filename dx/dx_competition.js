@@ -66,10 +66,10 @@
       label: `モデル予算 ${pct}%以上残し (+${pts}点)`,
       check: (d) => d.budgetLimit > 0 && (d.budgetLimit - d.totalSpent) >= d.budgetLimit * (pct / 100) - 0.05
     }),
-    good_combo_count: (need = 2, pts = 14, labelOverride = null) => ({
+    good_combo_count: (need = 2, pts = 12, labelOverride = null) => ({
       id: `b_gcombo_${need}`,
       pts,
-      label: labelOverride || `良コンボ ${need}種以上 (+${pts}点)`,
+      label: labelOverride ? `${labelOverride} (+${pts}点)` : `良コンボ ${need}種以上 (+${pts}点)`,
       check: (d) => countPositiveCombos(d.combos) >= need
     }),
     named_any: (id, label, names, pts = 14) => ({
@@ -141,13 +141,13 @@
       maxFloorOptions: null,
       baseReqKeys: ['btsep', 'reach'],
       extraReqPool: [['opt-closet'], ['opt-wash']],
-      goldScore: 78,
-      silverScore: 58,
+      goldScore: 82,
+      silverScore: 64,
       noNgForGold: true,
       bonuses: [
-        BONUS_BUILDERS.no_ng(12),
-        BONUS_BUILDERS.good_combo_count(1, 14, '王道・立地コンボ 1種以上 (+14点)'),
-        BONUS_BUILDERS.budget_margin(15, 10)
+        BONUS_BUILDERS.good_combo_count(2, 12, '王道・立地コンボ 2種以上'),
+        BONUS_BUILDERS.no_ng(11),
+        BONUS_BUILDERS.budget_margin(15, 12)
       ]
     },
 
@@ -177,13 +177,13 @@
       maxFloorOptions: null,
       baseReqKeys: ['btsep', 'reach'],
       extraReqPool: [['ldk1_room1'], ['opt-kitchen', 'opt-closet']],
-      goldScore: 80,
-      silverScore: 60,
+      goldScore: 84,
+      silverScore: 66,
       noNgForGold: true,
       bonuses: [
-        BONUS_BUILDERS.budget_margin(18, 16),
-        BONUS_BUILDERS.no_ng(12),
-        BONUS_BUILDERS.good_combo_count(1, 10, '良コンボ 1種以上 (+10点)')
+        BONUS_BUILDERS.budget_margin(18, 15),
+        BONUS_BUILDERS.no_ng(10),
+        BONUS_BUILDERS.good_combo_count(2, 10)
       ]
     },
     {
@@ -211,13 +211,13 @@
       maxFloorOptions: null,
       baseReqKeys: ['ldk1_room1', 'btsep', 'wash', 'reach'],
       extraReqPool: [['opt-housework'], ['opt-plumbing']],
-      goldScore: 80,
-      silverScore: 60,
+      goldScore: 84,
+      silverScore: 66,
       noNgForGold: true,
       bonuses: [
         BONUS_BUILDERS.named_any('b_housework', '家事ラク動線成立', ['家事ラク動線', '神家事動線'], 13),
-        BONUS_BUILDERS.named_any('b_wet', '水回り集約成立', ['水回り集約'], 13),
-        BONUS_BUILDERS.no_ng(12)
+        BONUS_BUILDERS.named_any('b_wet', '水回り集約成立', ['水回り集約'], 12),
+        BONUS_BUILDERS.no_ng(10)
       ]
     },
     {
@@ -245,12 +245,12 @@
       maxFloorOptions: null,
       baseReqKeys: ['ldk1_room1', 'btsep', 'closet2', 'reach'],
       extraReqPool: [['opt-closet2'], ['opt-soundproof']],
-      goldScore: 80,
-      silverScore: 60,
+      goldScore: 84,
+      silverScore: 66,
       noNgForGold: true,
       bonuses: [
-        BONUS_BUILDERS.closet_cells(4, 14),
-        BONUS_BUILDERS.named_any('b_storage_sound', '倉庫・防音系コンボ成立', ['倉庫付き物件', '収納が本体', '完全防音', '防音緩衝レイアウト'], 14),
+        BONUS_BUILDERS.closet_cells(4, 13),
+        BONUS_BUILDERS.named_any('b_storage_sound', '倉庫・防音系コンボ成立', ['倉庫付き物件', '収納が本体', '完全防音', '防音緩衝レイアウト'], 12),
         BONUS_BUILDERS.no_ng(10)
       ]
     },
@@ -279,12 +279,12 @@
       maxFloorOptions: null,
       baseReqKeys: ['ldk1_room2', 'btsep', 'reach'],
       extraReqPool: [['opt-south'], ['opt-sunlight'], ['opt-garden']],
-      goldScore: 80,
-      silverScore: 60,
+      goldScore: 84,
+      silverScore: 66,
       noNgForGold: true,
       bonuses: [
-        BONUS_BUILDERS.named_any('b_sun_view', '日当たり・陽だまり・景観コンボ', ['日当たり良好', '陽だまりの家', 'パークビュー', '桜並木ビュー', 'オーシャンビュー'], 14),
-        BONUS_BUILDERS.good_combo_count(2, 14, '良コンボ 2種以上 (+14点)'),
+        BONUS_BUILDERS.named_any('b_sun_view', '日当たり・陽だまり・景観コンボ', ['日当たり良好', '陽だまりの家', 'パークビュー', '桜並木ビュー', 'オーシャンビュー'], 12),
+        BONUS_BUILDERS.good_combo_count(2, 13),
         BONUS_BUILDERS.no_ng(10)
       ]
     },
@@ -308,13 +308,13 @@
       maxFloorOptions: [14, 15],
       baseReqKeys: ['ldk1_room1', 'btsep', 'reach'],
       extraReqPool: [['wash'], ['closet2']],
-      goldScore: 82,
-      silverScore: 62,
+      goldScore: 86,
+      silverScore: 68,
       noNgForGold: true,
       bonuses: [
-        BONUS_BUILDERS.floor_under(12, 14),
-        BONUS_BUILDERS.budget_margin(14, 12),
-        BONUS_BUILDERS.good_combo_count(2, 12, '良コンボ 2種以上 (+12点)')
+        BONUS_BUILDERS.floor_under(12, 13),
+        BONUS_BUILDERS.budget_margin(14, 11),
+        BONUS_BUILDERS.good_combo_count(2, 11)
       ]
     },
     {
@@ -342,13 +342,13 @@
       maxFloorOptions: null,
       baseReqKeys: ['ldk1_room1', 'btsep', 'opt-washitsu', 'garden_small', 'reach'],
       extraReqPool: [['opt-garden-large'], ['ldk1_room2']],
-      goldScore: 82,
-      silverScore: 62,
+      goldScore: 86,
+      silverScore: 68,
       noNgForGold: true,
       bonuses: [
-        BONUS_BUILDERS.named_any('b_wa_view', '桜・公園・オーシャン景観コンボ', ['桜並木ビュー', 'パークビュー', '公園つづきの庭', 'オーシャンビュー'], 12),
+        BONUS_BUILDERS.named_any('b_wa_view', '桜・公園・オーシャン景観コンボ', ['桜並木ビュー', 'パークビュー', '公園つづきの庭', 'オーシャンビュー'], 11),
         BONUS_BUILDERS.named_any('b_wa_garden', '庭園・古き良き日本家屋コンボ', ['箱庭のある暮らし', '広大なる庭園', '古き良き日本家屋'], 14),
-        BONUS_BUILDERS.no_ng(12)
+        BONUS_BUILDERS.no_ng(10)
       ]
     },
     {
@@ -369,12 +369,12 @@
       maxFloorOptions: null,
       baseReqKeys: ['btsep', 'reach', 'req_studio'],
       extraReqPool: [['ldk1_room1'], ['closet2']],
-      goldScore: 82,
-      silverScore: 62,
+      goldScore: 86,
+      silverScore: 68,
       noNgForGold: true,
       bonuses: [
-        BONUS_BUILDERS.named_any('b_studio_pro', '完全防音スタジオ / 配信要塞 / 要塞化', ['完全防音スタジオ', '究極の配信要塞', '要塞化'], 15),
-        BONUS_BUILDERS.funny_count(1, 13),
+        BONUS_BUILDERS.named_any('b_studio_pro', '完全防音スタジオ / 配信要塞 / 要塞化', ['完全防音スタジオ', '究極の配信要塞', '要塞化'], 14),
+        BONUS_BUILDERS.funny_count(1, 11),
         BONUS_BUILDERS.no_ng(10)
       ]
     },
@@ -402,13 +402,13 @@
       maxFloorOptions: null,
       baseReqKeys: ['ldk1_room2', 'btsep', 'closet2', 'reach'],
       extraReqPool: [['wash'], ['opt-circulation']],
-      goldScore: 82,
-      silverScore: 62,
+      goldScore: 86,
+      silverScore: 68,
       noNgForGold: true,
       bonuses: [
-        BONUS_BUILDERS.good_combo_count(3, 15, '良コンボ 3種以上 (+15点)'),
-        BONUS_BUILDERS.named_any('b_corridor_flow', '回遊・ホワイエ・遮音系成立', ['無限回廊', '家事回遊動線', '大ホワイエ', '完全防音', '防音緩衝レイアウト'], 12),
-        BONUS_BUILDERS.no_ng(11)
+        BONUS_BUILDERS.good_combo_count(3, 14),
+        BONUS_BUILDERS.named_any('b_corridor_flow', '回遊・ホワイエ・遮音系成立', ['無限回廊', '家事回遊動線', '大ホワイエ', '完全防音', '防音緩衝レイアウト'], 11),
+        BONUS_BUILDERS.no_ng(10)
       ]
     },
 
@@ -437,13 +437,13 @@
       maxFloorOptions: [16, 17],
       baseReqKeys: ['ldk1_room2', 'btsep', 'wash', 'closet2', 'reach'],
       extraReqPool: [],
-      goldScore: 84,
-      silverScore: 64,
+      goldScore: 88,
+      silverScore: 70,
       noNgForGold: true,
       bonuses: [
-        BONUS_BUILDERS.good_combo_count(2, 14, '良コンボ 2種以上 (+14点)'),
-        BONUS_BUILDERS.budget_margin(10, 12),
-        BONUS_BUILDERS.high_sat(90, 12)
+        BONUS_BUILDERS.good_combo_count(2, 13),
+        BONUS_BUILDERS.budget_margin(10, 11),
+        BONUS_BUILDERS.high_sat(90, 11)
       ]
     },
     {
@@ -471,12 +471,12 @@
       maxFloorOptions: null,
       baseReqKeys: ['ldk1_room1', 'btsep', 'req_laundry', 'req_sunroom', 'reach'],
       extraReqPool: [['opt-bath'], ['opt-circulation']],
-      goldScore: 85,
-      silverScore: 64,
+      goldScore: 88,
+      silverScore: 70,
       noNgForGold: true,
       bonuses: [
-        BONUS_BUILDERS.named_any('b_maj_laundry', '神家事動線 / 回遊サンルーム', ['神家事動線', 'ネコと回遊サンルーム', '家事回遊動線'], 15),
-        BONUS_BUILDERS.named_any('b_maj_aqua', 'セレブ浴室 / 海見え / ひなたぼっこ', ['セレブ浴室', '海見えビューバス', 'ひなたぼっこ空間', '水回り集約'], 14),
+        BONUS_BUILDERS.named_any('b_maj_laundry', '神家事動線 / 回遊サンルーム', ['神家事動線', 'ネコと回遊サンルーム', '家事回遊動線'], 13),
+        BONUS_BUILDERS.named_any('b_maj_aqua', 'セレブ浴室 / 海見え / ひなたぼっこ', ['セレブ浴室', '海見えビューバス', 'ひなたぼっこ空間', '水回り集約'], 12),
         BONUS_BUILDERS.high_sat(92, 10)
       ]
     },
@@ -505,13 +505,13 @@
       maxFloorOptions: null,
       baseReqKeys: ['ldk1_room1', 'btsep', 'req_studio', 'req_garage', 'reach'],
       extraReqPool: [['wash'], ['opt-soundproof']],
-      goldScore: 85,
-      silverScore: 64,
+      goldScore: 88,
+      silverScore: 70,
       noNgForGold: true,
       bonuses: [
-        BONUS_BUILDERS.named_any('b_maj_garage', 'インナーガレージ / ガレージライフ', ['インナーガレージ', 'ガレージライフ', '閉じ込めガレージ'], 15),
-        BONUS_BUILDERS.named_any('b_maj_studio', '完全防音スタジオ / 防音緩衝 / 要塞', ['完全防音スタジオ', '防音緩衝レイアウト', '究極の配信要塞', '完全防音'], 14),
-        BONUS_BUILDERS.good_combo_count(3, 10, '良コンボ 3種以上 (+10点)')
+        BONUS_BUILDERS.named_any('b_maj_garage', 'インナーガレージ / ガレージライフ', ['インナーガレージ', 'ガレージライフ', '閉じ込めガレージ'], 13),
+        BONUS_BUILDERS.named_any('b_maj_studio', '完全防音スタジオ / 防音緩衝 / 要塞', ['完全防音スタジオ', '防音緩衝レイアウト', '究極の配信要塞', '完全防音'], 12),
+        BONUS_BUILDERS.good_combo_count(3, 10)
       ]
     },
     {
@@ -532,12 +532,12 @@
       maxFloorOptions: null,
       baseReqKeys: ['ldk2', 'btsep', 'toilet2', 'closet4', 'reach'],
       extraReqPool: [['opt-ldk8'], ['opt-plumbing'], ['opt-garden']],
-      goldScore: 86,
-      silverScore: 65,
+      goldScore: 89,
+      silverScore: 72,
       noNgForGold: true,
       bonuses: [
-        BONUS_BUILDERS.good_combo_count(4, 16, '良コンボ 4種以上 (+16点)'),
-        BONUS_BUILDERS.named_any('b_maj_grand', '大ホワイエ / 陽だまり / 庭園 / 水回り', ['大ホワイエ', '陽だまりの家', '広大なる庭園', '水回り集約'], 13),
+        BONUS_BUILDERS.good_combo_count(4, 14),
+        BONUS_BUILDERS.named_any('b_maj_grand', '大ホワイエ / 陽だまり / 庭園 / 水回り', ['大ホワイエ', '陽だまりの家', '広大なる庭園', '水回り集約'], 11),
         BONUS_BUILDERS.high_sat(94, 10)
       ]
     }
@@ -555,6 +555,7 @@
   let _pendingSubmitFn = null;
   let _pendingForfeitFn = null;
   let _pendingAwardNextFn = null;
+  let _pendingAwardReplayFn = null;
 
   function getGs() {
     return typeof _deps.getGameState === 'function' ? _deps.getGameState() : null;
@@ -941,8 +942,60 @@
   }
 
   /* ============================================================
-     7. ライブ＆最終審査採点
+     7. ライブ＆最終審査採点（整数加算で内訳と合計を100%一致）
   ============================================================ */
+  function getBaseLotAreaFromStage(stage) {
+    if (!stage) return 36;
+    const obsSet = new Set();
+    if (Array.isArray(stage.obstacles)) {
+      stage.obstacles.forEach(obs => {
+        const w = obs.w || 1;
+        const h = obs.h || 1;
+        for (let r = obs.r; r < obs.r + h; r++) {
+          for (let c = obs.c; c < obs.c + w; c++) {
+            if (r >= 0 && r < 12 && c >= 0 && c < 12) obsSet.add(`${r},${c}`);
+          }
+        }
+      });
+    }
+    return Math.max(1, 144 - obsSet.size);
+  }
+
+  function getJudgePanelInfo(tier) {
+    if (tier === 'major') return { count: 5, title: '特別審査団（5名）' };
+    if (tier === 'advanced') return { count: 4, title: '審査委員会（4名）' };
+    if (tier === 'standard') return { count: 3, title: '審査員（3名）' };
+    return { count: 2, title: '審査員（2名）' };
+  }
+
+  function buildJudgeComment(res, evalCtx) {
+    if (!res) return '';
+    const combos = (evalCtx && evalCtx.combos) || [];
+    const comboNames = combos.filter(c => c && c.bonus > 0).map(c => c.name);
+    if (!res.passedGate) {
+      return `必須レギュレーション（${res.failReasons[0] || '規定条件'}）が未達のため今回は選外判定となりました。まずは基本規定と必要設備を満たした上で空間の完成度を競いましょう。`;
+    }
+    if (res.ngCount > 0) {
+      const ngNote = res.ngGoldBlocked
+        ? '金賞ラインの点数を超えていますが、NGコンボ減点・規定により金賞対象外となりました。'
+        : '生活動線や住環境のマイナス要因が審査員の評価を下げています。';
+      return `${ngNote}まずはNGコンボを解消することで上位入賞が一気に近づきます。`;
+    }
+    if (res.rank === 'gold') {
+      const featureText = comboNames.length > 0
+        ? `「${comboNames.slice(0, 2).join('」「')}」を軸にした設計力と`
+        : 'テーマに沿った端正なゾーニングと';
+      return `${featureText}敷地活用 ${res.coveragePct}% の空間完成度が審査員から満場一致で高く評価されました。文句なしの最優秀プランです。`;
+    }
+    if (res.rank === 'silver') {
+      if (res.coveragePts < 8) {
+        return `基本規定とデザイン品質は良好です。敷地に対して余白が多め（空間完成度 ${res.coveragePts}/10点）のため、もう一区画ほど機能空間を充実させると金賞に届きます。`;
+      }
+      return `堅実で破綻のない優等生プランです。あと一歩、指定テーマに沿った審査加点コンボを積み上げれば金賞ライン（${res.goldScore}点）が見えてきます。`;
+    }
+    return `規定要件はしっかりクリアできています。ここからコンボの複合成立や空間の作り込み（現在 ${res.qualityPts}/25点）を高めることで銀賞・金賞へ躍進できます。`;
+  }
+
   function evaluateCompetition(stage, evalCtx) {
     if (!stage || !stage.competition || !evalCtx) return null;
     const compDef = getCompDef(stage.competition.compId);
@@ -950,9 +1003,9 @@
 
     const counts = evalCtx.counts || {};
     const combos = evalCtx.combos || [];
-    const sat = Number(evalCtx.sat || 0);
+    const sat = Math.round(Number(evalCtx.sat || 0));
     const totalSpent = Number(evalCtx.totalSpent || 0);
-    const floorCells = Number(evalCtx.floorCells || 0);
+    const floorCells = Math.round(Number(evalCtx.floorCells || 0));
     const budgetLimit = Number(stage.competition.budgetLimit || compDef.budgetOptions[0] || 100);
     const maxFloorCells = stage.competition.maxFloorCells || null;
 
@@ -961,7 +1014,6 @@
       text: r.text,
       met: !!(r.fn && r.fn(counts, { unreachable: counts.unreachable || 0 }, stage))
     }));
-    const reqsOk = reqResults.every(r => r.met);
     const hasBuilding = (counts.totalOcc || 0) > 0;
     const accessOk = hasBuilding && (counts.unreachable || 0) === 0;
     const amenityOk = Boolean(counts.hasToilet && counts.hasBath);
@@ -981,7 +1033,33 @@
     const passedGate = failReasons.length === 0;
     const ngCombos = combos.filter(c => c && c.bonus < 0);
     const ngCount = ngCombos.length;
+    const goodComboCount = countPositiveCombos(combos);
 
+    // 1. 基本規定達成点 (0 or 40)
+    const reqPts = passedGate ? 40 : 0;
+
+    // 2. 空間完成度 (0..10): 敷地・目標規模への充実度(6) + 基本住戸バランス(4)
+    const baseLotArea = getBaseLotAreaFromStage(stage);
+    const idealFloor = maxFloorCells
+      ? Math.max(10, Math.round(maxFloorCells * 0.8))
+      : Math.min(26, Math.max(15, Math.round(baseLotArea * 0.48)));
+    const areaPts = hasBuilding ? Math.min(6, Math.floor((floorCells / Math.max(1, idealFloor)) * 6)) : 0;
+    const structPts = hasBuilding
+      ? (((counts.ldk || 0) > 0 ? 1 : 0)
+        + ((counts.hasToilet && counts.hasBath && (counts.unitBathCount || 0) === 0) ? 1 : 0)
+        + ((counts.washroom || 0) > 0 ? 1 : 0)
+        + ((counts.closetCells || 0) > 0 ? 1 : 0))
+      : 0;
+    const coveragePts = areaPts + structPts; // max 10
+    const coveragePct = Math.min(100, Math.round((floorCells / Math.max(1, baseLotArea)) * 100));
+
+    // 3. 設計・快適品質 (0..15): 快適性評価(7) + 良コンボ設計(8)
+    const satSubPts = hasBuilding ? Math.min(7, Math.max(0, Math.floor((sat - 65) / 5))) : 0;
+    const comboSubPts = hasBuilding ? Math.min(8, goodComboCount * 2) : 0;
+    const comfortPts = satSubPts + comboSubPts; // max 15
+    const qualityPts = coveragePts + comfortPts; // max 25
+
+    // 4. 審査テーマ加点 (合計35点・基本規定達成で有効化)
     const bonusCtx = {
       counts,
       combos,
@@ -995,27 +1073,27 @@
 
     const bonusResults = (compDef.bonuses || []).map(b => {
       const met = Boolean(b.check && b.check(bonusCtx));
+      const awardedPts = (passedGate && met) ? b.pts : 0;
       return {
         id: b.id,
         label: b.label,
         pts: b.pts,
-        met
+        met,
+        awardedPts
       };
     });
 
-    const bonusPts = bonusResults.reduce((acc, b) => acc + (b.met ? b.pts : 0), 0);
-    const satBasePts = Math.round(Math.max(0, Math.min(25, (sat - 55) * (25 / 45))));
-    const ngPenalty = ngCount * 16;
-    const qualityPts = Math.max(0, satBasePts - ngPenalty);
+    const bonusPts = bonusResults.reduce((acc, b) => acc + b.awardedPts, 0);
 
-    const rawScore = (passedGate ? 40 : 0) + qualityPts + bonusPts;
-    const totalScore = passedGate
-      ? Math.max(40, Math.min(100, rawScore))
-      : Math.min(39, Math.max(0, rawScore));
+    // 5. NG減点（明示加算方式のため内訳行の和と完全一致）
+    const preNgScore = reqPts + coveragePts + comfortPts + bonusPts;
+    const ngDeduction = ngCount > 0 ? Math.min(preNgScore, ngCount * 15) : 0;
+    const totalScore = preNgScore - ngDeduction;
 
+    const ngGoldBlocked = Boolean(passedGate && compDef.noNgForGold && ngCount > 0 && totalScore >= compDef.goldScore);
     let rank = 'none';
     if (passedGate) {
-      if (totalScore >= compDef.goldScore && (!compDef.noNgForGold || ngCount === 0)) {
+      if (totalScore >= compDef.goldScore && !ngGoldBlocked) {
         rank = 'gold';
       } else if (totalScore >= compDef.silverScore) {
         rank = 'silver';
@@ -1032,6 +1110,7 @@
       compName: compDef.name,
       tier: compDef.tier,
       tierLabel: (TIER_META[compDef.tier] || TIER_META.entry).label,
+      monthLabel: `${getCalendarYear(stage.competition.month || 1)}年目 ${getCalendarMonth(stage.competition.month || 1)}月開催`,
       passedGate,
       failReasons,
       reqResults,
@@ -1041,17 +1120,28 @@
       floorOk,
       floorCells,
       maxFloorCells,
+      baseLotArea,
+      idealFloor,
+      coveragePct,
       ngCount,
+      ngGoldBlocked,
       sat,
-      basePts: passedGate ? 40 : 0,
+      basePts: reqPts,
+      areaPts,
+      structPts,
+      coveragePts,
+      satSubPts,
+      comboSubPts,
+      comfortPts,
       qualityPts,
-      satBasePts,
-      ngPenalty,
+      ngPenalty: ngDeduction,
+      ngDeduction,
       bonusPts,
       bonusResults,
       totalScore,
       goldScore: compDef.goldScore,
       silverScore: compDef.silverScore,
+      prizes: { ...compDef.prizes },
       rank,
       rankMeta: RANK_LABELS[rank],
       prize,
@@ -1071,20 +1161,17 @@
     const ngCount = combos.filter(c => c && c.bonus < 0).length;
     const goodCombos = combos.filter(c => c && c.bonus > 0).length;
     const badCombos = ngCount + ((counts.unreachable || 0) > 0 ? 1 : 0);
-    const sat = (typeof _deps.calcPropertyStats === 'function')
-      ? _deps.calcPropertyStats({
-          rent: rentRes.rent || 0,
-          normalRent: rentRes.normalRent || 0,
-          targetRent: stage.targetRent,
-          baseRent: counts.totalBaseRent || 0,
-          satisfiedCount: (stage.requests || []).filter(r => r.fn && r.fn(counts, { unreachable: counts.unreachable || 0 }, stage)).length,
-          totalRequests: (stage.requests || []).length,
-          satisfiedOptIds: rentRes.satisfiedOptIds || [],
-          amenityPenalty: rentRes.amenityPenalty || 0,
-          badCombos,
-          goodCombos
-        }).satisfaction
-      : 75;
+
+    // 賃貸モードの「安すぎ家賃で満足度118%」を除外し、資産充実＋要望＋コンボで公正に評価
+    const reqs = stage.requests || [];
+    const satisfiedReqs = reqs.filter(r => r.fn && r.fn(counts, { unreachable: counts.unreachable || 0 }, stage)).length;
+    const targetRent = Number(stage.targetRent || 7.5);
+    const rent = Number(rentRes.rent || 0);
+    const rentRatio = targetRent > 0 ? Math.min(1, Math.max(0, rent / (targetRent * 0.85))) : 1;
+    const fairRentPts = (counts.totalOcc || 0) > 0 ? Math.round(rentRatio * 50) : 0;
+    const reqSatPts = reqs.length > 0 ? Math.round((satisfiedReqs / reqs.length) * 50) : 50;
+    const sat = Math.max(0, fairRentPts + reqSatPts + (goodCombos * 5) - (badCombos * 20) - (rentRes.amenityPenalty || 0));
+
     return {
       stage,
       grid: inp.grid,
@@ -1100,6 +1187,48 @@
     };
   }
 
+  function renderScoreBreakdownRowsHtml(res, options = {}) {
+    if (!res) return '';
+    const isFinal = Boolean(options.isFinal);
+    const ngRow = res.ngDeduction > 0
+      ? `<div class="dxc-check-row is-ng"><span>⚠️ NGコンボ減点 (${res.ngCount}件)</span><strong>-${res.ngDeduction}点</strong></div>`
+      : '';
+    const bonusRows = res.bonusResults.map(b => {
+      const pointTxt = res.passedGate
+        ? (b.met ? `+${b.awardedPts}点` : '0点')
+        : (b.met ? '0点 (規定後)' : '0点');
+      return `
+        <div class="dxc-check-row ${b.met ? (res.passedGate ? 'is-ok' : '') : 'is-wait'}">
+          <span>${b.met ? (res.passedGate ? '✅' : '✨') : '⬜'} ${esc(b.label)}</span>
+          <strong style="${(!res.passedGate && b.met) ? 'color:#fbbf24;' : ''}">${pointTxt}</strong>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="dxc-check-row ${res.passedGate ? 'is-ok' : 'is-ng'}">
+        <span>必須レギュレーション (40点)</span>
+        <strong>${res.basePts > 0 ? `+${res.basePts}点` : '0点'}</strong>
+      </div>
+      <div class="dxc-check-row">
+        <span>空間完成度 ${res.floorCells}ﾏｽ・建蔽${res.coveragePct}% (10点)</span>
+        <strong>+${res.coveragePts}点</strong>
+      </div>
+      <div class="dxc-check-row">
+        <span>設計品質・快適${res.sat}%＋コンボ (15点)</span>
+        <strong>+${res.comfortPts}点</strong>
+      </div>
+      ${ngRow}
+      ${bonusRows}
+      ${isFinal ? `
+        <div class="dxc-check-row dxc-score-total-row">
+          <span>総合審査スコア</span>
+          <strong>${res.totalScore} / 100点</strong>
+        </div>
+      ` : ''}
+    `;
+  }
+
   function handleFinishButton() {
     openSubmitConfirm((res, evalCtx) => {
       if (typeof _deps.prepareSubmissionVisuals === 'function') {
@@ -1113,31 +1242,63 @@
       const furnIds = (builtPlan && Array.isArray(builtPlan.catalogIds))
         ? builtPlan.catalogIds
         : ((builtPlan && global.PixelRenderer && global.PixelRenderer.collectFurnitureCatalogIds) ? global.PixelRenderer.collectFurnitureCatalogIds(builtPlan) : []);
-      const extras = commitCompetitionResult(res, { ...evalCtx, builtFurnitureIds: furnIds });
 
-      let thumbUrl = '';
-      if (typeof _deps.renderResultThumb === 'function') {
-        thumbUrl = _deps.renderResultThumb();
-      }
-      const finishCompAward = () => {
-        openResultAwardModal(res, extras, thumbUrl, () => {
-          if (typeof _deps.completeCompetitionMonth === 'function') {
-            _deps.completeCompetitionMonth('competition');
-          }
-        });
+      // ツアー完了後に確定結果を見せるため、提出盤面スナップショットを退避（再視聴でも利用）
+      const tourGridSnap = Array.isArray(evalCtx.grid)
+        ? evalCtx.grid.map(row => row.map(c => (c ? { ...c, walls: c.walls ? { ...c.walls } : undefined } : c)))
+        : [];
+      const tourStageSnap = {
+        ...evalCtx.stage,
+        _compTourHint: { rank: res.rank, passedGate: res.passedGate, ngCount: res.ngCount, totalScore: res.totalScore }
       };
-      if (global.PixelRenderer && global.PixelRenderer.startCompletionTour) {
-        global.PixelRenderer.startCompletionTour({
-          gridData: evalCtx.grid,
-          stageObj: evalCtx.stage,
-          combos: evalCtx.combos || [],
-          furniturePlan: builtPlan,
-          isVampireDemo: false,
-          onFinish: finishCompAward
-        });
-      } else {
-        finishCompAward();
-      }
+
+      const renderModeThumb = (m) => (typeof _deps.renderResultThumb === 'function') ? _deps.renderResultThumb(m) : '';
+      const previewBundle = {
+        furnished: renderModeThumb('furnished'),
+        vacant: renderModeThumb('vacant'),
+        blueprint: renderModeThumb('blueprint')
+      };
+
+      const extras = commitCompetitionResult(res, { ...evalCtx, builtFurnitureIds: furnIds });
+      const gsAfter = getGs();
+      const curLv = (gsAfter && gsAfter.company && gsAfter.company.officeLevel) || 0;
+      const nextGate = curLv < 4 ? getOfficeUpgradeGate(curLv + 1, gsAfter) : null;
+      const judgeSummary = buildJudgeComment(res, evalCtx);
+
+      const startTour = (afterTourFn) => {
+        if (global.PixelRenderer && global.PixelRenderer.startCompletionTour) {
+          global.PixelRenderer.startCompletionTour({
+            gridData: tourGridSnap,
+            stageObj: tourStageSnap,
+            combos: evalCtx.combos || [],
+            furniturePlan: builtPlan,
+            isVampireDemo: false,
+            onFinish: afterTourFn
+          });
+        } else if (typeof afterTourFn === 'function') {
+          afterTourFn();
+        }
+      };
+
+      const finishCompAward = () => {
+        openResultAwardModal(
+          res,
+          { ...extras, combos: evalCtx.combos || [], nextGate, judgeSummary },
+          previewBundle,
+          () => {
+            if (typeof _deps.completeCompetitionMonth === 'function') {
+              _deps.completeCompetitionMonth('competition');
+            }
+          },
+          () => {
+            const modal = document.getElementById('comp-award-modal');
+            if (modal) modal.style.display = 'none';
+            startTour(() => { if (modal) modal.style.display = 'flex'; });
+          }
+        );
+      };
+
+      startTour(finishCompAward);
     });
   }
 
@@ -1279,7 +1440,7 @@
       const bonusLines = res.bonusResults.map(b => `
         <div class="dxc-check-row ${b.met ? 'is-ok' : 'is-wait'}">
           <span>${b.met ? '✨' : '・'} ${esc(b.label)}</span>
-          <strong>${b.met ? '対象' : '未達'}</strong>
+          <strong>${b.met ? (res.passedGate ? `+${b.awardedPts}点` : '対象') : '未達'}</strong>
         </div>
       `).join('');
 
@@ -1292,11 +1453,13 @@
           </div>
           ${floorLine}
           ${reqLines}
-          ${res.ngCount > 0 ? `<div class="dxc-check-row is-ng"><span>⚠️ NGコンボ</span><strong>${res.ngCount}件発生中</strong></div>` : ''}
         </div>
         <div class="dxc-sub-section" style="margin-top:8px;">
-          <div class="dxc-sub-sec-title">審査テーマ加点</div>
-          ${bonusLines}
+          <div class="dxc-sub-sec-title" style="display:flex; justify-content:space-between; align-items:center;">
+            <span>審査見込・採点内訳</span>
+            <strong style="color:#fde047;">計 ${res.totalScore} / 100点</strong>
+          </div>
+          ${renderScoreBreakdownRowsHtml(res, { isFinal: false })}
         </div>
       `;
     }
@@ -1390,28 +1553,76 @@
     return { newCombos, newFurniture };
   }
 
-  function openResultAwardModal(res, extras, thumbnailDataUrl, onNextMonth) {
+  function openResultAwardModal(res, extras, previewBundle, onNextMonth, onReplayTour) {
     ensureModals();
     _pendingAwardNextFn = onNextMonth;
+    _pendingAwardReplayFn = onReplayTour || null;
 
     const modal = document.getElementById('comp-award-modal');
     const bodyEl = document.getElementById('comp-award-body');
+    const headerTitleEl = document.getElementById('dxc-award-head-meta');
     if (!modal || !bodyEl || !res) return;
 
     const rMeta = res.rankMeta || RANK_LABELS.none;
+    const rankSubtitles = {
+      gold: '最優秀賞・金賞受賞',
+      silver: '優秀賞・銀賞受賞',
+      bronze: '入賞・銅賞受賞',
+      none: '審査基準未達・選外'
+    };
+    const tierInfo = TIER_META[res.tier] || TIER_META.entry;
+    const judgeInfo = getJudgePanelInfo(res.tier);
     const netSign = res.netProfit >= 0 ? '+' : '';
-    const netColor = res.netProfit > 0 ? '#34d399' : (res.netProfit < 0 ? '#fb7185' : '#cbd5e1');
+    const netCls = res.netProfit > 0 ? 'is-plus' : (res.netProfit < 0 ? 'is-minus' : '');
 
-    const thumbHtml = thumbnailDataUrl
-      ? `<img src="${thumbnailDataUrl}" alt="設計間取り" style="width:92px; height:92px; border-radius:8px; border:2px solid rgba(255,255,255,0.2); object-fit:cover; background:#0f172a; flex-shrink:0;" />`
-      : '';
+    if (headerTitleEl) {
+      headerTitleEl.innerHTML = `<span class="dxc-tier-pill ${tierInfo.badgeCls}">${esc(res.tierLabel)}</span><span>${esc(res.compName)}</span>`;
+    }
 
-    const bonusListHtml = res.bonusResults.map(b => `
-      <div class="dxc-check-row ${b.met ? 'is-ok' : 'is-wait'}">
-        <span>${b.met ? '✅' : '⬜'} ${esc(b.label)}</span>
-        <strong>${b.met ? `+${b.pts}点` : '0点'}</strong>
+    const bundle = (typeof previewBundle === 'string')
+      ? { furnished: previewBundle, vacant: '', blueprint: '' }
+      : (previewBundle || {});
+    const initialSrc = bundle.furnished || bundle.vacant || bundle.blueprint || '';
+    const hasMultiViews = Boolean(bundle.furnished && (bundle.vacant || bundle.blueprint));
+
+    const previewSection = initialSrc ? `
+      <div class="dxc-preview-card">
+        <div class="dxc-preview-top">
+          <span style="font-size:12px; font-weight:900; color:#e2e8f0; display:inline-flex; align-items:center; gap:5px;">
+            <i class="ph-bold ph-blueprint" style="color:#38bdf8;"></i> 提出設計プラン
+          </span>
+          <div style="display:inline-flex; gap:6px;">
+            ${typeof onReplayTour === 'function' ? `
+              <button type="button" id="btn-comp-award-replay" class="dxc-mini-act-btn is-gold">
+                <i class="ph-bold ph-play"></i> 審査再生
+              </button>
+            ` : ''}
+            <button type="button" id="btn-comp-award-savepng" class="dxc-mini-act-btn">
+              <i class="ph-bold ph-download-simple"></i> 画像保存
+            </button>
+          </div>
+        </div>
+        ${hasMultiViews ? `
+          <div class="dxc-view-tabs" role="tablist">
+            <button type="button" class="dxc-view-tab is-active" data-dxc-view="furnished">家具付</button>
+            <button type="button" class="dxc-view-tab" data-dxc-view="vacant">空室</button>
+            <button type="button" class="dxc-view-tab" data-dxc-view="blueprint">図面</button>
+          </div>
+        ` : ''}
+        <div class="dxc-preview-frame">
+          <img id="dxc-award-preview-img" src="${initialSrc}" alt="コンペ提出間取り図" />
+        </div>
       </div>
-    `).join('');
+    ` : '';
+
+    const silverPct = Math.min(96, Math.max(4, Number(res.silverScore || 64)));
+    const goldPct = Math.min(98, Math.max(silverPct + 4, Number(res.goldScore || 82)));
+    const scorePct = Math.min(100, Math.max(0, Number(res.totalScore || 0)));
+
+    const comboList = ((extras && extras.combos) || []).filter(Boolean);
+    const comboChipsHtml = comboList.length > 0
+      ? comboList.map(c => `<span class="dxc-res-combo-chip ${c.bonus < 0 ? 'is-ng' : (c.type === 'funny' ? 'is-funny' : 'is-good')}">${c.bonus < 0 ? '⚠️' : '✨'} ${esc(c.name)}</span>`).join('')
+      : '<span class="dxc-res-combo-chip">標準設計</span>';
 
     const discNotes = [];
     if (extras && Array.isArray(extras.newCombos) && extras.newCombos.length > 0) {
@@ -1421,24 +1632,50 @@
       discNotes.push(`🪑 家具図鑑登録: 新規 ${extras.newFurniture.length}種`);
     }
 
+    const nextGate = extras && extras.nextGate;
+    const gateHtml = nextGate ? `
+      <div class="dxc-gate-summary ${nextGate.unlocked ? 'is-clear' : ''}" style="margin-top:10px; margin-bottom:0;">
+        <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+          <span>次ランク昇格: <strong>${esc(nextGate.label)}</strong></span>
+          <strong style="white-space:nowrap;">${esc(nextGate.progressText)}</strong>
+        </div>
+        <div class="dxc-gate-bar"><div class="dxc-gate-bar-fill" style="width:${Math.min(100, Number(nextGate.pct || 0))}%;"></div></div>
+      </div>
+    ` : '';
+
+    const judgeText = (extras && extras.judgeSummary) || buildJudgeComment(res, { combos: comboList });
+
     bodyEl.innerHTML = `
-      <div class="dxc-award-hero dxc-award-hero--${rMeta.cls}">
-        <div class="dxc-award-seal">
-          <div style="font-size:28px; line-height:1;">${rMeta.icon}</div>
-          <div style="font-size:15px; font-weight:900;">${rMeta.name}</div>
-        </div>
-        <div style="flex:1; min-width:0;">
-          <div style="font-size:11px; color:#cbd5e1; font-weight:700;">${esc(res.tierLabel)} ｜ ${esc(res.compName)}</div>
-          <div style="display:flex; align-items:baseline; gap:8px; margin-top:4px;">
-            <span class="font-num" style="font-size:26px; font-weight:900; color:#fde047;">${res.totalScore}<span style="font-size:12px;">点</span></span>
-            <span style="font-size:10.5px; color:#94a3b8;">銀${res.silverScore} / 金${res.goldScore}</span>
+      <div class="dxc-award-banner dxc-award-banner--${rMeta.cls}">
+        <div class="dxc-award-hero-top">
+          <div class="dxc-award-seal dxc-award-seal--${rMeta.cls}">
+            <div style="font-size:30px; line-height:1;">${rMeta.icon}</div>
+            <div style="font-size:15px; font-weight:900; margin-top:2px;">${rMeta.name}</div>
           </div>
-          <div style="font-size:11px; margin-top:3px;">
-            賞金 <strong class="font-num" style="color:#fde047;">+${res.prize}万</strong>
-            <span style="color:${netColor}; font-weight:800; margin-left:6px;">収支 ${netSign}${res.netProfit}万</span>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:11px; color:#cbd5e1; font-weight:800;">${esc(res.monthLabel || '')} ｜ ${rankSubtitles[res.rank] || rMeta.name}</div>
+            <div style="display:flex; align-items:baseline; gap:6px; margin-top:3px; flex-wrap:wrap;">
+              <span class="font-num" style="font-size:32px; font-weight:900; color:#fde047; line-height:1;">${res.totalScore}</span>
+              <span style="font-size:13px; color:#e2e8f0; font-weight:800;">/ 100点</span>
+            </div>
+            <div class="dxc-finance-pills">
+              <span class="dxc-fin-pill is-prize">賞金 +${res.prize}万</span>
+              <span class="dxc-fin-pill">参加費 -${res.entryFee}万</span>
+              <span class="dxc-fin-pill ${netCls}">収支 ${netSign}${res.netProfit}万</span>
+            </div>
           </div>
         </div>
-        ${thumbHtml}
+
+        <div class="dxc-score-gauge-wrap">
+          <div class="dxc-score-gauge">
+            <div class="dxc-score-gauge-fill is-${rMeta.cls}" style="width:${scorePct}%;"></div>
+            <div class="dxc-score-tick" style="left:${silverPct}%;"><span>銀${res.silverScore}</span></div>
+            <div class="dxc-score-tick is-gold" style="left:${goldPct}%;"><span>金${res.goldScore}</span></div>
+          </div>
+        </div>
+        ${res.ngGoldBlocked && res.passedGate ? `
+          <div style="margin-top:8px; font-size:11px; color:#fda4af; font-weight:800;">⚠️ NGコンボ発生のため金賞規定対象外となりました</div>
+        ` : ''}
       </div>
 
       ${!res.passedGate ? `
@@ -1447,17 +1684,26 @@
         </div>
       ` : ''}
 
+      ${previewSection}
+
+      <div class="dxc-judge-box">
+        <div class="dxc-judge-head">
+          <i class="ph-fill ph-users-three" style="color:#fbbf24; font-size:15px;"></i>
+          <span>${esc(judgeInfo.title)} の講評</span>
+        </div>
+        <div class="dxc-judge-text">${esc(judgeText)}</div>
+      </div>
+
       <div class="dxc-sub-section" style="margin-top:10px;">
-        <div class="dxc-sub-sec-title">採点明細</div>
-        <div class="dxc-check-row ${res.passedGate ? 'is-ok' : 'is-ng'}">
-          <span>必須レギュレーション</span>
-          <strong>${res.passedGate ? '+40点' : '0点'}</strong>
+        <div class="dxc-sub-sec-title" style="display:flex; justify-content:space-between; align-items:center;">
+          <span>採点明細（100点満点）</span>
+          <span style="color:#94a3b8; font-weight:700;">モデル予算 ${res.totalSpent.toFixed(1)}/${res.budgetLimit}万</span>
         </div>
-        <div class="dxc-check-row">
-          <span>間取り品質・満足度 ${res.sat}%${res.ngCount > 0 ? ` / NG -${res.ngPenalty}` : ''}</span>
-          <strong>+${res.qualityPts}点</strong>
+        ${renderScoreBreakdownRowsHtml(res, { isFinal: true })}
+        <div class="dxc-res-combos-wrap">
+          <span style="font-size:10.5px; color:#94a3b8; font-weight:800; margin-right:4px;">成立コンボ:</span>
+          ${comboChipsHtml}
         </div>
-        ${bonusListHtml}
       </div>
 
       ${discNotes.length > 0 ? `
@@ -1465,9 +1711,42 @@
           ${discNotes.map(n => `<div>${n}</div>`).join('')}
         </div>
       ` : ''}
+      ${gateHtml}
     `;
 
+    // 3視点切替タブ・審査再生・画像保存イベント結線
+    if (initialSrc) {
+      let currentViewMode = 'furnished';
+      const imgEl = document.getElementById('dxc-award-preview-img');
+      bodyEl.querySelectorAll('.dxc-view-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-dxc-view');
+          const nextSrc = bundle[mode] || initialSrc;
+          if (!imgEl || !nextSrc) return;
+          currentViewMode = mode;
+          imgEl.src = nextSrc;
+          bodyEl.querySelectorAll('.dxc-view-tab').forEach(b => b.classList.toggle('is-active', b === btn));
+        });
+      });
+      document.getElementById('btn-comp-award-replay')?.addEventListener('click', () => {
+        callSound('tap');
+        if (typeof _pendingAwardReplayFn === 'function') _pendingAwardReplayFn();
+      });
+      document.getElementById('btn-comp-award-savepng')?.addEventListener('click', () => {
+        callSound('tap');
+        const src = (imgEl && imgEl.src) || initialSrc;
+        if (!src) return;
+        const a = document.createElement('a');
+        a.href = src;
+        a.download = `${res.compId}_${res.rank}_${currentViewMode}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      });
+    }
+
     modal.style.display = 'flex';
+    bodyEl.scrollTop = 0;
     callSound(res.rank === 'none' ? 'error' : 'clear');
   }
 
@@ -1764,6 +2043,7 @@
       res.bonusResults.forEach(b => {
         items.push(`<div class="req-item" style="background:${b.met ? '#fefce8' : '#1e293b'}; border-color:${b.met ? '#fef08a' : '#334155'};"><i class="ph-bold ${b.met ? 'ph-medal' : 'ph-circle'}" style="color:${b.met ? '#d97706' : '#64748b'};font-size:16px;"></i><span style="color:${b.met ? '#854d0e' : '#cbd5e1'};">${esc(b.label)}</span></div>`);
       });
+      items.push(`<div class="dxc-sub-section" style="margin-top:8px;"><div class="dxc-sub-sec-title">現在の採点内訳</div>${renderScoreBreakdownRowsHtml(res, { isFinal: true })}</div>`);
       mrl.innerHTML = items.join('');
     }
   }
@@ -2215,17 +2495,18 @@
 
     const award = document.createElement('div');
     award.id = 'comp-award-modal';
-    award.className = 'dxc-modal-backdrop';
+    award.className = 'dxc-modal-backdrop is-result-sheet';
     award.style.zIndex = '275';
     award.innerHTML = `
-      <div class="mission-card dxc-modal-shell" style="max-width:420px; max-height:90vh;">
-        <div class="dxc-modal-head">
-          <div style="font-size:15.5px; font-weight:900; color:#fde047; display:flex; align-items:center; gap:6px;">
-            <i class="ph-fill ph-trophy" style="color:#f59e0b;"></i> コンペ審査結果
+      <div class="mission-card dxc-modal-shell dxc-result-sheet">
+        <div class="dxc-result-topbar">
+          <div style="font-size:14.5px; font-weight:900; color:#fde047; display:flex; align-items:center; gap:6px;">
+            <i class="ph-fill ph-trophy" style="color:#f59e0b;"></i> 公式審査結果通知書
           </div>
+          <div id="dxc-award-head-meta" style="display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:800; color:#e2e8f0; min-width:0;"></div>
         </div>
         <div id="comp-award-body" class="dxc-scroll-body"></div>
-        <button type="button" id="btn-comp-award-next" class="btn btn-primary" style="width:100%; justify-content:center; padding:12px; margin-top:12px; font-size:13.5px; font-weight:900;">
+        <button type="button" id="btn-comp-award-next" class="btn btn-primary" style="width:100%; justify-content:center; padding:12px; margin-top:10px; font-size:13.5px; font-weight:900; flex-shrink:0;">
           今月の決算へ進む
         </button>
       </div>
