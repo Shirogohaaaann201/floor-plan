@@ -6167,7 +6167,9 @@
 
       let nextHtml = '';
       if (isMax) {
-        nextHtml = `
+        nextHtml = (window.DXCompetition && typeof window.DXCompetition.renderRank5GoalHtml === 'function')
+          ? window.DXCompetition.renderRank5GoalHtml(GameState)
+          : `
           <div style="font-size:11px; color:var(--c-emerald); font-weight:bold; text-align:center; padding:10px; background:rgba(16,185,129,0.1); border-radius:6px; border:1px solid rgba(16,185,129,0.25);">
             ★ 本社自社ビル完成（最高ランク到達済み）
           </div>
@@ -7773,12 +7775,10 @@
           DXDeck.ensurePresets(co);
         }
         playSound('clear');
-        showUpgradeFeedback(`🏢 本社オフィスを「Rank ${co.officeLevel + 1} ${nextDef.name}」へ移転しました！プリセット枠・各種上限が拡張されました！`, 'var(--c-emerald)');
-        if (co.officeLevel >= UPGRADE_CONFIG.office.length - 1 && !GameState.hasCleared) {
-          GameState.hasCleared = true;
-          GameState.clearedMonth = GameState.month || 1;
-          GameState.clearedSnapshot = captureClearedSnapshot();
-          triggeredEnding = true;
+        const isHqNow = co.officeLevel >= UPGRADE_CONFIG.office.length - 1;
+        showUpgradeFeedback(isHqNow ? '🏢 Rank 5「本社自社ビル」完成！社員4人目・🏆4大大会が解禁されました！' : `🏢 本社オフィスを「Rank ${co.officeLevel + 1} ${nextDef.name}」へ移転しました！プリセット枠・各種上限が拡張されました！`, 'var(--c-emerald)');
+        if (isHqNow && window.DXCompetition && typeof window.DXCompetition.checkAndApplyClearState === 'function') {
+          if (window.DXCompetition.checkAndApplyClearState()) triggeredEnding = true;
         }
       };
     } else if (type === 'desk') {
@@ -8736,9 +8736,9 @@ function updateHomeUI() {
     const s = getEndingDisplayStats();
     const debtNote = s.debt > 0 ? ` (借入 -${s.debt.toFixed(1)}万)` : '';
     return [
-      `🏆【マドリビルダー 〜間取り図パズル〜】一流不動産会社認定！`,
+      `🏆【マドリビルダー DX】本社自社ビル＆4大大会全4冠制覇！`,
       `🏢 社名: ${s.companyName}`,
-      `📅 本社ビル到達: ${formatYearMonthStr(s.month)}`,
+      `📅 完全制覇達成: ${formatYearMonthStr(s.month)}`,
       `💰 所持資金: ${s.funds.toFixed(1)}万円${debtNote} / 管理物件: ${s.activeProps}棟`,
       `🔨 累計施工: ${s.clearedCount}件 / 累計家賃: ${s.earnedRent.toFixed(1)}万円`,
       `📖 コンボ図鑑: ${s.comboCount}/${s.comboTotal}種`,
@@ -10039,7 +10039,7 @@ function updateHomeUI() {
         getLotDefinitions: () => LOT_DEFINITIONS, getRequestRegistry: () => REQUEST_REGISTRY,
         pickEntranceForLot, isPieceUnlocked, getMaxAttempts, attachRequestFunctions,
         calcPropertyStats, clearActiveBuild, checkBankrupt: checkDeadEndBankruptcy,
-        showGameOverModal, recordDiscoveredCombos, recordDiscoveredFurniture,
+        showGameOverModal, recordDiscoveredCombos, recordDiscoveredFurniture, captureClearedSnapshot, openEndingModal,
         saveGame, updateHomeUI, initAudio, playSound, showFloatingText,
         openBankModal: () => openCompanyUpgradeModal('bank'),
         clearMissionTempDeck: () => { if (typeof DXDeck !== 'undefined' && DXDeck.clearMissionTempDeck) DXDeck.clearMissionTempDeck(); },
@@ -10058,7 +10058,7 @@ function updateHomeUI() {
         completeCompetitionMonth: (kind) => {
           if (kind === 'comp_giveup') window._lastBuiltPlan = null;
           const mRes = processMonthEnd();
-          showMonthEndModal({ type: kind, month: GameState.month - 1, reward: 0, ...mRes, onConfirm: () => { GameState.availableMissions = generateMissionPool(GameState.level); saveGame(); updateHomeUI(); showScreen('home'); } });
+          showMonthEndModal({ type: kind, month: GameState.month - 1, reward: 0, ...mRes, onConfirm: () => { GameState.availableMissions = generateMissionPool(GameState.level); saveGame(); updateHomeUI(); showScreen('home'); if (window.DXCompetition && typeof window.DXCompetition.flushPendingEnding === 'function') window.DXCompetition.flushPendingEnding(); } });
         }
       });
     }

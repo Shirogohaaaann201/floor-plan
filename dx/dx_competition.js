@@ -412,12 +412,12 @@
       ]
     },
 
-    // --- 4大大会（4季｜Rank 4〜｜4冠金賞でRank 5解禁） ---
+    // --- 4大大会（4季｜Rank 5〜｜全4冠金賞でゲームクリア） ---
     {
       id: 'comp_maj_winter',
       tier: 'major',
       seasonMonth: 2,
-      minOfficeLevel: 3,
+      minOfficeLevel: 4,
       name: 'ウィンター・ミニマムGP',
       tagline: '完全指定18枚で挑む、延床・予算とも極限の建築パズル最高峰',
       avatar: '❄️',
@@ -450,7 +450,7 @@
       id: 'comp_maj_spring',
       tier: 'major',
       seasonMonth: 5,
-      minOfficeLevel: 3,
+      minOfficeLevel: 4,
       name: 'スプリング・アクア＆動線GP',
       tagline: '家事室・サンルーム・大型浴室を結ぶ究極の快適動線決戦',
       avatar: '🌿',
@@ -484,7 +484,7 @@
       id: 'comp_maj_summer',
       tier: 'major',
       seasonMonth: 8,
-      minOfficeLevel: 3,
+      minOfficeLevel: 4,
       name: 'サマー・クリエイターズGP',
       tagline: '防音書斎と屋内ガレージが織りなす趣味人の理想郷バトル',
       avatar: '☀️',
@@ -518,7 +518,7 @@
       id: 'comp_maj_autumn',
       tier: 'major',
       seasonMonth: 11,
-      minOfficeLevel: 3,
+      minOfficeLevel: 4,
       name: 'オータム・グランドスラム杯',
       tagline: '全技術・最強自由デッキで挑む3LDK+邸宅建築の頂上決戦',
       avatar: '👑',
@@ -556,6 +556,7 @@
   let _pendingForfeitFn = null;
   let _pendingAwardNextFn = null;
   let _pendingAwardReplayFn = null;
+  let _pendingEndingAfterComp = false;
 
   function getGs() {
     return typeof _deps.getGameState === 'function' ? _deps.getGameState() : null;
@@ -693,7 +694,7 @@
     }
 
     if (targetLevel === 4) {
-      const list = checkTierList('major');
+      const list = checkTierList('advanced');
       let golds = 0;
       list.forEach(c => {
         if (getBestRank(c.id, state) === 'gold') golds++;
@@ -701,13 +702,81 @@
       const ok = golds >= list.length;
       return {
         unlocked: ok,
-        label: '🏆 4大大会 全4冠',
-        progressText: `金賞 ${golds}/4`,
-        pct: Math.min(100, Math.round((golds / 4) * 100))
+        label: '🏆 上級 全4大会 金賞制覇',
+        progressText: ok ? '達成済' : `金賞 ${golds}/4`,
+        pct: Math.min(100, Math.round((golds / Math.max(1, list.length)) * 100))
       };
     }
 
     return { unlocked: true, label: '', progressText: '', pct: 100 };
+  }
+
+  function getTrueEndingGate(gs) {
+    const state = gs || getGs();
+    ensureState(state);
+    const officeLv = (state && state.company && state.company.officeLevel) || 0;
+    const list = COMPETITIONS.filter(c => c.tier === 'major');
+    let golds = 0;
+    list.forEach(c => {
+      if (getBestRank(c.id, state) === 'gold') golds++;
+    });
+    const hqBuilt = officeLv >= 4;
+    const majorsDone = golds >= list.length;
+    const unlocked = hqBuilt && majorsDone;
+    return {
+      hqBuilt,
+      majorsDone,
+      unlocked,
+      golds,
+      total: list.length,
+      label: '🏆 4大大会 全4冠',
+      progressText: unlocked ? '達成済' : (hqBuilt ? `金賞 ${golds}/${list.length}` : `Rank 5で挑戦（金賞 ${golds}/${list.length}）`),
+      pct: Math.min(100, Math.round((golds / Math.max(1, list.length)) * 100))
+    };
+  }
+
+  function hasClearedMainGoal(gs) {
+    return getTrueEndingGate(gs).unlocked;
+  }
+
+  function checkAndApplyClearState() {
+    const gs = getGs();
+    if (!gs || gs.hasCleared) return false;
+    if (!hasClearedMainGoal(gs)) return false;
+    gs.hasCleared = true;
+    gs.clearedMonth = gs.month || 1;
+    if (typeof _deps.captureClearedSnapshot === 'function') {
+      gs.clearedSnapshot = _deps.captureClearedSnapshot();
+    }
+    if (typeof _deps.saveGame === 'function') _deps.saveGame();
+    return true;
+  }
+
+  function flushPendingEnding() {
+    if (!_pendingEndingAfterComp) return false;
+    _pendingEndingAfterComp = false;
+    if (typeof _deps.openEndingModal === 'function') {
+      setTimeout(() => _deps.openEndingModal(true), 250);
+    }
+    return true;
+  }
+
+  function renderRank5GoalHtml(gs) {
+    const state = gs || getGs();
+    const g = getTrueEndingGate(state);
+    return `
+      <div style="font-size:11px; color:var(--c-emerald); font-weight:bold; text-align:center; padding:8px 10px; background:rgba(16,185,129,0.1); border-radius:6px; border:1px solid rgba(16,185,129,0.25);">
+        ★ 本社自社ビル完成（最高ランク到達済み）
+      </div>
+      <div style="margin-top:8px; padding:8px 10px; border-radius:6px; background:${g.unlocked ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)'}; border:1px solid ${g.unlocked ? 'rgba(16,185,129,0.35)' : 'rgba(245,158,11,0.45)'};">
+        <div style="font-size:10.5px; font-weight:bold; color:#fde047; margin-bottom:4px;">🏆 最終目標（ゲームクリア条件）:</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px;">
+          <strong style="color:${g.unlocked ? '#86efac' : '#fde68a'};">${g.unlocked ? '👑' : '⬜'} 4大大会 全4冠（金賞制覇）</strong>
+          <span style="color:${g.unlocked ? '#34d399' : '#fcd34d'}; font-size:10.5px; font-weight:bold;">${esc(g.progressText)}</span>
+        </div>
+        ${!g.unlocked ? `<div style="margin-top:5px; height:5px; border-radius:3px; background:rgba(255,255,255,0.1); overflow:hidden;"><div style="height:100%; width:${g.pct || 0}%; background:linear-gradient(90deg, #f59e0b, #fde047); border-radius:3px;"></div></div>` : ''}
+      </div>
+    `;
   }
 
   function renderOfficeGateHtml(targetLevel, gs) {
@@ -1262,7 +1331,7 @@
       const extras = commitCompetitionResult(res, { ...evalCtx, builtFurnitureIds: furnIds });
       const gsAfter = getGs();
       const curLv = (gsAfter && gsAfter.company && gsAfter.company.officeLevel) || 0;
-      const nextGate = curLv < 4 ? getOfficeUpgradeGate(curLv + 1, gsAfter) : null;
+      const nextGate = curLv < 4 ? getOfficeUpgradeGate(curLv + 1, gsAfter) : getTrueEndingGate(gsAfter);
       const judgeSummary = buildJudgeComment(res, evalCtx);
 
       const startTour = (afterTourFn) => {
@@ -1548,6 +1617,9 @@
     gs.attempts = typeof _deps.getMaxAttempts === 'function' ? _deps.getMaxAttempts() : 2;
     if (typeof _deps.setCurrentMission === 'function') _deps.setCurrentMission(null);
     if (typeof _deps.clearActiveBuild === 'function') _deps.clearActiveBuild();
+    if (checkAndApplyClearState()) {
+      _pendingEndingAfterComp = true;
+    }
     if (typeof _deps.saveGame === 'function') _deps.saveGame();
 
     return { newCombos, newFurniture };
@@ -1636,7 +1708,7 @@
     const gateHtml = nextGate ? `
       <div class="dxc-gate-summary ${nextGate.unlocked ? 'is-clear' : ''}" style="margin-top:10px; margin-bottom:0;">
         <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
-          <span>次ランク昇格: <strong>${esc(nextGate.label)}</strong></span>
+          <span>${nextGate.hqBuilt !== undefined ? '最終目標' : '次ランク昇格'}: <strong>${esc(nextGate.label)}</strong></span>
           <strong style="white-space:nowrap;">${esc(nextGate.progressText)}</strong>
         </div>
         <div class="dxc-gate-bar"><div class="dxc-gate-bar-fill" style="width:${Math.min(100, Number(nextGate.pct || 0))}%;"></div></div>
@@ -2321,6 +2393,7 @@
     const silverOrMore = COMPETITIONS.filter(c => RANK_SCORE[getBestRank(c.id, gs)] >= RANK_SCORE.silver).length;
     const curOffLv = (gs.company && gs.company.officeLevel) || 0;
     const nextGate = curOffLv < 4 ? getOfficeUpgradeGate(curOffLv + 1, gs) : null;
+    const endGate = curOffLv >= 4 ? getTrueEndingGate(gs) : null;
 
     const gateHtml = nextGate ? `
       <div class="dxc-gate-summary ${nextGate.unlocked ? 'is-clear' : ''}">
@@ -2330,8 +2403,11 @@
         </div>
       </div>
     ` : `
-      <div class="dxc-gate-summary is-clear">
-        <strong>🏆 全ランク昇格条件達成済み</strong>
+      <div class="dxc-gate-summary ${endGate && endGate.unlocked ? 'is-clear' : ''}">
+        <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+          <strong>最終目標: ${esc(endGate ? endGate.label : '🏆 4大大会 全4冠')}</strong>
+          <span>${esc(endGate ? endGate.progressText : '')}</span>
+        </div>
       </div>
     `;
 
@@ -2583,6 +2659,11 @@
     isCompetitionMonth,
     getNextCompetitionMonth,
     getOfficeUpgradeGate,
+    getTrueEndingGate,
+    hasClearedMainGoal,
+    checkAndApplyClearState,
+    flushPendingEnding,
+    renderRank5GoalHtml,
     renderOfficeGateHtml,
     checkEligibility,
     getActiveDeckIds,

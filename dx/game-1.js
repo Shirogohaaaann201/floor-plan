@@ -2844,14 +2844,15 @@
     if (typeof DXCompetition !== 'undefined' && typeof DXCompetition.ensureState === 'function') {
       DXCompetition.ensureState(GameState);
     }
+    const hadMissingClearFlag = (GameState.hasCleared === undefined);
     if (GameState.hasCleared === undefined) GameState.hasCleared = false;
     if (GameState.clearedMonth === undefined) GameState.clearedMonth = null;
     if (GameState.clearedSnapshot === undefined) GameState.clearedSnapshot = null;
     if (!GameState.discovered) GameState.discovered = { combos: [], furniture: [] };
     if (!Array.isArray(GameState.discovered.combos)) GameState.discovered.combos = [];
     if (!Array.isArray(GameState.discovered.furniture)) GameState.discovered.furniture = [];
-    if (GameState.company && (GameState.company.officeLevel || 0) >= UPGRADE_CONFIG.office.length - 1) {
-      if (!GameState.hasCleared) {
+    if (hadMissingClearFlag && GameState.company && (GameState.company.officeLevel || 0) >= UPGRADE_CONFIG.office.length - 1) {
+      if (typeof DXCompetition !== 'undefined' && typeof DXCompetition.hasClearedMainGoal === 'function' && DXCompetition.hasClearedMainGoal(GameState)) {
         GameState.hasCleared = true;
         if (!GameState.clearedMonth) GameState.clearedMonth = GameState.month || 1;
       }
