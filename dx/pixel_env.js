@@ -92,15 +92,17 @@
     return out;
   }
 
-  function pickType(rc, seed) {
+  function pickType(rc, seed, g) {
     if (Math.min(rc.w, rc.h) === 1) {
       const v = rnd(seed, 'strip', rc.r, rc.c) % 3;
       return { type: 'strip', variant: ['hedge', 'wall', 'pole'][v] };
     }
+    const touchesEdge = rc.r === 0 || rc.c === 0 || rc.r + rc.h === g || rc.c + rc.w === g;
+    const canBeHouse = (rc.w >= 3 && rc.h >= 2) || (rc.w >= 2 && rc.h >= 3) || (touchesEdge && Math.max(rc.w, rc.h) >= 3);
     const v = rnd(seed, 'type', rc.r, rc.c) % 100;
-    if (v < 55) return { type: 'house', variant: rnd(seed, 'hv', rc.r, rc.c) % 5 };
-    if (v < 70) return { type: 'parking', variant: 0 };
-    if (v < 85) return { type: 'vacant', variant: 0 };
+    if (canBeHouse && v < 58) return { type: 'house', variant: rnd(seed, 'hv', rc.r, rc.c) % 5 };
+    if (v < 72) return { type: 'parking', variant: 0 };
+    if (v < 86) return { type: 'vacant', variant: 0 };
     return { type: 'garden', variant: 0 };
   }
 
@@ -206,7 +208,7 @@
         }
         for (let rr = 0; rr < h; rr++) for (let cc = 0; cc < w; cc++) used[(r + rr) * g + c + cc] = true;
         splitRect({ r, c, w, h }, seed).forEach(sub => {
-          const t = enclosed[sub.r * g + sub.c] ? { type: 'courtyard', variant: 0 } : pickType(sub, seed);
+          const t = enclosed[sub.r * g + sub.c] ? { type: 'courtyard', variant: 0 } : pickType(sub, seed, g);
           const rect = { ...sub, ...t, id: map.rects.length };
           map.rects.push(rect);
           for (let rr = 0; rr < sub.h; rr++) {
@@ -396,27 +398,32 @@
     const g0 = map.g;
     const fd = map.facingDir;
     const px = rect.c * cs, py = rect.r * cs, pw = rect.w * cs, ph = rect.h * cs;
-    const mSide = 0.30 * cs, mFront = 0.58 * cs, mBack = 0.28 * cs;
-    let x0 = px + mSide, x1 = px + pw - mSide, y0 = py + mBack, y1 = py + ph - mBack;
-    if (fd === 'bottom') y1 = py + ph - mFront;
-    if (fd === 'top') y0 = py + mFront;
-    if (fd === 'right') x1 = px + pw - mFront;
-    if (fd === 'left') x0 = px + mFront;
-    // 家の大きさに上限（幅・奥行き）。余る分は庭にする
-    const horizFront = (fd === 'bottom' || fd === 'top');
-    const capW = 3.0 * cs, capH = 2.6 * cs;
+    const mSide = 0.28 * cs, mFront = 0.50 * cs, mBack = 0.24 * cs;
+    // 外周に接する辺は盤面外へ伸ばして「見切れ」させる（普通の一軒家サイズ感を確保）
+    const bleed = 1.8 * cs;
+    let x0 = (rect.c === 0) ? -bleed : (px + mSide);
+    let x1 = (rect.c + rect.w === g0) ? (g0 * cs + bleed) : (px + pw - mSide);
+    let y0 = (rect.r === 0) ? -bleed : (py + mBack);
+    let y1 = (rect.r + rect.h === g0) ? (g0 * cs + bleed) : (py + ph - mBack);
+    if (fd === 'bottom' && rect.r + rect.h < g0) y1 = py + ph - mFront;
+    if (fd === 'top' && rect.r > 0) y0 = py + mFront;
+    if (fd === 'right' && rect.c + rect.w < g0) x1 = px + pw - mFront;
+    if (fd === 'left' && rect.c > 0) x0 = px + mFront;
+
+    // 大きくなりすぎないよう 5.4 x 4.6 マス程度を上限にし、外周側に寄せて見切る
+    const capW = 5.4 * cs, capH = 4.6 * cs;
     if (x1 - x0 > capW) {
-      if (!horizFront && fd === 'right') x0 = x1 - capW;
-      else if (!horizFront && fd === 'left') x1 = x0 + capW;
+      if (rect.c === 0) x0 = x1 - capW;
+      else if (rect.c + rect.w === g0) x1 = x0 + capW;
       else { const cx = (x0 + x1) / 2; x0 = cx - capW / 2; x1 = cx + capW / 2; }
     }
     if (y1 - y0 > capH) {
-      if (horizFront && fd === 'bottom') y0 = y1 - capH;
-      else if (horizFront && fd === 'top') y1 = y0 + capH;
+      if (rect.r === 0) y0 = y1 - capH;
+      else if (rect.r + rect.h === g0) y1 = y0 + capH;
       else { const cy = (y0 + y1) / 2; y0 = cy - capH / 2; y1 = cy + capH / 2; }
     }
     const hw = x1 - x0, hh = y1 - y0;
-    if (hw < cs * 0.8 || hh < cs * 0.8) return;
+    if (hw < cs * 1.4 || hh < cs * 1.4) return;
 
     // 道路（歩道）に面する場合のみ玄関・アプローチを描く
     const midR = Math.min(g0 - 1, Math.max(0, fd === 'bottom' ? rect.r + rect.h : (fd === 'top' ? rect.r - 1 : rect.r + Math.floor(rect.h / 2))));
@@ -834,6 +841,9 @@
   function drawExteriorObjects(ctx, map, grid, cs, timeMs) {
     if (!map) return;
     ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, map.g * cs, map.g * cs);
+    ctx.clip();
     ctx.imageSmoothingEnabled = false;
     map.rects.forEach(rect => {
       if (rect.type === 'courtyard') drawCourtyard(ctx, rect, cs, map);
