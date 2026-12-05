@@ -2281,183 +2281,663 @@
   }
 
   /* ============================================================
-     3. ちびキャラ生成 (48x48 高精細2フレーム: 瞳ハイライト＋服飾ディテール)
+     3. ちびキャラ生成 (48x48 高精細2フレーム: 1px輪郭＋体型差分＋細密衣装/髪型)
+     - 通常キャラはスマートな2〜2.3頭身、社長(Rank昇格)やVIP/王様等は恰幅のよい体型で差別化
+     - 全キャラ頭頂〜肩・胸元ラインを y=5..30 に揃え、オフィス机裏着席時とも完全整合
   ============================================================ */
   function registerCharacters() {
     const INK = '#1e293b';
+
+    function shadeHex(hex, delta) {
+      if (!hex || hex[0] !== '#' || hex.length !== 7) return hex;
+      const clamp = (n) => Math.max(0, Math.min(255, n));
+      const r = clamp(parseInt(hex.slice(1, 3), 16) + delta);
+      const g = clamp(parseInt(hex.slice(3, 5), 16) + delta);
+      const b = clamp(parseInt(hex.slice(5, 7), 16) + delta);
+      return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+    }
+
+    const BODY_SPECS = {
+      slim:   { faceW: 16, headY: 6,  torsoY: 23, torsoW: 12, bellyW: 12, torsoH: 13, armX: [15, 30], armW: 3, legX: [19, 25], legW: 4, legY: 36 },
+      female: { faceW: 16, headY: 6,  torsoY: 23, torsoW: 10, bellyW: 11, torsoH: 13, armX: [16, 29], armW: 3, legX: [19, 25], legW: 4, legY: 36 },
+      solid:  { faceW: 16, headY: 6,  torsoY: 23, torsoW: 14, bellyW: 14, torsoH: 13, armX: [14, 31], armW: 3, legX: [18, 25], legW: 5, legY: 36 },
+      portly: { faceW: 18, headY: 6,  torsoY: 23, torsoW: 16, bellyW: 20, torsoH: 14, armX: [11, 34], armW: 3, legX: [17, 26], legW: 5, legY: 37 },
+      kid:    { faceW: 16, headY: 11, torsoY: 26, torsoW: 10, bellyW: 10, torsoH: 10, armX: [16, 29], armW: 3, legX: [19, 25], legW: 4, legY: 36 }
+    };
+
     function makePerson(idPrefix, cfg) {
+      const bodyType = cfg.body || 'slim';
+      const spec = BODY_SPECS[bodyType] || BODY_SPECS.slim;
       const skin = cfg.skin || '#fde68a';
-      const skinShade = cfg.skinShade || '#fcd34d';
+      const skinShade = cfg.skinShade || shadeHex(skin, -22);
       const hair = cfg.hair || '#451a03';
+      const hairHi = cfg.hairHi || shadeHex(hair, 26);
+      const hairDark = cfg.hairDark || shadeHex(hair, -22);
       const cloth = cfg.cloth || '#3b82f6';
-      const clothDark = cfg.clothDark || '#1d4ed8';
+      const clothDark = cfg.clothDark || shadeHex(cloth, -34);
+      const clothHi = cfg.clothHi || shadeHex(cloth, 24);
       const pants = cfg.pants || '#334155';
+      const pantsDark = shadeHex(pants, -22);
+      const shoe = cfg.shoe || '#1e293b';
       const eye = cfg.eye || '#0f172a';
       const accent = cfg.accent || '#f8fafc';
+      const hairStyle = cfg.hairStyle || (bodyType === 'female' ? 'bob' : 'short');
+      const outfit = cfg.outfit || 'casual';
+      const hatType = cfg.hatType || (cfg.hat ? 'cap' : (cfg.crown ? 'crown' : (cfg.towel ? 'towel' : null)));
+      const glassType = cfg.glassType || (cfg.glasses ? 'square' : null);
+      const beardType = cfg.beardType || (cfg.beard ? 'full' : null);
 
       [0, 1].forEach(frame => {
         registerCanvasAsset(`${idPrefix}_${frame}`, 48, 48, (g) => {
-          const bob = frame === 1 ? -2 : 0;
+          const bob = frame === 1 ? -1 : 0;
+          const hy = spec.headY + bob;
+          const fy = hy + 5; // 顔上端 (大人: 11, 子ども: 16)
+          const fx = 24 - Math.floor(spec.faceW / 2);
+          const fw = spec.faceW;
+          const ty = spec.torsoY + bob;
+          const tx = 24 - Math.floor(spec.torsoW / 2);
+          const bx = 24 - Math.floor(spec.bellyW / 2);
+          const isKid = bodyType === 'kid';
+          const isPortly = bodyType === 'portly';
+          const isSolid = bodyType === 'solid';
+          const isFemale = bodyType === 'female';
 
-          // 背面長髪やマント（任意）
+          // 1. 背面マント・長髪・スカーフ尾
           if (cfg.cape) {
-            g.roundBox(12, 24 + bob, 24, 14, clothDark, INK, 2);
+            const capeCol = cfg.capeColor || clothDark;
+            const capeIn = shadeHex(capeCol, -18);
+            const cw = spec.bellyW + 8;
+            const cx = 24 - Math.floor(cw / 2);
+            g.roundBox(cx, ty + 1, cw, 17, capeIn, INK, 1);
+            g.rect(cx + 2, ty + 3, cw - 4, 12, capeCol);
+            if (cfg.capeFur) {
+              g.rect(cx + 2, ty, cw - 4, 3, '#f8fafc');
+              g.px(cx + 4, ty + 1, '#1e293b');
+              g.px(cx + cw - 5, ty + 1, '#1e293b');
+            }
+            if (cfg.highCollar) {
+              // 吸血鬼の立て襟
+              g.rect(fx - 1, fy + 7, 3, 6, INK);
+              g.px(fx, fy + 8, '#dc2626');
+              g.rect(fx + fw - 2, fy + 7, 3, 6, INK);
+              g.px(fx + fw - 1, fy + 8, '#dc2626');
+            }
           }
 
-          // 頭部＆髪型
-          g.roundBox(13, 5 + bob, 22, 13, hair, INK, 2);
-          if (cfg.hat) {
-            g.roundBox(15, 3 + bob, 18, 6, cloth, INK);
-            g.rect(10, 10 + bob, 28, 3, accent);
-          }
-          if (cfg.crown) {
-            g.rect(17, 2 + bob, 14, 5, '#facc15');
-            g.rect(18, 1 + bob, 3, 2, '#facc15');
-            g.rect(23, 0 + bob, 3, 3, '#facc15');
-            g.rect(28, 1 + bob, 3, 2, '#facc15');
-            g.px(24, 3 + bob, '#ef4444');
+          if (hairStyle === 'long') {
+            // 背面ロングヘア
+            g.roundBox(fx - 2, hy + 4, fw + 4, 21, hairDark, INK, 1);
+            g.rect(fx - 1, hy + 6, fw + 2, 16, hair);
+          } else if (hairStyle === 'ponytail') {
+            const sway = frame === 1 ? 1 : 0;
+            g.roundBox(fx + fw - 1, hy + 6 + sway, 4, 9, hair, INK, 1);
+            g.rect(fx + fw - 2, hy + 6, 2, 2, accent);
+          } else if (cfg.ninjaScarf) {
+            // なびく赤い忍マフラー尾
+            const sway = frame === 1 ? -1 : 1;
+            g.rect(fx + fw - 1, ty, 5 + sway, 3, accent);
+            g.rect(fx + fw + 2, ty + 2, 4, 2, shadeHex(accent, -24));
           }
 
-          // 顔輪郭
-          g.roundBox(15, 11 + bob, 18, 13, skin, INK, 2);
-          // 前髪
-          g.rect(16, 11 + bob, 16, 4, hair);
-          g.rect(18, 14 + bob, 3, 2, hair);
-          g.rect(27, 14 + bob, 3, 2, hair);
-          // 瞳（白目ハイライト＋黒目）
-          g.rect(18, 17 + bob, 3, 4, eye);
-          g.px(18, 17 + bob, '#ffffff');
-          g.rect(27, 17 + bob, 3, 4, eye);
-          g.px(27, 17 + bob, '#ffffff');
-          // メガネ（任意）
-          if (cfg.glasses) {
-            g.box(17, 16 + bob, 5, 6, 'rgba(186,230,253,0.25)', '#334155');
-            g.box(26, 16 + bob, 5, 6, 'rgba(186,230,253,0.25)', '#334155');
-            g.hline(22, 18 + bob, 4, '#334155');
-          }
-          // ほっぺ＆口元／ひげ
-          if (!cfg.noBlush) {
-            g.rect(16, 20 + bob, 3, 2, '#fda4af');
-            g.rect(29, 20 + bob, 3, 2, '#fda4af');
-          }
-          if (cfg.beard) {
-            g.roundBox(18, 22 + bob, 12, 8, '#f8fafc', '#cbd5e1');
+          // 2. 脚＆靴（歩行アニメ：bob連動で腰との隙間をなくし、片足2px上げ＋つま先ハイライト）
+          const leftDown = frame === 0;
+          const legTop = spec.legY + bob;
+          const legHLeft = leftDown ? (44 - legTop) : (42 - legTop);
+          const legHRight = leftDown ? (42 - legTop) : (44 - legTop);
+          const lx = spec.legX[0];
+          const rx = spec.legX[1];
+          const lw = spec.legW;
+
+          if (outfit === 'kimono') {
+            // 着物・浴衣の裾＋足袋／素足＋下駄
+            g.roundBox(bx + 1, ty + 9, spec.bellyW - 2, 10, clothDark, INK, 1);
+            g.rect(bx + 2, ty + 10, spec.bellyW - 4, 7, cloth);
+            g.vline(23, ty + 10, 7, clothDark);
+            const footCol = cfg.tabi ? '#f8fafc' : skin;
+            g.box(lx, 40, lw, 4, footCol, INK, 1);
+            g.box(rx, 40, lw, 4, footCol, INK, 1);
+            g.rect(lx, leftDown ? 42 : 41, lw, 2, '#92400e');
+            g.rect(rx, leftDown ? 41 : 42, lw, 2, '#92400e');
           } else {
-            g.hline(23, 22 + bob, 2, '#c2410c');
+            // 通常のズボン／素脚（スカート時）
+            const legCol = cfg.bareLegs ? skin : pants;
+            const legShade = cfg.bareLegs ? skinShade : pantsDark;
+            g.box(lx, legTop, lw, legHLeft, legCol, INK, 1);
+            g.vline(lx + lw - 2, legTop + 1, Math.max(1, legHLeft - 3), legShade);
+            g.box(rx, legTop, lw, legHRight, legCol, INK, 1);
+            g.vline(rx + lw - 2, legTop + 1, Math.max(1, legHRight - 3), legShade);
+            // 靴
+            const shoeY_L = legTop + legHLeft - 3;
+            const shoeY_R = legTop + legHRight - 3;
+            g.rect(lx, shoeY_L, lw, 3, shoe);
+            g.px(lx + 1, shoeY_L, shadeHex(shoe, 45));
+            g.rect(rx, shoeY_R, lw, 3, shoe);
+            g.px(rx + 1, shoeY_R, shadeHex(shoe, 45));
+            if (leftDown) g.rect(lx - 1, shoeY_L + 1, 2, 2, shoe);
+            else g.rect(rx + lw - 1, shoeY_R + 1, 2, 2, shoe);
           }
-          if (cfg.towel) {
-            // 頭上の白い手ぬぐい
-            g.roundBox(17, 4 + bob, 14, 5, '#ffffff', '#94a3b8');
+
+          // 3. 胴体（slim / female / solid / portly / kid で明確に描き分け）
+          const th = spec.torsoH;
+          if (isPortly) {
+            // 恰幅の良い丸みシルエット（肩→広いお腹→少し絞る裾）
+            g.roundBox(tx, ty, spec.torsoW, 4, cloth, INK, 1);
+            g.roundBox(bx, ty + 2, spec.bellyW, th - 2, cloth, INK, 1);
+            g.rect(bx + 1, ty + 3, spec.bellyW - 2, 2, clothHi);
+            g.rect(bx + 1, ty + th - 4, spec.bellyW - 2, 3, clothDark);
+          } else if (isFemale && (outfit === 'dress' || outfit === 'skirt')) {
+            // くびれ＋ふんわりスカート
+            g.roundBox(tx, ty, spec.torsoW, 9, cloth, INK, 1);
+            const skTop = ty + 7;
+            const skW = spec.torsoW + 4;
+            const skX = 24 - Math.floor(skW / 2);
+            const skCol = cfg.skirtColor || clothDark;
+            g.roundBox(skX, skTop, skW, 8, skCol, INK, 1);
+            g.vline(skX + 3, skTop + 2, 5, shadeHex(skCol, -24));
+            g.vline(skX + skW - 4, skTop + 2, 5, shadeHex(skCol, -24));
+          } else {
+            g.roundBox(tx, ty, spec.torsoW, th, cloth, INK, 1);
+            g.rect(tx + 1, ty + 1, spec.torsoW - 2, 2, clothHi);
+            g.rect(tx + 1, ty + th - 3, spec.torsoW - 2, 2, clothDark);
           }
+
+          // 衣装ディテール（x=24 中心基準）
+          const bellyTop = ty + th - 3;
+          if (outfit === 'suit') {
+            // YシャツVライン＋ネクタイ／蝶ネクタイ＋ジャケットボタン＋チーフ
+            const vW = isPortly ? 6 : 4;
+            g.rect(24 - Math.floor(vW / 2), ty + 1, vW, 5, '#ffffff');
+            g.rect(23, ty + 2, 2, isPortly ? 8 : 6, accent);
+            if (isPortly) {
+              // ベスト＆金ボタン／重厚ジャケット前合わせ
+              g.rect(21, ty + 6, 6, 5, clothDark);
+              g.rect(23, ty + 2, 2, 5, accent);
+              g.px(23, ty + 8, '#facc15');
+              g.px(23, ty + 10, '#facc15');
+              g.hline(bx + 2, bellyTop, spec.bellyW - 4, '#1e293b');
+              g.rect(23, bellyTop, 2, 1, '#facc15');
+            } else {
+              g.px(23, ty + 9, clothDark);
+            }
+            if (cfg.badge) g.px(tx + 2, ty + 4, cfg.badge);
+            if (cfg.bowtie) {
+              g.rect(22, ty + 2, 4, 2, accent);
+              g.px(23, ty + 3, shadeHex(accent, -30));
+            }
+          } else if (outfit === 'work') {
+            // 作業ブルゾン：襟・胸ポケット・ファスナー・ベルト
+            g.rect(22, ty + 1, 4, 3, '#f8fafc');
+            g.vline(23, ty + 3, th - 5, clothDark);
+            g.rect(tx + 2, ty + 4, 3, 3, clothDark);
+            g.px(tx + 2, ty + 4, accent);
+            g.hline(tx + 1, ty + th - 3, spec.torsoW - 2, '#1e293b');
+            g.rect(23, ty + th - 3, 2, 2, accent);
+          } else if (outfit === 'trench') {
+            // トレンチコート／白衣：立て襟・蝶ネクタイorネクタイ・前ボタン・ウエストベルト
+            g.rect(22, ty + 1, 4, 6, '#f8fafc');
+            if (cfg.bowtie) {
+              g.rect(22, ty + 2, 4, 2, accent);
+              g.px(23, ty + 3, shadeHex(accent, -30));
+            } else {
+              g.rect(23, ty + 2, 2, 4, accent);
+            }
+            g.vline(22, ty + 3, 5, clothDark);
+            g.vline(25, ty + 3, 5, clothDark);
+            g.hline(tx + 1, ty + 7, spec.torsoW - 2, clothDark);
+            g.px(23, ty + 7, accent);
+            g.px(23, ty + 10, clothDark);
+          } else if (outfit === 'kimono') {
+            // 着物／浴衣：Y合わせ襟＋太帯
+            g.rect(21, ty + 1, 6, 3, '#ffffff');
+            g.px(22, ty + 3, clothDark);
+            g.px(25, ty + 3, clothDark);
+            g.rect(tx + 1, ty + 6, spec.torsoW - 2, 3, accent);
+            g.hline(tx + 1, ty + 7, spec.torsoW - 2, shadeHex(accent, -24));
+          } else if (outfit === 'racer') {
+            // レーシングスーツ：左右対称の白黒チェッカー縦ライン＋ベルト
+            g.rect(22, ty + 1, 4, 2, '#f8fafc');
+            g.vline(22, ty + 3, th - 4, '#f8fafc');
+            g.vline(25, ty + 3, th - 4, '#1e293b');
+            g.hline(tx + 1, ty + 7, spec.torsoW - 2, '#f8fafc');
+            g.px(23, ty + 7, '#0f172a');
+            g.px(24, ty + 7, '#0f172a');
+          } else if (outfit === 'royal') {
+            // 王様・吸血鬼：フリル襟／金飾り＋ベルト
+            g.rect(21, ty + 1, 6, 4, '#f8fafc');
+            g.rect(23, ty + 2, 2, 4, accent);
+            g.hline(bx + 1, ty + 8, spec.bellyW - 2, '#facc15');
+            if (isPortly) {
+              g.px(23, ty + 8, '#ef4444');
+              g.px(21, ty + 5, '#facc15');
+              g.px(26, ty + 5, '#facc15');
+            }
+          } else if (outfit === 'ninja') {
+            // 忍装束：胸クロス帯＋赤い腰紐
+            g.px(tx + 2, ty + 2, '#475569'); g.px(tx + 3, ty + 3, '#475569');
+            g.px(tx + spec.torsoW - 3, ty + 2, '#475569'); g.px(tx + spec.torsoW - 4, ty + 3, '#475569');
+            g.rect(23, ty + 4, 2, 2, '#94a3b8');
+            g.hline(tx + 1, ty + 8, spec.torsoW - 2, accent);
+          } else if (outfit === 'apron') {
+            // 清潔エプロン（肩紐＋白前掛け＋ポケット）
+            g.rect(22, ty + 1, 4, 3, '#ffffff');
+            g.rect(tx + 2, ty + 2, 1, 3, '#f8fafc');
+            g.rect(tx + spec.torsoW - 3, ty + 2, 1, 3, '#f8fafc');
+            g.roundBox(tx + 2, ty + 4, spec.torsoW - 4, th - 4, '#ffffff', '#cbd5e1', 1);
+            g.rect(tx + 3, ty + 8, spec.torsoW - 6, 3, '#e2e8f0');
+          } else {
+            // 日常カジュアル：インナー覗き＋カーディガン/パーカー紐＋ワンポイント
+            g.rect(22, ty + 1, 4, 4, accent);
+            if (cfg.hoodieStrings) {
+              g.vline(22, ty + 2, 4, '#f8fafc');
+              g.vline(25, ty + 2, 4, '#f8fafc');
+            }
+            if (cfg.catCharm) {
+              g.rect(23, ty + 6, 2, 2, '#fef08a');
+            } else if (!isKid) {
+              g.hline(tx + 1, ty + th - 2, spec.torsoW - 2, clothDark);
+            }
+            if (cfg.backpackStraps) {
+              g.vline(tx + 2, ty + 1, 7, '#334155');
+              g.vline(tx + spec.torsoW - 3, ty + 1, 7, '#334155');
+            }
+          }
+
+          // 4. 腕＆手（前後に少し振って歩行感）
+          const armBaseY = ty + 2;
+          const armSwingL = frame === 1 ? -1 : 1;
+          const armSwingR = frame === 1 ? 1 : -1;
+          const armH = isKid ? 6 : (isPortly ? 8 : 7);
+          const sleeveCol = cfg.sleeveless ? skin : cloth;
+          const sleeveShade = cfg.sleeveless ? skinShade : clothDark;
+
+          // 左腕
+          const lax = spec.armX[0];
+          const lay = armBaseY + (armSwingL < 0 ? 0 : 1);
+          g.box(lax, lay, spec.armW, armH, sleeveCol, INK, 1);
+          g.rect(lax + 1, lay + armH - 3, spec.armW - 2, 2, skin);
+          g.px(lax + 1, lay + 1, sleeveShade);
+          // 右腕
+          const rax = spec.armX[1];
+          const ray = armBaseY + (armSwingR < 0 ? 0 : 1);
+          g.box(rax, ray, spec.armW, armH, sleeveCol, INK, 1);
+          g.rect(rax + 1, ray + armH - 3, spec.armW - 2, 2, skin);
+          g.px(rax + 1, ray + 1, sleeveShade);
+
+          // ちょっとした手持ち小道具（属性が明確なキャラ用）
+          if (cfg.handProp === 'bucket') {
+            // 風呂マニア：黄色いケロリン風風呂桶
+            g.roundBox(rax - 1, ray + armH - 2, 6, 5, '#facc15', '#a16207', 1);
+            g.hline(rax, ray + armH - 1, 4, '#fef08a');
+          } else if (cfg.handProp === 'clipboard') {
+            // トイレ評論家・現場チェック：クリップボード
+            g.box(lax - 1, lay + armH - 3, 5, 5, '#92400e', INK, 1);
+            g.rect(lax, lay + armH - 2, 3, 3, '#f8fafc');
+          } else if (cfg.handProp === 'fan') {
+            // 仙人：丸うちわ／団扇
+            g.roundBox(lax - 2, lay + armH - 4, 6, 6, '#fef3c7', '#b45309', 1);
+            g.px(lax, lay + armH - 2, '#16a34a');
+          }
+
+          // 5. 首＆頭部（顔輪郭1px＋耳＋髪型＋表情）
+          g.rect(22, fy + 10, 4, 2, skinShade); // 首影
+
+          // 顔輪郭（1px丸顔アウトライン）
+          const fh = 12;
+          g.roundBox(fx, fy, fw, fh, skin, INK, 1);
+          // 顎下をわずかに丸める1pxシェイプ
+          g.px(fx + 1, fy + fh - 2, INK);
+          g.px(fx + fw - 2, fy + fh - 2, INK);
+          if (isPortly) {
+            // 恰幅よい頬〜二重アゴ陰影
+            g.hline(fx + 5, fy + fh - 2, fw - 10, skinShade);
+          } else {
+            g.hline(fx + 4, fy + fh - 2, fw - 8, skinShade);
+          }
+
+          // 耳（顔輪郭の後に描き、内側に肌色・外側に1px輪郭を残す）
+          if (!cfg.hideEars && hairStyle !== 'hood' && hairStyle !== 'long') {
+            g.rect(fx - 1, fy + 4, 2, 4, INK);
+            g.rect(fx, fy + 5, 1, 2, skin);
+            g.rect(fx + fw - 1, fy + 4, 2, 4, INK);
+            g.rect(fx + fw - 1, fy + 5, 1, 2, skin);
+          }
+
+          // 目・眉（顔幅16でも18でも中心対称に配置）
+          const eyeLX = 24 - 5; // x=19
+          const eyeRX = 24 + 3; // x=27 (width 2 -> 19..20 and 27..28)
+          const eyeY = fy + 5;
+
+          if (hairStyle === 'hood') {
+            // 忍者：頭巾と口元覆面、目元だけ肌色
+            g.roundBox(fx, fy, fw, fh, hair, INK, 1);
+            g.rect(fx + 2, fy + 4, fw - 4, 4, skin);
+            // 鋭い目＋赤鉢金
+            g.rect(eyeLX, eyeY, 2, 2, eye);
+            g.px(eyeLX, eyeY, '#ffffff');
+            g.rect(eyeRX, eyeY, 2, 2, eye);
+            g.px(eyeRX, eyeY, '#ffffff');
+            g.rect(fx + 1, fy + 1, fw - 2, 2, accent);
+            g.px(23, fy + 1, '#cbd5e1');
+            g.px(24, fy + 1, '#cbd5e1');
+          } else {
+            // 通常目
+            if (cfg.sternEyes) {
+              g.hline(eyeLX, eyeY - 1, 2, hairDark);
+              g.hline(eyeRX, eyeY - 1, 2, hairDark);
+              g.rect(eyeLX, eyeY, 2, 2, eye);
+              g.px(eyeLX, eyeY, '#ffffff');
+              g.rect(eyeRX, eyeY, 2, 2, eye);
+              g.px(eyeRX, eyeY, '#ffffff');
+            } else if (cfg.kindEyes) {
+              // 優しい目・細眉
+              g.px(eyeLX, eyeY - 1, hairDark);
+              g.px(eyeRX + 1, eyeY - 1, hairDark);
+              g.rect(eyeLX, eyeY, 2, 3, eye);
+              g.px(eyeLX, eyeY, '#ffffff');
+              g.rect(eyeRX, eyeY, 2, 3, eye);
+              g.px(eyeRX, eyeY, '#ffffff');
+            } else {
+              // 標準くりっとした瞳＋ハイライト＋下瞳ニュアンス
+              g.hline(eyeLX, eyeY - 1, 2, hairDark);
+              g.hline(eyeRX, eyeY - 1, 2, hairDark);
+              g.rect(eyeLX, eyeY, 2, 3, eye);
+              g.px(eyeLX, eyeY, '#ffffff');
+              g.rect(eyeRX, eyeY, 2, 3, eye);
+              g.px(eyeRX, eyeY, '#ffffff');
+              if (isFemale || isKid) {
+                g.px(eyeLX + 1, eyeY + 2, shadeHex(eye, 35));
+                g.px(eyeRX + 1, eyeY + 2, shadeHex(eye, 35));
+              }
+            }
+
+            // ほっぺ
+            if (!cfg.noBlush) {
+              g.rect(eyeLX - 2, eyeY + 3, 2, 1, '#fda4af');
+              g.rect(eyeRX + 2, eyeY + 3, 2, 1, '#fda4af');
+            }
+
+            // 口元／牙／ひげ
+            const mouthY = fy + 9;
+            if (beardType === 'full') {
+              // 立派な白ひげ（仙人・VIP・シニア等）
+              const bCol = cfg.beardColor || '#f8fafc';
+              const bLen = cfg.longBeard ? 10 : 7;
+              g.roundBox(24 - 5, mouthY - 1, 10, bLen, bCol, shadeHex(bCol, -36), 1);
+              g.hline(22, mouthY, 4, shadeHex(bCol, -18));
+            } else if (beardType === 'stache') {
+              // 社長・紳士の口ひげ
+              const mCol = cfg.beardColor || hairDark;
+              g.rect(21, mouthY - 1, 6, 2, mCol);
+              g.px(20, mouthY, mCol);
+              g.px(27, mouthY, mCol);
+            } else {
+              g.hline(23, mouthY, 2, cfg.smile ? '#ea580c' : '#c2410c');
+              if (cfg.fangs) {
+                g.px(22, mouthY + 1, '#ffffff');
+                g.px(25, mouthY + 1, '#ffffff');
+              }
+            }
+
+            // メガネ／サングラス／ゴーグル
+            if (glassType === 'shades') {
+              g.rect(eyeLX - 1, eyeY, 4, 3, '#0f172a');
+              g.rect(eyeRX - 1, eyeY, 4, 3, '#0f172a');
+              g.px(eyeLX, eyeY, '#475569');
+              g.px(eyeRX, eyeY, '#475569');
+              g.hline(eyeLX + 3, eyeY, 4, '#1e293b');
+              // SP用耳元インカム
+              g.vline(fx + fw, eyeY + 2, 3, '#e2e8f0');
+              g.px(fx + fw - 1, eyeY + 4, '#38bdf8');
+            } else if (glassType === 'round') {
+              const rCol = cfg.glassColor || '#475569';
+              g.rect(eyeLX, eyeY, 2, 3, 'rgba(186,230,253,0.22)');
+              g.rect(eyeRX, eyeY, 2, 3, 'rgba(186,230,253,0.22)');
+              g.hline(eyeLX, eyeY - 1, 2, rCol);
+              g.hline(eyeLX, eyeY + 3, 2, rCol);
+              g.vline(eyeLX - 1, eyeY, 3, rCol);
+              g.vline(eyeLX + 2, eyeY, 3, rCol);
+              g.hline(eyeRX, eyeY - 1, 2, rCol);
+              g.hline(eyeRX, eyeY + 3, 2, rCol);
+              g.vline(eyeRX - 1, eyeY, 3, rCol);
+              g.vline(eyeRX + 2, eyeY, 3, rCol);
+              g.hline(eyeLX + 3, eyeY + 1, 4, rCol);
+            } else if (glassType === 'square') {
+              const frameCol = cfg.glassColor || '#334155';
+              g.hline(eyeLX - 1, eyeY - 1, 4, frameCol);
+              g.hline(eyeRX - 1, eyeY - 1, 4, frameCol);
+              g.hline(eyeLX - 1, eyeY + 3, 4, frameCol);
+              g.hline(eyeRX - 1, eyeY + 3, 4, frameCol);
+              g.vline(eyeLX - 1, eyeY, 3, frameCol);
+              g.vline(eyeLX + 2, eyeY, 3, frameCol);
+              g.vline(eyeRX - 1, eyeY, 3, frameCol);
+              g.vline(eyeRX + 2, eyeY, 3, frameCol);
+              g.hline(eyeLX + 3, eyeY, 4, frameCol);
+            }
+
+            // 6. 髪型（前髪＆頭頂: 1px輪郭で広く綺麗に）
+            const hw = fw + 2;
+            const hx = fx - 1;
+            if (hairStyle === 'balding') {
+              // 優しいおじいちゃん：頭頂スッキリ＋両サイドのふわふわ銀髪
+              g.roundBox(fx, hy + 1, fw, 4, skin, INK, 1);
+              g.rect(fx + 1, hy + 2, fw - 2, 4, skin);
+              g.px(21, hy + 2, '#fffbeb');
+              g.roundBox(hx - 1, hy + 3, 4, 6, hair, INK, 1);
+              g.roundBox(hx + hw - 3, hy + 3, 4, 6, hair, INK, 1);
+            } else {
+              // 通常頭頂
+              g.roundBox(hx, hy, hw, 8, hair, INK, 1);
+              g.rect(hx + 2, hy + 1, hw - 4, 2, hairHi);
+              if (hairStyle === 'spiky') {
+                // 元気なツンツン・メッシュ前髪（眉と眼鏡が重ならないよう目元上はすっきり）
+                g.rect(20, hy - 1, 2, 2, hair);
+                g.rect(24, hy - 2, 3, 3, hair);
+                g.rect(fx + 1, fy, fw - 2, 2, hair);
+                g.rect(fx + 1, fy + 2, 2, 2, hair);
+                g.rect(23, fy + 2, 2, 2, cfg.streak || hair);
+                g.rect(fx + fw - 3, fy + 2, 2, 2, hair);
+              } else if (hairStyle === 'parted') {
+                // きっちり七三分け
+                g.rect(fx + 1, fy, fw - 2, 3, hair);
+                g.rect(fx + 2, fy + 2, 7, 2, hair);
+                g.px(25, fy + 1, hairHi);
+                g.rect(fx + fw - 4, fy + 1, 3, 3, hairDark);
+              } else if (hairStyle === 'swept') {
+                // オールバック／ロマンスグレー（吸血鬼M字にも対応、過度な太ハイライトを抑制）
+                g.rect(fx + 1, hy + 1, fw, 4, hair);
+                g.rect(fx + 1, fy, fw - 2, 2, hair);
+                if (cfg.widowPeak) {
+                  g.rect(23, fy + 1, 2, 2, hair);
+                } else {
+                  g.hline(fx + 3, hy + 1, fw - 6, hairHi);
+                }
+                g.vline(fx + 1, fy + 1, 4, hairDark);
+                g.vline(fx + fw - 2, fy + 1, 4, hairDark);
+              } else if (hairStyle === 'bob' || hairStyle === 'long') {
+                // ふんわり前髪＋サイドおくれ毛（顔の外縁に沿って可愛く縁取る）
+                g.rect(fx + 1, fy, fw - 2, 3, hair);
+                g.rect(fx, fy + 2, 2, 7, hair);
+                g.rect(fx + fw - 2, fy + 2, 2, 7, hair);
+                g.px(21, fy + 3, hair);
+                g.px(26, fy + 3, hair);
+              } else if (hairStyle === 'updo') {
+                // お団子／シニヨン／貴婦人アップ
+                g.roundBox(20, hy - 4, 8, 5, hair, INK, 1);
+                g.rect(21, hy - 3, 6, 2, hairHi);
+                g.rect(fx + 1, fy, fw - 2, 3, hair);
+                g.rect(fx, fy + 2, 2, 4, hair);
+                g.rect(fx + fw - 2, fy + 2, 2, 4, hair);
+              } else {
+                // ナチュラルショート
+                g.rect(fx + 1, fy, fw - 2, 3, hair);
+                g.rect(fx + 2, fy + 2, 3, 2, hair);
+                g.rect(fx + fw - 5, fy + 2, 3, 2, hair);
+              }
+            }
+          }
+
+          // 7. 頭部アクセント（帽子・王冠・手ぬぐい・ヘッドホン・猫耳・ゴーグル）
+          if (hatType === 'cap') {
+            const capCol = cfg.hatColor || cloth;
+            g.roundBox(fx, hy - 2, fw, 6, capCol, INK, 1);
+            g.rect(fx + 2, hy - 1, fw - 4, 2, shadeHex(capCol, 24));
+            g.rect(fx + 1, hy + 3, fw, 2, INK);
+            g.rect(fx + 2, hy + 3, fw - 2, 1, accent);
+          } else if (hatType === 'helmet') {
+            const hCol = cfg.hatColor || '#facc15';
+            g.roundBox(fx - 1, hy - 2, fw + 2, 7, hCol, INK, 1);
+            g.hline(20, hy - 1, 8, '#fef9c3');
+            g.rect(fx - 2, hy + 4, fw + 4, 2, INK);
+            g.rect(fx, hy + 4, fw, 1, shadeHex(hCol, -28));
+          } else if (hatType === 'beret') {
+            const bCol = cfg.hatColor || '#92400e';
+            g.roundBox(fx - 1, hy - 2, fw, 6, bCol, INK, 1);
+            g.px(24, hy - 3, INK);
+          } else if (hatType === 'fedora') {
+            const fCol = cfg.hatColor || '#5c371e';
+            g.roundBox(fx + 1, hy - 4, fw - 2, 7, fCol, INK, 1);
+            g.hline(fx + 2, hy + 1, fw - 4, accent);
+            g.rect(fx - 3, hy + 2, fw + 6, 2, INK);
+            g.hline(fx - 2, hy + 2, fw + 4, fCol);
+          } else if (hatType === 'tophat') {
+            g.roundBox(fx + 2, hy - 5, fw - 4, 7, '#1e293b', '#0f172a', 1);
+            g.hline(fx + 3, hy, fw - 6, '#facc15');
+            g.rect(fx - 3, hy + 1, fw + 6, 2, '#0f172a');
+            g.hline(fx - 2, hy + 1, fw + 4, '#334155');
+          } else if (hatType === 'crown') {
+            g.rect(17, hy - 4, 14, 5, '#78350f');
+            g.rect(18, hy - 3, 12, 3, '#facc15');
+            g.rect(17, hy - 5, 3, 2, '#78350f'); g.px(18, hy - 4, '#facc15');
+            g.rect(22, hy - 5, 4, 3, '#78350f'); g.rect(23, hy - 4, 2, 2, '#facc15');
+            g.rect(28, hy - 5, 3, 2, '#78350f'); g.px(29, hy - 4, '#facc15');
+            g.hline(18, hy, 12, '#b45309');
+            g.px(23, hy - 2, '#ef4444');
+            g.px(19, hy - 2, '#38bdf8');
+            g.px(28, hy - 2, '#38bdf8');
+          } else if (hatType === 'tiara') {
+            g.rect(20, hy - 2, 8, 3, '#facc15');
+            g.px(23, hy - 3, '#f43f5e');
+            g.px(24, hy - 3, '#f43f5e');
+          } else if (hatType === 'towel') {
+            g.roundBox(17, hy - 3, 14, 5, '#ffffff', '#94a3b8', 1);
+            g.hline(19, hy - 1, 10, '#e2e8f0');
+          } else if (hatType === 'bandana') {
+            const bdCol = cfg.hatColor || '#14b8a6';
+            g.roundBox(fx, hy - 1, fw, 5, bdCol, INK, 1);
+            g.hline(fx + 3, hy + 1, fw - 6, '#ffffff');
+          }
+
+          if (glassType === 'goggles') {
+            // レーサー用：額のゴーグル
+            g.hline(fx, hy + 2, fw, '#1e293b');
+            g.box(17, hy + 1, 6, 4, '#38bdf8', '#0f172a', 1);
+            g.box(25, hy + 1, 6, 4, '#38bdf8', '#0f172a', 1);
+            g.px(18, hy + 2, '#e0f2fe');
+            g.px(26, hy + 2, '#e0f2fe');
+          }
+
           if (cfg.catEars) {
-            g.rect(14, 3 + bob, 4, 4, '#f97316'); g.px(15, 4 + bob, '#fda4af');
-            g.rect(30, 3 + bob, 4, 4, '#1e293b'); g.px(31, 4 + bob, '#fda4af');
+            // カチューシャ＋三毛猫耳（左:オレンジ / 右:クリーム白で暗背景でもくっきり視認）
+            g.hline(fx, hy + 1, fw, '#e11d48');
+            // 左耳 (x=16..19)
+            g.rect(17, hy - 2, 2, 1, INK);
+            g.rect(16, hy - 1, 4, 3, INK);
+            g.rect(17, hy - 1, 2, 2, '#f97316');
+            g.px(18, hy, '#fda4af');
+            // 右耳 (x=28..31)
+            g.rect(29, hy - 2, 2, 1, INK);
+            g.rect(28, hy - 1, 4, 3, INK);
+            g.rect(29, hy - 1, 2, 2, '#fef3c7');
+            g.px(29, hy, '#fda4af');
           }
+
           if (cfg.headphones) {
-            g.roundBox(11, 12 + bob, 3, 8, '#38bdf8', '#020617');
-            g.roundBox(34, 12 + bob, 3, 8, '#38bdf8', '#020617');
-            g.hline(13, 4 + bob, 22, '#0f172a');
-          }
-
-          // 胴体（スーツ・作業着・着物）
-          g.roundBox(13, 24 + bob, 22, 13, cloth, INK, 2);
-          g.rect(15, 31 + bob, 18, 4, clothDark);
-          if (cfg.apron) {
-            g.roundBox(17, 26 + bob, 14, 11, '#f8fafc', '#cbd5e1', 1);
-            g.rect(19, 31 + bob, 10, 4, '#e2e8f0');
-          }
-          // 襟＆ネクタイ／スカーフ
-          g.rect(21, 25 + bob, 6, 3, '#ffffff');
-          g.rect(23, 26 + bob, 2, 7, accent);
-          // 手（左右）＋肌影
-          g.roundBox(10, 26 + bob, 4, 7, skin, INK);
-          g.roundBox(34, 26 + bob, 4, 7, skin, INK);
-          g.px(11, 31 + bob, skinShade);
-
-          // 足＆靴（2フレーム歩行）
-          if (frame === 0) {
-            g.roundBox(16, 37, 6, 7, pants, INK);
-            g.rect(16, 42, 6, 3, '#1e293b');
-            g.roundBox(26, 37, 6, 5, pants, INK);
-            g.rect(26, 40, 6, 2, '#1e293b');
-          } else {
-            g.roundBox(16, 37, 6, 5, pants, INK);
-            g.rect(16, 40, 6, 2, '#1e293b');
-            g.roundBox(26, 37, 6, 7, pants, INK);
-            g.rect(26, 42, 6, 3, '#1e293b');
+            g.hline(fx, hy - 1, fw, '#0f172a');
+            g.box(fx - 3, fy, 4, 8, '#1e293b', '#020617', 1);
+            g.rect(fx - 2, fy + 2, 2, 4, '#38bdf8');
+            g.box(fx + fw - 1, fy, 4, 8, '#1e293b', '#020617', 1);
+            g.rect(fx + fw, fy + 2, 2, 4, '#a855f7');
           }
         });
       });
     }
 
-    function makeKid(idPrefix, cloth, clothDark, hair) {
-      [0, 1].forEach(frame => {
-        registerCanvasAsset(`${idPrefix}_${frame}`, 48, 48, (g) => {
-          const bob = frame === 1 ? -2 : 0;
-          g.roundBox(16, 13 + bob, 16, 11, hair || '#78350f', INK, 2);
-          g.roundBox(17, 17 + bob, 14, 11, '#fde68a', INK, 2);
-          g.rect(18, 17 + bob, 12, 3, hair || '#78350f');
-          g.rect(20, 21 + bob, 2, 3, INK); g.px(20, 21 + bob, '#ffffff');
-          g.rect(26, 21 + bob, 2, 3, INK); g.px(26, 21 + bob, '#ffffff');
-          g.rect(18, 24 + bob, 2, 1, '#fda4af');
-          g.rect(28, 24 + bob, 2, 1, '#fda4af');
-          g.roundBox(16, 28 + bob, 16, 9, cloth, INK, 2);
-          g.rect(18, 33 + bob, 12, 3, clothDark);
-          if (frame === 0) {
-            g.roundBox(18, 37, 5, 7, '#334155', INK);
-            g.roundBox(25, 37, 5, 5, '#334155', INK);
-          } else {
-            g.roundBox(18, 37, 5, 5, '#334155', INK);
-            g.roundBox(25, 37, 5, 7, '#334155', INK);
-          }
-        });
+    function makeKid(idPrefix, cfg) {
+      const c = typeof cfg === 'string'
+        ? { cloth: cfg, clothDark: arguments[2], hair: arguments[3] }
+        : cfg;
+      makePerson(idPrefix, {
+        body: 'kid',
+        outfit: c.outfit || 'casual',
+        hairStyle: c.hairStyle || 'short',
+        hatType: c.hatType || null,
+        hatColor: c.hatColor || null,
+        cloth: c.cloth || '#f97316',
+        clothDark: c.clothDark || '#c2410c',
+        hair: c.hair || '#451a03',
+        pants: c.pants || '#334155',
+        accent: c.accent || '#ffffff',
+        bareLegs: c.bareLegs || false,
+        smile: true
       });
     }
 
-    makePerson('char_casual_blue', { cloth: '#3b82f6', clothDark: '#1d4ed8', hair: '#451a03' });
-    makePerson('char_casual_pink', { cloth: '#ec4899', clothDark: '#be185d', hair: '#78350f', accent: '#fce7f3' });
-    makePerson('char_suit',        { cloth: '#334155', clothDark: '#1e293b', hair: '#0f172a', accent: '#ef4444' });
-    makePerson('char_worker',      { cloth: '#10b981', clothDark: '#047857', hair: '#451a03', accent: '#fef08a' });
-    makePerson('char_cafe',        { cloth: '#f59e0b', clothDark: '#b45309', hair: '#78350f', hat: true });
-    makePerson('char_wa',          { cloth: '#7c3aed', clothDark: '#5b21b6', hair: '#0f172a', accent: '#fef3c7' });
+    // --- 一般客（普通な人は普通のシルエット＋色バリエーション）---
+    makePerson('char_casual_blue',     { body: 'slim',   outfit: 'casual', hairStyle: 'spiky',  cloth: '#3b82f6', clothDark: '#1d4ed8', hair: '#451a03', pants: '#475569', accent: '#f8fafc', hoodieStrings: true });
+    makePerson('char_casual_green',    { body: 'slim',   outfit: 'casual', hairStyle: 'short',  cloth: '#16a34a', clothDark: '#15803d', hair: '#1e293b', pants: '#78716c', accent: '#fef3c7' });
+    makePerson('char_casual_beige',    { body: 'slim',   outfit: 'casual', hairStyle: 'parted', cloth: '#d97706', clothDark: '#b45309', hair: '#78350f', pants: '#1e293b', accent: '#f8fafc' });
 
-    makeKid('char_kid_1', '#f97316', '#c2410c', '#451a03');
-    makeKid('char_kid_2', '#eab308', '#a16207', '#78350f');
+    makePerson('char_casual_pink',     { body: 'female', outfit: 'skirt',  hairStyle: 'bob',    cloth: '#ec4899', clothDark: '#be185d', skirtColor: '#334155', hair: '#78350f', accent: '#fce7f3', bareLegs: true, smile: true });
+    makePerson('char_casual_lavender', { body: 'female', outfit: 'skirt',  hairStyle: 'long',   cloth: '#a855f7', clothDark: '#7e22ce', skirtColor: '#475569', hair: '#451a03', accent: '#faf5ff', bareLegs: true });
+    makePerson('char_casual_mint',     { body: 'female', outfit: 'casual', hairStyle: 'ponytail', cloth: '#14b8a6', clothDark: '#0f766e', hair: '#451a03', pants: '#d6d3d1', accent: '#ffffff' });
 
-    makePerson('char_vip', { cloth: '#f59e0b', clothDark: '#b45309', hair: '#e2e8f0', accent: '#ffffff', hat: true, glasses: true });
-    makePerson('char_sp',  { cloth: '#0f172a', clothDark: '#020617', hair: '#020617', eye: '#38bdf8', accent: '#e2e8f0', noBlush: true, glasses: true });
+    makePerson('char_suit',            { body: 'slim',   outfit: 'suit',   hairStyle: 'parted', cloth: '#334155', clothDark: '#1e293b', hair: '#0f172a', pants: '#1e293b', accent: '#ef4444' });
+    makePerson('char_suit_gray',       { body: 'slim',   outfit: 'suit',   hairStyle: 'short',  cloth: '#64748b', clothDark: '#475569', hair: '#1e293b', pants: '#334155', accent: '#38bdf8' });
 
-    makePerson('char_ninja',   { cloth: '#1e1b4b', clothDark: '#0f172a', hair: '#0f172a', accent: '#dc2626', hat: true, noBlush: true });
-    makePerson('char_vampire', { cloth: '#18181b', clothDark: '#09090b', skin: '#e2e8f0', hair: '#1e293b', accent: '#dc2626', eye: '#ef4444', noBlush: true, cape: true });
-    makePerson('char_king',    { cloth: '#dc2626', clothDark: '#991b1b', hair: '#facc15', accent: '#fef08a', crown: true, cape: true });
-    makePerson('char_sennin',  { cloth: '#16a34a', clothDark: '#14532d', hair: '#f8fafc', accent: '#fde047', beard: true });
+    makePerson('char_worker',          { body: 'slim',   outfit: 'casual', hairStyle: 'short',  cloth: '#10b981', clothDark: '#047857', hair: '#451a03', pants: '#475569', accent: '#fef08a', glassType: 'round' });
+    makePerson('char_cafe',            { body: 'female', outfit: 'skirt',  hairStyle: 'bob',    cloth: '#f59e0b', clothDark: '#b45309', skirtColor: '#78350f', hair: '#78350f', accent: '#fffbeb', hatType: 'beret', hatColor: '#92400e', bareLegs: true });
+    makePerson('char_wa',              { body: 'female', outfit: 'kimono', hairStyle: 'updo',   cloth: '#7c3aed', clothDark: '#5b21b6', hair: '#0f172a', accent: '#fde047', tabi: true });
+    makePerson('char_wa_indigo',       { body: 'slim',   outfit: 'kimono', hairStyle: 'short',  cloth: '#1e40af', clothDark: '#1e3a8a', hair: '#0f172a', accent: '#d97706', tabi: true });
 
-    // Step C: 追加バリエーション（一般客・二世帯＆案内・案B個性派）
-    makePerson('char_minimal',       { cloth: '#65a30d', clothDark: '#3f6212', hair: '#451a03', accent: '#e2e8f0', hat: true });
-    makePerson('char_fashion',       { cloth: '#db2777', clothDark: '#9d174d', hair: '#78350f', accent: '#fef08a', glasses: true });
-    makePerson('char_senior_m',      { cloth: '#475569', clothDark: '#334155', hair: '#e2e8f0', accent: '#cbd5e1', beard: true });
-    makePerson('char_senior_f',      { cloth: '#9333ea', clothDark: '#6b21a8', hair: '#e2e8f0', accent: '#fef3c7' });
-    makePerson('char_lady_vip',      { cloth: '#be185d', clothDark: '#831843', hair: '#facc15', accent: '#fef08a', cape: true });
-    makePerson('char_sento',         { cloth: '#0ea5e9', clothDark: '#0369a1', hair: '#451a03', accent: '#facc15', towel: true });
-    makePerson('char_toilet_critic', { cloth: '#f8fafc', clothDark: '#cbd5e1', hair: '#334155', accent: '#3b82f6', glasses: true });
-    makePerson('char_mystery',       { cloth: '#78350f', clothDark: '#451a03', hair: '#1e293b', accent: '#fde047', hat: true, glasses: true });
+    makeKid('char_kid_1', { cloth: '#f97316', clothDark: '#c2410c', hair: '#451a03', hatType: 'cap', hatColor: '#ef4444', pants: '#334155', hairStyle: 'spiky' });
+    makeKid('char_kid_2', { cloth: '#eab308', clothDark: '#a16207', hair: '#78350f', hairStyle: 'bob', pants: '#475569', bareLegs: true });
+    makeKid('char_kid_3', { cloth: '#38bdf8', clothDark: '#0284c7', hair: '#1e293b', hairStyle: 'short', pants: '#1e293b' });
+
+    makePerson('char_minimal',         { body: 'slim',   outfit: 'casual', hairStyle: 'short',  cloth: '#84cc16', clothDark: '#4d7c0f', hair: '#1e293b', pants: '#475569', accent: '#f8fafc', backpackStraps: true });
+    makePerson('char_fashion',         { body: 'female', outfit: 'trench', hairStyle: 'bob',    cloth: '#db2777', clothDark: '#9d174d', hair: '#78350f', pants: '#1e293b', accent: '#fef08a', glassType: 'round' });
+    makePerson('char_senior_m',        { body: 'solid',  outfit: 'casual', hairStyle: 'balding', cloth: '#64748b', clothDark: '#475569', hair: '#e2e8f0', pants: '#334155', accent: '#cbd5e1', beardType: 'stache', kindEyes: true });
+    makePerson('char_senior_f',        { body: 'female', outfit: 'skirt',  hairStyle: 'updo',   cloth: '#9333ea', clothDark: '#6b21a8', skirtColor: '#475569', hair: '#e2e8f0', accent: '#fef3c7', kindEyes: true });
+
+    // --- 属性がはっきりしている特注・VIP・ネタ客（シルエット・小道具を強調）---
+    makePerson('char_vip',           { body: 'portly', outfit: 'suit',   hairStyle: 'swept',  cloth: '#b45309', clothDark: '#78350f', clothHi: '#f59e0b', hair: '#e2e8f0', pants: '#1e293b', accent: '#9333ea', hatType: 'tophat', glassType: 'round', glassColor: '#b45309', beardType: 'full', beardColor: '#f8fafc', badge: '#facc15' });
+    makePerson('char_lady_vip',      { body: 'female', outfit: 'dress',  hairStyle: 'updo',   cloth: '#be185d', clothDark: '#831843', skirtColor: '#9f1239', hair: '#facc15', accent: '#fef08a', cape: true, capeColor: '#f8fafc', capeFur: true, hatType: 'tiara', smile: true });
+    makePerson('char_sp',            { body: 'solid',  outfit: 'suit',   hairStyle: 'short',  cloth: '#0f172a', clothDark: '#020617', hair: '#020617', pants: '#020617', accent: '#1e293b', noBlush: true, glassType: 'shades', badge: '#38bdf8' });
+
+    makePerson('char_ninja',         { body: 'slim',   outfit: 'ninja',  hairStyle: 'hood',   ninjaScarf: true, cloth: '#1e1b4b', clothDark: '#0f172a', hair: '#0f172a', pants: '#0f172a', accent: '#dc2626', noBlush: true, hideEars: true, sternEyes: true });
+    makePerson('char_vampire',       { body: 'slim',   outfit: 'royal',  hairStyle: 'swept',  cloth: '#18181b', clothDark: '#09090b', skin: '#e2e8f0', hair: '#0f172a', pants: '#09090b', accent: '#dc2626', eye: '#ef4444', noBlush: true, cape: true, capeColor: '#7f1d1d', highCollar: true, widowPeak: true, fangs: true, sternEyes: true });
+    makePerson('char_king',          { body: 'portly', outfit: 'royal',  hairStyle: 'swept',  cloth: '#dc2626', clothDark: '#991b1b', hair: '#facc15', pants: '#7f1d1d', accent: '#fef08a', hatType: 'crown', cape: true, capeColor: '#991b1b', capeFur: true, beardType: 'stache', beardColor: '#b45309' });
+    makePerson('char_sennin',        { body: 'slim',   outfit: 'kimono', hairStyle: 'updo',   cloth: '#16a34a', clothDark: '#14532d', hair: '#f8fafc', accent: '#fde047', beardType: 'full', beardColor: '#f8fafc', longBeard: true, kindEyes: true, handProp: 'fan', tabi: true });
+
+    makePerson('char_sento',         { body: 'solid',  outfit: 'kimono', hairStyle: 'balding', cloth: '#0ea5e9', clothDark: '#0369a1', hair: '#451a03', accent: '#facc15', hatType: 'towel', smile: true, handProp: 'bucket' });
+    makePerson('char_toilet_critic', { body: 'slim',   outfit: 'trench', hairStyle: 'parted', cloth: '#f8fafc', clothDark: '#cbd5e1', hair: '#334155', pants: '#334155', accent: '#3b82f6', glassType: 'square', bowtie: true, handProp: 'clipboard' });
+    makePerson('char_mystery',       { body: 'slim',   outfit: 'trench', hairStyle: 'parted', cloth: '#92400e', clothDark: '#5c371e', hair: '#1e293b', pants: '#451a03', accent: '#dc2626', hatType: 'fedora', hatColor: '#78350f', glassType: 'round', sternEyes: true });
 
     // A-3 DX限定 特注客4名
-    makePerson('char_streamer', { cloth: '#1e293b', clothDark: '#0f172a', hair: '#38bdf8', accent: '#a855f7', headphones: true });
-    makePerson('char_catlover', { cloth: '#fb7185', clothDark: '#e11d48', hair: '#78350f', accent: '#fef3c7', catEars: true });
-    makePerson('char_racer',    { cloth: '#dc2626', clothDark: '#991b1b', hair: '#0f172a', accent: '#f8fafc', glasses: true });
-    makePerson('char_housepro', { cloth: '#14b8a6', clothDark: '#0f766e', hair: '#451a03', accent: '#ffffff', apron: true });
+    makePerson('char_streamer',      { body: 'slim',   outfit: 'casual', hairStyle: 'spiky',  cloth: '#1e293b', clothDark: '#0f172a', hair: '#0ea5e9', streak: '#a855f7', pants: '#0f172a', accent: '#a855f7', headphones: true, hoodieStrings: true });
+    makePerson('char_catlover',      { body: 'female', outfit: 'skirt',  hairStyle: 'long',   cloth: '#fb7185', clothDark: '#e11d48', skirtColor: '#78350f', hair: '#78350f', accent: '#fef3c7', catEars: true, catCharm: true, bareLegs: true, smile: true });
+    makePerson('char_racer',         { body: 'slim',   outfit: 'racer',  hairStyle: 'spiky',  cloth: '#dc2626', clothDark: '#991b1b', hair: '#451a03', pants: '#991b1b', accent: '#f8fafc', glassType: 'goggles', noBlush: true, sternEyes: true });
+    makePerson('char_housepro',      { body: 'female', outfit: 'apron',  hairStyle: 'bob',    cloth: '#14b8a6', clothDark: '#0f766e', hair: '#451a03', pants: '#334155', accent: '#ffffff', hatType: 'bandana', hatColor: '#0d9488', smile: true });
 
-    // オフィス社長 (Rank0 作業着 / Rank1-2 紺スーツ / Rank3-4 高級黒スーツ＋金バッジ)
-    makePerson('boss_0', { cloth: '#3b82f6', clothDark: '#1d4ed8', hair: '#1e293b', accent: '#fde047', hat: true });
-    makePerson('boss_1', { cloth: '#1e3a8a', clothDark: '#172554', hair: '#0f172a', accent: '#ef4444' });
-    makePerson('boss_2', { cloth: '#0f172a', clothDark: '#020617', hair: '#334155', accent: '#facc15', glasses: true });
+    // --- オフィス社長（ランク昇格とともにスリム青年 → 貫禄のある恰幅良い社長おじさんへ成長！）---
+    makePerson('boss_0', { body: 'slim',   outfit: 'work', hairStyle: 'spiky',  cloth: '#3b82f6', clothDark: '#1d4ed8', hair: '#1e293b', pants: '#334155', accent: '#fde047', hatType: 'cap', hatColor: '#eab308', smile: true });
+    makePerson('boss_1', { body: 'solid',  outfit: 'suit', hairStyle: 'parted', cloth: '#1e3a8a', clothDark: '#172554', hair: '#0f172a', pants: '#0f172a', accent: '#ef4444', badge: '#facc15', beardType: 'stache', beardColor: '#1e293b' });
+    makePerson('boss_2', { body: 'portly', outfit: 'suit', hairStyle: 'swept',  cloth: '#1e293b', clothDark: '#0f172a', clothHi: '#334155', hair: '#475569', hairHi: '#94a3b8', pants: '#0f172a', accent: '#facc15', glassType: 'square', glassColor: '#b45309', badge: '#fde047', beardType: 'stache', beardColor: '#475569' });
 
-    // オフィススタッフ (4職種グループ)
-    makePerson('staff_field',   { cloth: '#0284c7', clothDark: '#0369a1', hair: '#451a03', accent: '#facc15', hat: true });
-    makePerson('staff_design',  { cloth: '#7c3aed', clothDark: '#5b21b6', hair: '#78350f', accent: '#e0e7ff', glasses: true });
-    makePerson('staff_sales',   { cloth: '#e11d48', clothDark: '#be123c', hair: '#451a03', accent: '#ffffff' });
-    makePerson('staff_finance', { cloth: '#334155', clothDark: '#1e293b', hair: '#0f172a', accent: '#38bdf8', glasses: true });
+    // --- オフィススタッフ（4職種グループ）---
+    makePerson('staff_field',   { body: 'slim',   outfit: 'work',   hairStyle: 'short',  cloth: '#0284c7', clothDark: '#0369a1', hair: '#451a03', pants: '#334155', accent: '#facc15', hatType: 'helmet', hatColor: '#facc15', handProp: 'clipboard' });
+    makePerson('staff_design',  { body: 'slim',   outfit: 'casual', hairStyle: 'spiky',  cloth: '#7c3aed', clothDark: '#5b21b6', hair: '#78350f', pants: '#1e293b', accent: '#e0e7ff', glassType: 'round' });
+    makePerson('staff_sales',   { body: 'female', outfit: 'skirt',  hairStyle: 'bob',    cloth: '#e11d48', clothDark: '#be123c', skirtColor: '#1e293b', hair: '#451a03', accent: '#ffffff', bareLegs: true, smile: true });
+    makePerson('staff_finance', { body: 'slim',   outfit: 'suit',   hairStyle: 'parted', cloth: '#334155', clothDark: '#1e293b', hair: '#0f172a', pants: '#0f172a', accent: '#38bdf8', glassType: 'square' });
   }
 
   /* ============================================================

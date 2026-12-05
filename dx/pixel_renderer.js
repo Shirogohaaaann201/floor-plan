@@ -3472,6 +3472,16 @@
   /* ============================================================
      4. BFS動線パス生成 & 連隊キャラクター構成
   ============================================================ */
+  function pickDeterministicVariant(stageObj, variants) {
+    if (!Array.isArray(variants) || variants.length === 0) return null;
+    const key = `${stageObj?.client?.name || ''}|${stageObj?.client?.typeBadge || ''}`;
+    let hash = 0;
+    for (let i = 0; i < key.length; i++) {
+      hash = ((hash * 31) + key.charCodeAt(i)) | 0;
+    }
+    return variants[Math.abs(hash) % variants.length];
+  }
+
   function selectTourActors(stageObj, combos, isVampireDemo = false) {
     if (stageObj && stageObj.competition) {
       const tier = stageObj.competition.tier || 'entry';
@@ -3500,7 +3510,7 @@
         };
       }
       return {
-        actors: ['char_suit', 'char_housepro'],
+        actors: ['char_suit_gray', 'char_housepro'],
         isVampire: false,
         isJudgeTour: true,
         label: '審査員(2名)'
@@ -3548,22 +3558,44 @@
       return { actors: ['char_vip', 'char_sp'], isVampire: false, label: 'VIP＋SP' };
     }
     if (badge.includes('二世帯')) {
-      return { actors: ['char_senior_m', 'char_senior_f', 'char_suit', 'char_kid_1'], isVampire: false, label: '二世帯ファミリー(4人)' };
+      const duo = badge.includes('和風')
+        ? ['char_senior_m', 'char_senior_f', 'char_wa_indigo', 'char_kid_2']
+        : ['char_senior_m', 'char_senior_f', 'char_suit', 'char_kid_1'];
+      return { actors: duo, isVampire: false, label: '二世帯ファミリー(4人)' };
     }
     if (badge.includes('シニア')) {
       return { actors: ['char_senior_m', 'char_senior_f'], isVampire: false, label: 'シニア夫婦(2人)' };
     }
     if (badge.includes('大家族')) {
-      return { actors: ['char_suit', 'char_casual_pink', 'char_kid_1', 'char_kid_2'], isVampire: false, label: '大家族ファミリー(4人)' };
+      const fam4 = pickDeterministicVariant(stageObj, [
+        ['char_suit', 'char_casual_pink', 'char_kid_1', 'char_kid_2'],
+        ['char_casual_blue', 'char_casual_lavender', 'char_kid_3', 'char_kid_2']
+      ]);
+      return { actors: fam4, isVampire: false, label: '大家族ファミリー(4人)' };
     }
     if (badge.includes('ファミリー')) {
-      return { actors: ['char_suit', 'char_casual_pink', 'char_kid_1'], isVampire: false, label: 'ファミリー(3人)' };
+      const fam3 = pickDeterministicVariant(stageObj, [
+        ['char_suit', 'char_casual_pink', 'char_kid_1'],
+        ['char_casual_beige', 'char_casual_mint', 'char_kid_2'],
+        ['char_suit_gray', 'char_casual_lavender', 'char_kid_3']
+      ]);
+      return { actors: fam3, isVampire: false, label: 'ファミリー(3人)' };
     }
     if (badge.includes('和モダン')) {
-      return { actors: ['char_wa', 'char_casual_pink'], isVampire: false, label: '和モダンDINKS(2人)' };
+      const waPair = pickDeterministicVariant(stageObj, [
+        ['char_wa', 'char_wa_indigo'],
+        ['char_wa', 'char_casual_pink']
+      ]);
+      return { actors: waPair, isVampire: false, label: '和モダンDINKS(2人)' };
     }
     if (badge.includes('DINKS')) {
-      return { actors: ['char_suit', 'char_casual_pink'], isVampire: false, label: 'DINKS(2人)' };
+      const dinksPair = pickDeterministicVariant(stageObj, [
+        ['char_suit', 'char_casual_pink'],
+        ['char_suit_gray', 'char_casual_lavender'],
+        ['char_casual_beige', 'char_casual_mint'],
+        ['char_casual_blue', 'char_casual_pink']
+      ]);
+      return { actors: dinksPair, isVampire: false, label: 'DINKS(2人)' };
     }
     if (badge.includes('ミニマリスト')) {
       return { actors: ['char_minimal'], isVampire: false, label: 'ミニマリスト' };
@@ -3578,7 +3610,8 @@
       return { actors: ['char_cafe'], isVampire: false, label: '陽だまり単身' };
     }
     if (badge.includes('新社会人')) {
-      return { actors: ['char_suit'], isVampire: false, label: '新社会人' };
+      const fresh = pickDeterministicVariant(stageObj, ['char_suit', 'char_suit_gray']);
+      return { actors: [fresh], isVampire: false, label: '新社会人' };
     }
     if (badge.includes('初回モデル')) {
       return { actors: ['char_casual_blue'], isVampire: false, label: '初回モデル案件' };
@@ -3586,7 +3619,14 @@
     if (comboNames.has('古き良き日本家屋')) {
       return { actors: ['char_wa'], isVampire: false, label: '和風住人' };
     }
-    return { actors: ['char_casual_blue'], isVampire: false, label: '単身' };
+    const singleActor = pickDeterministicVariant(stageObj, [
+      'char_casual_blue',
+      'char_casual_green',
+      'char_casual_beige',
+      'char_casual_mint',
+      'char_casual_lavender'
+    ]);
+    return { actors: [singleActor], isVampire: false, label: '単身' };
   }
 
   function buildShortestGridPath(targetGrid, start, goal) {
