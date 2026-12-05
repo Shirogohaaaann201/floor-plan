@@ -361,10 +361,21 @@
   ];
 
   function drawTree(ctx, cx, cy, r, tone) {
-    circle(ctx, cx + r * 0.18, cy + r * 0.28, r, 'rgba(15,23,42,0.18)');
-    circle(ctx, cx, cy, r, tone === 1 ? '#2f8540' : '#3f9a4d');
-    circle(ctx, cx - r * 0.25, cy - r * 0.3, r * 0.55, tone === 1 ? '#43a047' : '#58b865');
-    dot(ctx, cx - r * 0.5, cy - r * 0.55, Math.max(1, r * 0.22), '#a7e8a8');
+    // 2.5D 斜め上ビュー：接地影 → 幹 → ふっくら立体樹冠
+    ctx.fillStyle = 'rgba(15,23,42,0.20)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + r * 0.62, r * 0.72, r * 0.30, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const tw = Math.max(2, r * 0.42);
+    const th = Math.max(2, r * 0.56);
+    fr(ctx, cx - tw / 2, cy + r * 0.08, tw, th, '#7c4a26');
+    fr(ctx, cx, cy + r * 0.08, tw / 2, th, '#5c371e');
+    const cr = r * 0.88;
+    const ccy = cy - r * 0.16;
+    circle(ctx, cx, ccy, cr, '#1e5e2b');
+    circle(ctx, cx, ccy - cr * 0.06, cr * 0.86, tone === 1 ? '#2f8540' : '#3b9649');
+    circle(ctx, cx - cr * 0.14, ccy - cr * 0.24, cr * 0.58, tone === 1 ? '#43a047' : '#58b865');
+    dot(ctx, cx - cr * 0.34, ccy - cr * 0.44, Math.max(1, r * 0.22), '#86efac');
   }
 
   function drawCar(ctx, x, y, w, h, vertical, body, hi) {
@@ -429,42 +440,90 @@
       if (fd === 'left') fr(ctx, px, dcy - pathW / 2, x0 - px, pathW, '#e7e5e4');
     }
 
-    // 屋根の影
-    fr(ctx, x0 + 2 * u, y0 + 3 * u, hw, hh, 'rgba(15,23,42,0.22)');
-    // 屋根（切妻：長辺方向に棟）
-    fr(ctx, x0, y0, hw, hh, roof.rim);
-    const ix = x0 + u, iy = y0 + u, iw = hw - 2 * u, ih = hh - 2 * u;
+    // 2.5D 外壁＋立体屋根（手前南側に立面・窓・基礎、上に軒付き屋根）
+    const wallH = Math.max(5 * u, Math.min(hh * 0.38, 9.5 * u));
+    const roofBot = y1 - wallH + 1.5 * u;
+    const roofH = roofBot - y0;
+    const wallCols = ['#f8fafc', '#fef3c7', '#e2e8f0', '#f1f5f9', '#fef9c3'];
+    const wallCol = wallCols[rect.variant % wallCols.length];
+
+    // 地面の落とし影
+    fr(ctx, x0 + u, y1, hw, 3 * u, 'rgba(15,23,42,0.22)');
+
+    // 南側外壁（立面＋基礎＋サイディング陰影）
+    fr(ctx, x0, y1 - wallH, hw, wallH, '#334155');
+    fr(ctx, x0 + u, y1 - wallH, hw - 2 * u, wallH - u, wallCol);
+    fr(ctx, x0 + u, y1 - 2.2 * u, hw - 2 * u, 1.4 * u, '#64748b'); // 基礎コンクリート
+    fr(ctx, x0 + u, y1 - wallH, hw - 2 * u, 1.5 * u, 'rgba(15,23,42,0.18)'); // 軒下の影
+
+    // 南側アルミ窓（玄関位置と重ならないよう配置）
+    const winW = Math.max(3 * u, Math.min(5 * u, hw * 0.16));
+    const winH = Math.max(2.5 * u, wallH * 0.44);
+    const winY = y1 - wallH + Math.max(2 * u, (wallH - winH) * 0.42);
+    const drawWin = (wx) => {
+      fr(ctx, wx - 0.6 * u, winY - 0.6 * u, winW + 1.2 * u, winH + 1.2 * u, '#ffffff');
+      fr(ctx, wx, winY, winW, winH, '#38bdf8');
+      fr(ctx, wx, winY, winW * 0.45, winH * 0.5, '#bae6fd');
+    };
+    if (facesRoad && fd === 'bottom') {
+      const doorHalf = 2.8 * u;
+      if (dcx - x0 > winW + 5 * u) drawWin(x0 + 3 * u);
+      if (x1 - dcx > winW + 5 * u) drawWin(x1 - winW - 3 * u);
+      // 南壁に玄関ドア
+      const dw = 4.2 * u, dh = Math.max(3 * u, wallH - 2 * u);
+      fr(ctx, dcx - dw / 2 - 0.5 * u, y1 - dh - u, dw + u, dh + 0.5 * u, '#451a03');
+      fr(ctx, dcx - dw / 2, y1 - dh - 0.5 * u, dw, dh - 0.5 * u, '#92400e');
+      dot(ctx, dcx + dw * 0.2, y1 - dh * 0.55, Math.max(1, u), '#facc15');
+    } else {
+      if (hw >= 1.6 * cs) {
+        drawWin(x0 + hw * 0.22 - winW / 2);
+        drawWin(x0 + hw * 0.78 - winW / 2);
+      } else {
+        drawWin(x0 + hw * 0.5 - winW / 2);
+      }
+    }
+
+    // 屋根（軒をわずかに張り出して 2.5D 感を強調）
+    const rx0 = x0 - 0.8 * u, rx1 = x1 + 0.8 * u, rw = rx1 - rx0;
+    fr(ctx, rx0, y0, rw, roofH, roof.rim);
+    const ix = rx0 + u, iy = y0 + u, iw = rw - 2 * u, ih = Math.max(4 * u, roofH - 2 * u);
+    const ridgeY = iy + ih * 0.42;
     if (hw >= hh) {
-      fr(ctx, ix, iy, iw, ih / 2, roof.hi);
-      fr(ctx, ix, iy + ih / 2, iw, ih / 2, roof.lo);
-      fr(ctx, ix, iy + ih / 2 - u, iw, 2 * u, '#f3f4f6');
-      for (let ty2 = iy + 3 * u; ty2 < iy + ih - u; ty2 += 3.5 * u) {
-        if (Math.abs(ty2 - (iy + ih / 2)) > 2 * u) fr(ctx, ix, ty2, iw, Math.max(1, u * 0.6), 'rgba(15,23,42,0.13)');
+      // 横長切妻：奥斜面(暗) → 棟 → 手前南斜面(明)
+      fr(ctx, ix, iy, iw, ridgeY - iy, roof.lo);
+      fr(ctx, ix, ridgeY, iw, iy + ih - ridgeY, roof.hi);
+      fr(ctx, ix, ridgeY - u, iw, 2 * u, '#f3f4f6');
+      for (let ty2 = iy + 3 * u; ty2 < iy + ih - u; ty2 += 3.2 * u) {
+        if (Math.abs(ty2 - ridgeY) > 1.8 * u) fr(ctx, ix, ty2, iw, Math.max(1, u * 0.6), 'rgba(15,23,42,0.13)');
       }
     } else {
+      // 縦長切妻：左右斜面＋手前三角妻壁ニュアンス
       fr(ctx, ix, iy, iw / 2, ih, roof.hi);
       fr(ctx, ix + iw / 2, iy, iw / 2, ih, roof.lo);
       fr(ctx, ix + iw / 2 - u, iy, 2 * u, ih, '#f3f4f6');
-      for (let tx2 = ix + 3 * u; tx2 < ix + iw - u; tx2 += 3.5 * u) {
-        if (Math.abs(tx2 - (ix + iw / 2)) > 2 * u) fr(ctx, tx2, iy, Math.max(1, u * 0.6), ih, 'rgba(15,23,42,0.13)');
+      for (let tx2 = ix + 3 * u; tx2 < ix + iw - u; tx2 += 3.2 * u) {
+        if (Math.abs(tx2 - (ix + iw / 2)) > 1.8 * u) fr(ctx, tx2, iy, Math.max(1, u * 0.6), ih, 'rgba(15,23,42,0.13)');
       }
     }
 
-    // 屋根ディテール：太陽光パネル／煙突
+    // 屋根ディテール：太陽光パネル（南斜面上）／煙突
     const extra = rnd(seed, 'extra', rect.id) % 3;
-    if (extra === 0) {
-      const sw = Math.min(iw * 0.42, 9 * u), sh = Math.min(ih * 0.30, 5 * u);
-      const sx = ix + iw * 0.12, sy = iy + ih * 0.12;
-      fr(ctx, sx, sy, sw, sh, '#1e3a8a');
-      fr(ctx, sx + u, sy + u, sw - 2 * u, sh - 2 * u, '#2563eb');
-      fr(ctx, sx + sw / 2, sy, u, sh, '#1e3a8a');
+    if (extra === 0 && ih >= 6 * u) {
+      const sw = Math.min(iw * 0.38, 8.5 * u), sh = Math.min(ih * 0.34, 4.5 * u);
+      const sx = ix + iw * 0.14;
+      const sy = (hw >= hh) ? (ridgeY + 1.5 * u) : (iy + ih * 0.22);
+      if (sy + sh < iy + ih - u) {
+        fr(ctx, sx, sy, sw, sh, '#1e3a8a');
+        fr(ctx, sx + u, sy + u, sw - 2 * u, sh - 2 * u, '#2563eb');
+        fr(ctx, sx + sw / 2, sy, u, sh, '#1e3a8a');
+      }
     } else if (extra === 1) {
-      const cx2 = ix + iw * 0.7, cy2 = iy + ih * 0.18;
-      fr(ctx, cx2, cy2, 3.2 * u, 3.2 * u, '#6b7280');
-      fr(ctx, cx2 + u, cy2 + u, 1.4 * u, 1.4 * u, '#1f2937');
+      const cx2 = ix + iw * 0.72, cy2 = iy + ih * 0.16;
+      fr(ctx, cx2, cy2, 3 * u, 3.5 * u, '#6b7280');
+      fr(ctx, cx2 + u, cy2 + 0.6 * u, 1.2 * u, 1.2 * u, '#1f2937');
     }
 
-    // 庭木（屋根にかからない余白ヤード側へ配置）
+    // 庭木（屋根・壁にかからない余白ヤード側へ配置）
     const bush = rnd(seed, 'bush', rect.id) % 4;
     if (bush !== 3) {
       const treeR = 0.16 * cs;
@@ -477,7 +536,7 @@
         ty = (fd === 'top') ? (py + ph - 0.25 * cs) : (py + 0.25 * cs);
       } else if (botPad >= 0.42 * cs) {
         tx = (rnd(seed, 'tx', rect.id) % 2 === 0) ? (px + 0.24 * cs) : (px + pw - 0.24 * cs);
-        ty = y1 + botPad * 0.55;
+        ty = y1 + botPad * 0.52;
       } else if (topPad >= 0.42 * cs) {
         tx = (rnd(seed, 'tx', rect.id) % 2 === 0) ? (px + 0.24 * cs) : (px + pw - 0.24 * cs);
         ty = py + topPad * 0.45;
@@ -486,11 +545,10 @@
     }
 
     if (!facesRoad) return;
-    // 玄関ドア（前面側）
-    if (fd === 'bottom') fr(ctx, dcx - 2 * u, y1 - u, 4 * u, 2.5 * u, '#78350f');
-    if (fd === 'top') fr(ctx, dcx - 2 * u, y0 - 1.5 * u, 4 * u, 2.5 * u, '#78350f');
-    if (fd === 'right') fr(ctx, x1 - u, dcy - 2 * u, 2.5 * u, 4 * u, '#78350f');
-    if (fd === 'left') fr(ctx, x0 - 1.5 * u, dcy - 2 * u, 2.5 * u, 4 * u, '#78350f');
+    // 北・東・西向きの玄関ドア（南向きは南壁上に描画済み）
+    if (fd === 'top') fr(ctx, dcx - 2 * u, y0 - 1.2 * u, 4 * u, 2 * u, '#78350f');
+    if (fd === 'right') fr(ctx, x1 - u, dcy - 2 * u, 2 * u, 4 * u, '#78350f');
+    if (fd === 'left') fr(ctx, x0 - u, dcy - 2 * u, 2 * u, 4 * u, '#78350f');
 
     // エアコン室外機（背面側）
     if (rnd(seed, 'ac', rect.id) % 2 === 0) {
@@ -623,39 +681,54 @@
     const len = horiz ? rect.w : rect.h;
     const px = rect.c * cs, py = rect.r * cs;
     if (rect.variant === 'wall') {
-      // ブロック塀（上面）：路面側に影
+      // 2.5D ブロック塀（笠木天面＋手前ブロック積み立面＋接地影）
       for (let i = 0; i < len; i++) {
         const x = px + (horiz ? i * cs : 0), y = py + (horiz ? 0 : i * cs);
         if (horiz) {
-          fr(ctx, x, y + 8 * u, cs, 8 * u, '#cbd5e1');
-          fr(ctx, x, y + 8 * u, cs, u, '#f1f5f9');
-          fr(ctx, x, y + 16 * u, cs, 3 * u, 'rgba(15,23,42,0.22)');
-          fr(ctx, x + 11 * u, y + 8 * u, u, 8 * u, '#94a3b8');
+          fr(ctx, x, y + 5 * u, cs, 4 * u, '#e2e8f0');
+          fr(ctx, x, y + 5 * u, cs, u, '#f8fafc');
+          fr(ctx, x, y + 9 * u, cs, 8 * u, '#cbd5e1');
+          fr(ctx, x, y + 13 * u, cs, u, '#94a3b8');
+          fr(ctx, x + 6 * u, y + 9 * u, u, 4 * u, '#94a3b8');
+          fr(ctx, x + 18 * u, y + 9 * u, u, 4 * u, '#94a3b8');
+          fr(ctx, x + 12 * u, y + 14 * u, u, 3 * u, '#94a3b8');
+          fr(ctx, x, y + 17 * u, cs, 2.5 * u, 'rgba(15,23,42,0.22)');
         } else {
-          fr(ctx, x + 8 * u, y, 8 * u, cs, '#cbd5e1');
-          fr(ctx, x + 8 * u, y, u, cs, '#f1f5f9');
-          fr(ctx, x + 16 * u, y, 3 * u, cs, 'rgba(15,23,42,0.22)');
-          fr(ctx, x + 8 * u, y + 11 * u, 8 * u, u, '#94a3b8');
+          fr(ctx, x + 7 * u, y, 8 * u, cs, '#cbd5e1');
+          fr(ctx, x + 7 * u, y, 8 * u, 3 * u, '#e2e8f0');
+          fr(ctx, x + 7 * u, y, u, cs, '#f8fafc');
+          fr(ctx, x + 7 * u, y + 11 * u, 8 * u, u, '#94a3b8');
+          fr(ctx, x + 15 * u, y, 2.5 * u, cs, 'rgba(15,23,42,0.22)');
         }
       }
     } else {
-      // 生垣（丸い植え込みを連ねる）
+      // 2.5D 生垣（立体感のある植え込み列：接地影＋濃い側面＋明るい上面）
       for (let i = 0; i < len; i++) {
-        const cx = px + (horiz ? i * cs + cs * 0.5 : cs * 0.5);
-        const cy = py + (horiz ? cs * 0.5 : i * cs + cs * 0.5);
-        circle(ctx, cx + 1.5 * u, cy + 2 * u, 0.36 * cs, 'rgba(15,23,42,0.18)');
-        circle(ctx, cx, cy, 0.36 * cs, '#2f8540');
-        circle(ctx, cx - 0.1 * cs, cy - 0.1 * cs, 0.2 * cs, '#4caf5a');
-        dot(ctx, cx - 0.2 * cs, cy - 0.2 * cs, Math.max(1, u * 1.5), '#a7e8a8');
+        const x = px + (horiz ? i * cs : 0), y = py + (horiz ? 0 : i * cs);
+        if (horiz) {
+          fr(ctx, x + u, y + 15 * u, cs - 2 * u, 3.5 * u, 'rgba(15,23,42,0.20)');
+          fr(ctx, x + u, y + 5 * u, cs - 2 * u, 11 * u, '#1e5e2b');
+          fr(ctx, x + 2 * u, y + 9 * u, cs - 4 * u, 6 * u, '#2f8540');
+          fr(ctx, x + 2 * u, y + 5 * u, cs - 4 * u, 5 * u, '#43a047');
+          dot(ctx, x + 5 * u, y + 6 * u, 2 * u, '#86efac');
+          dot(ctx, x + 14 * u, y + 7 * u, 2 * u, '#86efac');
+        } else {
+          fr(ctx, x + 5 * u, y + u, 14 * u, cs - 2 * u, '#1e5e2b');
+          fr(ctx, x + 6 * u, y + 2 * u, 12 * u, cs - 4 * u, '#2f8540');
+          fr(ctx, x + 6 * u, y + 2 * u, 12 * u, cs * 0.45, '#43a047');
+          fr(ctx, x + 19 * u, y + u, 2 * u, cs - 2 * u, 'rgba(15,23,42,0.18)');
+          dot(ctx, x + 8 * u, y + 5 * u, 2 * u, '#86efac');
+          dot(ctx, x + 13 * u, y + 9 * u, 2 * u, '#86efac');
+        }
       }
       if (rect.variant === 'pole') {
-        // 電柱
+        // 2.5D 電柱（縦支柱＋腕金）
         const mid = Math.floor(len / 2);
         const cx = px + (horiz ? mid * cs + cs * 0.5 : cs * 0.5);
         const cy = py + (horiz ? cs * 0.5 : mid * cs + cs * 0.5);
-        fr(ctx, cx - 6 * u, cy - u, 12 * u, 2 * u, '#6b7280');
-        circle(ctx, cx, cy, 2.6 * u, '#374151');
-        circle(ctx, cx - 0.6 * u, cy - 0.6 * u, 1.2 * u, '#9ca3af');
+        fr(ctx, cx - 2 * u, cy - 8 * u, 4 * u, 15 * u, '#374151');
+        fr(ctx, cx - u, cy - 8 * u, 1.5 * u, 14 * u, '#6b7280');
+        fr(ctx, cx - 6 * u, cy - 6 * u, 12 * u, 2 * u, '#9ca3af');
       }
     }
   }
