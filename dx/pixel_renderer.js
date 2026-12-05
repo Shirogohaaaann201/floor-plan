@@ -96,23 +96,7 @@
 
     if (c1_cell && c2_cell && c1_cell.roomId && c1_cell.roomId === c2_cell.roomId) return E.NONE;
 
-    // 簡易 solidWall 判定
-    const hasSolid = (() => {
-      if (c1_cell && c1_cell.walls) {
-        if (r2 === r1 - 1 && c1_cell.walls.top) return true;
-        if (r2 === r1 + 1 && c1_cell.walls.bottom) return true;
-        if (c2 === c1 - 1 && c1_cell.walls.left) return true;
-        if (c2 === c1 + 1 && c1_cell.walls.right) return true;
-      }
-      if (c2_cell && c2_cell.walls) {
-        if (r1 === r2 - 1 && c2_cell.walls.top) return true;
-        if (r1 === r2 + 1 && c2_cell.walls.bottom) return true;
-        if (c1 === c2 - 1 && c2_cell.walls.left) return true;
-        if (c1 === c2 + 1 && c2_cell.walls.right) return true;
-      }
-      return false;
-    })();
-    if (hasSolid) return E.WALL;
+    if (hasCellSolidWall(targetGrid, r1, c1, r2, c2)) return E.WALL;
 
     const isP1 = c1_cell && c1_cell.type !== T.EMPTY && c1_cell.type !== T.GARDEN && c1_cell.type !== T.OBSTACLE;
     const isP2 = c2_cell && c2_cell.type !== T.EMPTY && c2_cell.type !== T.GARDEN && c2_cell.type !== T.OBSTACLE;
@@ -126,33 +110,42 @@
     if ((c1_cell.type === T.CORRIDOR && c2_cell.type === T.ENTRANCE) ||
         (c2_cell.type === T.CORRIDOR && c1_cell.type === T.ENTRANCE)) return E.NONE;
 
-    // 過去物件データ復元時は隣接異種セル間の最初の接触辺に自動ドアを割り当てる
-    const id1 = String(c1_cell.roomId || `${r1},${c1}`);
-    const id2 = String(c2_cell.roomId || `${r2},${c2}`);
+    // 過去物件・スナップショット再生時も game-1.js の isDesignatedDoor() と完全一致させる（赤壁除外＆同一ソート）
+    const id1 = c1_cell.roomId;
+    const id2 = c2_cell.roomId;
+    if (!id1 || !id2) return E.DOOR;
     const edges = [];
     for (let rr = 0; rr < gSize; rr++) {
       for (let cc = 0; cc < gSize; cc++) {
         const ca = targetGrid[rr]?.[cc];
-        if (!ca) continue;
-        const ida = String(ca.roomId || `${rr},${cc}`);
-        if (cc + 1 < gSize && targetGrid[rr][cc + 1]) {
-          const cb = targetGrid[rr][cc + 1];
-          const idb = String(cb.roomId || `${rr},${cc + 1}`);
-          if ((ida === id1 && idb === id2) || (ida === id2 && idb === id1)) {
+        if (!ca || ca.type === T.OBSTACLE) continue;
+        if (ca.roomId !== id1 && ca.roomId !== id2) continue;
+        if (cc + 1 < gSize) {
+          const right = targetGrid[rr]?.[cc + 1];
+          if (right && right.type !== T.OBSTACLE &&
+              ((ca.roomId === id1 && right.roomId === id2) || (ca.roomId === id2 && right.roomId === id1)) &&
+              !hasCellSolidWall(targetGrid, rr, cc, rr, cc + 1)) {
             edges.push({ r1: rr, c1: cc, r2: rr, c2: cc + 1 });
           }
         }
-        if (rr + 1 < gSize && targetGrid[rr + 1]?.[cc]) {
-          const cb = targetGrid[rr + 1][cc];
-          const idb = String(cb.roomId || `${rr + 1},${cc}`);
-          if ((ida === id1 && idb === id2) || (ida === id2 && idb === id1)) {
+        if (rr + 1 < gSize) {
+          const down = targetGrid[rr + 1]?.[cc];
+          if (down && down.type !== T.OBSTACLE &&
+              ((ca.roomId === id1 && down.roomId === id2) || (ca.roomId === id2 && down.roomId === id1)) &&
+              !hasCellSolidWall(targetGrid, rr, cc, rr + 1, cc)) {
             edges.push({ r1: rr, c1: cc, r2: rr + 1, c2: cc });
           }
         }
       }
     }
     if (!edges.length) return E.WALL;
-    let s1 = id1, s2 = id2;
+    edges.sort((a, b) => {
+      if (a.r1 !== b.r1) return a.r1 - b.r1;
+      if (a.c1 !== b.c1) return a.c1 - b.c1;
+      if (a.r2 !== b.r2) return a.r2 - b.r2;
+      return a.c2 - b.c2;
+    });
+    let s1 = String(id1), s2 = String(id2);
     if (s1 > s2) [s1, s2] = [s2, s1];
     let hashVal = 0;
     for (let i = 0; i < s1.length; i++) hashVal += s1.charCodeAt(i);
