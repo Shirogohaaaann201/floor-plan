@@ -381,16 +381,30 @@
   }
 
   function drawCar(ctx, x, y, w, h, vertical, body, hi) {
-    // 簡易な上面ミニカー
-    fr(ctx, x + 1, y + 2, w, h, 'rgba(15,23,42,0.2)');
-    fr(ctx, x, y, w, h, '#0f172a');
-    fr(ctx, x + 1, y + 1, w - 2, h - 2, body);
+    // 2.5D 斜め上ビュー（タイヤ・バンパー・フロントガラス・屋根ハイライト）
+    const dark = '#0f172a';
+    fr(ctx, x + 1, y + 2, w, h, 'rgba(15,23,42,0.22)');
     if (vertical) {
-      fr(ctx, x + w * 0.2, y + h * 0.28, w * 0.6, h * 0.42, '#bae6fd');
-      fr(ctx, x + w * 0.2, y + h * 0.28, w * 0.6, Math.max(1, h * 0.06), hi);
+      // タイヤ（左右側面から少し覗く）
+      fr(ctx, x - 1, y + h * 0.16, w + 2, h * 0.18, '#1e293b');
+      fr(ctx, x - 1, y + h * 0.66, w + 2, h * 0.18, '#1e293b');
+      fr(ctx, x, y, w, h, dark);
+      fr(ctx, x + 1, y + 1, w - 2, h - 2, body);
+      fr(ctx, x + 1, y + h - 3, w - 2, 2, 'rgba(15,23,42,0.28)'); // 手前バンパー影
+      fr(ctx, x + 2, y + h * 0.24, w - 4, h * 0.44, hi); // 屋根
+      fr(ctx, x + 2, y + h * 0.56, w - 4, h * 0.18, '#bae6fd'); // 手前フロントガラス
+      fr(ctx, x + 2, y + h - 3, 2, 1.5, '#fef08a');
+      fr(ctx, x + w - 4, y + h - 3, 2, 1.5, '#fef08a');
     } else {
-      fr(ctx, x + w * 0.28, y + h * 0.2, w * 0.42, h * 0.6, '#bae6fd');
-      fr(ctx, x + w * 0.28, y + h * 0.2, Math.max(1, w * 0.06), h * 0.6, hi);
+      // 横向き：下にタイヤ、手前側面にフロント＆窓
+      fr(ctx, x + w * 0.16, y + h - 1, w * 0.20, 2, '#1e293b');
+      fr(ctx, x + w * 0.64, y + h - 1, w * 0.20, 2, '#1e293b');
+      fr(ctx, x, y, w, h, dark);
+      fr(ctx, x + 1, y + 1, w - 2, h - 2, body);
+      fr(ctx, x + w * 0.24, y + 2, w * 0.46, h - 5, hi); // 屋根
+      fr(ctx, x + w * 0.54, y + 3, w * 0.18, h - 6, '#bae6fd'); // ガラス
+      fr(ctx, x + w - 2.5, y + 2, 1.5, 2, '#fef08a');
+      fr(ctx, x + w - 2.5, y + h - 4, 1.5, 2, '#fef08a');
     }
   }
 
@@ -557,16 +571,18 @@
     if (fd === 'right') fr(ctx, x1 - u, dcy - 2 * u, 2 * u, 4 * u, '#78350f');
     if (fd === 'left') fr(ctx, x0 - u, dcy - 2 * u, 2 * u, 4 * u, '#78350f');
 
-    // エアコン室外機（背面側）
+    // エアコン室外機（2.5D：天板＋手前ファン＋脚）
     if (rnd(seed, 'ac', rect.id) % 2 === 0) {
       let ax = x0, ay = y0;
       if (fd === 'bottom') { ax = x1 - 6 * u; ay = y0 - 4.5 * u; }
       else if (fd === 'top') { ax = x1 - 6 * u; ay = y1 + 1 * u; }
       else if (fd === 'right') { ax = x0 - 5 * u; ay = y1 - 6 * u; }
       else { ax = x1 + 1 * u; ay = y1 - 6 * u; }
-      fr(ctx, ax, ay, 5 * u, 4 * u, '#e5e7eb');
-      fr(ctx, ax, ay + 3 * u, 5 * u, u, '#9ca3af');
-      circle(ctx, ax + 2.5 * u, ay + 1.8 * u, 1.3 * u, '#6b7280');
+      fr(ctx, ax, ay + 4 * u, 5 * u, u, 'rgba(15,23,42,0.20)');
+      fr(ctx, ax, ay, 5 * u, 4 * u, '#94a3b8');
+      fr(ctx, ax + 0.5 * u, ay + 0.5 * u, 4 * u, u, '#f1f5f9');
+      fr(ctx, ax + 0.5 * u, ay + 1.5 * u, 4 * u, 2 * u, '#cbd5e1');
+      circle(ctx, ax + 2 * u, ay + 2.5 * u, 1.1 * u, '#475569');
     }
   }
 
@@ -582,8 +598,13 @@
     } else {
       drawTree(ctx, px + pw / 2, py + ph / 2, Math.min(pw, ph) * 0.3, rnd(map.seed, 'ct', rect.id) % 2);
     }
-    fr(ctx, px + 3 * u, py + ph - 6 * u, 8 * u, 3 * u, '#92400e');
-    fr(ctx, px + 3 * u, py + ph - 6 * u, 8 * u, u, '#d6a56a');
+    // 2.5D ベンチ（背もたれ＋座面＋脚）
+    const bx = px + 3 * u, by = py + ph - 7 * u;
+    fr(ctx, bx, by + 4.5 * u, 8 * u, 1.5 * u, 'rgba(15,23,42,0.20)');
+    fr(ctx, bx + u, by + 3 * u, u, 2 * u, '#451a03');
+    fr(ctx, bx + 6 * u, by + 3 * u, u, 2 * u, '#451a03');
+    fr(ctx, bx, by, 8 * u, 2 * u, '#b45309'); // 背もたれ
+    fr(ctx, bx, by + 2 * u, 8 * u, 1.6 * u, '#d97706'); // 座面
   }
 
   function drawParking(ctx, rect, cs, map, now) {
@@ -753,19 +774,17 @@
         if (info.t === 'sidewalk') {
           const hv = rnd(map.seed, 'sw', r, c) % 100;
           if (info.aligned) {
-            // 玄関前の舗装アプローチ＋敷地側ポスト（縁石側と干渉しない配置）
+            // 玄関前の舗装アプローチ＋2.5D 赤いポスト（支柱＋正面箱＋投函口）
             const horiz = (fd === 'top' || fd === 'bottom');
             if (horiz) fr(ctx, x + 4 * u, fd === 'top' ? y + 3 * u : y, 16 * u, cs - 3 * u, '#efe9dd');
             else fr(ctx, fd === 'left' ? x + 3 * u : x, y + 4 * u, cs - 3 * u, 16 * u, '#efe9dd');
-            if (horiz) {
-              const pyP = fd === 'top' ? (y + cs - 11 * u) : (y + 4 * u);
-              fr(ctx, x + 2 * u, pyP + 2 * u, 2 * u, 6 * u, '#475569');
-              fr(ctx, x + 1 * u, pyP, 4 * u, 3 * u, '#dc2626');
-            } else {
-              const pxP = fd === 'left' ? (x + cs - 11 * u) : (x + 4 * u);
-              fr(ctx, pxP + 2 * u, y + 2 * u, 6 * u, 2 * u, '#475569');
-              fr(ctx, pxP, y + 1 * u, 3 * u, 4 * u, '#dc2626');
-            }
+            const mx = horiz ? (x + 1.2 * u) : (fd === 'left' ? (x + cs - 7 * u) : (x + 2.5 * u));
+            const my = horiz ? (fd === 'top' ? (y + cs - 10 * u) : (y + 2 * u)) : (y + 1.2 * u);
+            fr(ctx, mx + u, my + 6.5 * u, 2.5 * u, u, 'rgba(15,23,42,0.22)');
+            fr(ctx, mx + 1.6 * u, my + 3.5 * u, 1.3 * u, 3.5 * u, '#475569');
+            fr(ctx, mx, my, 4.5 * u, 4 * u, '#991b1b');
+            fr(ctx, mx + 0.5 * u, my + 0.5 * u, 3.5 * u, 3 * u, '#dc2626');
+            fr(ctx, mx + u, my + 1.2 * u, 2.5 * u, 0.8 * u, '#f8fafc');
             continue;
           }
           if (hv < 16) {
@@ -773,16 +792,21 @@
             const cx = x + cs * 0.5, cy = y + cs * 0.46;
             drawTree(ctx, cx, cy, 0.3 * cs, hv % 2);
           } else if (hv < 26) {
-            // 街灯
-            const cx = x + cs * 0.5, cy = y + cs * 0.46;
-            circle(ctx, cx, cy, 5.5 * u, 'rgba(254,240,138,0.30)');
-            circle(ctx, cx, cy, 2.4 * u, '#475569');
-            circle(ctx, cx - 0.5 * u, cy - 0.5 * u, 1.1 * u, '#fef08a');
+            // 2.5D 街灯（接地影＋縦支柱＋光るランプヘッド）
+            const cx = x + cs * 0.5, by = y + cs * 0.72;
+            circle(ctx, cx, by, 2.2 * u, 'rgba(15,23,42,0.22)');
+            fr(ctx, cx - u, by - 11 * u, 2 * u, 11 * u, '#334155');
+            circle(ctx, cx, by - 12 * u, 5 * u, 'rgba(254,240,138,0.26)');
+            fr(ctx, cx - 2.6 * u, by - 14 * u, 5.2 * u, 3.2 * u, '#1e293b');
+            fr(ctx, cx - 1.8 * u, by - 13 * u, 3.6 * u, 2 * u, '#fef08a');
           } else if (hv < 31) {
-            // 自転車・ポールなどの小物
-            fr(ctx, x + 6 * u, y + 7 * u, 12 * u, 2 * u, '#0ea5e9');
-            circle(ctx, x + 7 * u, y + 11 * u, 2.6 * u, '#1e293b');
-            circle(ctx, x + 17 * u, y + 11 * u, 2.6 * u, '#1e293b');
+            // 2.5D 自転車（前後輪＋サドル＋ハンドル）
+            const bx = x + 5 * u, by = y + 9 * u;
+            circle(ctx, bx + 2.5 * u, by + 4 * u, 2.4 * u, '#1e293b');
+            circle(ctx, bx + 11.5 * u, by + 4 * u, 2.4 * u, '#1e293b');
+            fr(ctx, bx + 2.5 * u, by + 2 * u, 9 * u, 1.4 * u, '#0ea5e9');
+            fr(ctx, bx + 4 * u, by, 2.5 * u, 1.5 * u, '#334155');
+            fr(ctx, bx + 10 * u, by - u, 2 * u, 2.5 * u, '#475569');
           }
         } else if (info.t === 'road' && info.outerIdx === 0) {
           roadRowCells.push({ r, c });
