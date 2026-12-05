@@ -2920,6 +2920,16 @@
       }
     }
 
+    // 外構マップ（前面道路・隣家・空き地など）：完成図／内見／チラシのみ。パズル中の盤面には適用しない
+    const envMap = (global.DXEnv && !showBlueprintOverlay && !showSolidRedOverlay)
+      ? global.DXEnv.getExteriorMap(targetGrid, {
+          stageObj,
+          facingDir: facing.dir,
+          lotBounds,
+          isInBand: (rr, cc) => Boolean(loc && s2 && lotBounds && s2.isCellInLocationBand(rr, cc, loc, lotBounds))
+        })
+      : null;
+
     // 1. 床タイル描画
     for (let r = 0; r < gSize; r++) {
       for (let c = 0; c < gSize; c++) {
@@ -2938,7 +2948,13 @@
           } else if (isDarkSealed && cell && cell.type !== T.CORRIDOR) {
             floorId = 'floor_darkness';
           }
-          PixelAssets.drawSprite(ctx, floorId, x, y, cs, cs);
+          if (envMap && floorId === 'floor_obstacle' && global.DXEnv.drawGroundCell(ctx, envMap, r, c, x, y, cs, timeMs)) {
+            // 外構マップ側で描画済み
+          } else if (envMap && floorId === 'floor_gravel_lot') {
+            global.DXEnv.drawLotCell(ctx, envMap, r, c, x, y, cs);
+          } else {
+            PixelAssets.drawSprite(ctx, floorId, x, y, cs, cs);
+          }
         }
 
         // 廊下コンボの床装飾（大ホワイエ／ロングコリドー）
@@ -2977,6 +2993,9 @@
         }
       }
     }
+
+    // 1.4 外構オブジェクト（隣家・駐車場・街灯・往来する車など）
+    if (envMap) global.DXEnv.drawExteriorObjects(ctx, envMap, targetGrid, cs, timeMs);
 
     // 1.5 敷地境界線＆境界杭（自分の敷地の未使用砂利と周辺OBSTACLEを明確に分離）
     ctx.save();
