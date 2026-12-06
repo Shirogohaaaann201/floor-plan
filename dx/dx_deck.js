@@ -666,9 +666,9 @@
     return {
       lotType: (stage && stage.lotType) || '',
       usableCells,
-      isTiny: usableCells <= 30,
-      isSmall: usableCells <= 44,
-      isLarge: usableCells >= 75
+      isTiny: usableCells <= 22,
+      isSmall: usableCells <= 34,
+      isLarge: usableCells >= 55
     };
   }
 
@@ -770,19 +770,19 @@
 
     // A. 浴室枠（風呂トイレ別・2浴室時はUB回避、大浴室要望時は大型浴室(4)）
     if (hasReq('btsep') || hasReq('reno_no_ub') || hasReq('bath2')) {
-      if (hasOpt('opt-bath') && !isCompact && metrics.usableCells >= 40 && canAssign('bath-wide')) {
+      if (hasOpt('opt-bath') && !isCompact && metrics.usableCells >= 32 && canAssign('bath-wide')) {
         tryAssignSlot('bath_slot_1', 'bath-wide', '分離条件＆ゆったり浴室向けに「大型浴室(4)」を編成');
       } else {
         tryAssignSlot('bath_slot_1', 'bath', '「風呂・トイレ別」/浴室2つ向けに独立「浴室(2)」を編成');
       }
-    } else if (hasOpt('opt-bath') && !isCompact && metrics.usableCells >= 40 && canAssign('bath-wide')) {
+    } else if (hasOpt('opt-bath') && !isCompact && metrics.usableCells >= 32 && canAssign('bath-wide')) {
       tryAssignSlot('bath_slot_1', 'bath-wide', '任意「ゆったり浴室」向けに「大型浴室(4)」を編成');
     }
 
     // B. 洗面枠（ランドリー室・家事動線）
     if (hasReq('req_laundry') || reqPieceId === 'wash-laundry') {
       tryAssignSlot('wash_slot_1', 'wash-laundry', '必須「ランドリー室(2)」を編成', 'ランドリー室(2)');
-    } else if ((hasOpt('opt-housework') || hasOpt('opt-circulation')) && !isCompact && metrics.usableCells >= 45 && canAssign('wash-laundry')) {
+    } else if ((hasOpt('opt-housework') || hasOpt('opt-circulation')) && !isCompact && metrics.usableCells >= 36 && canAssign('wash-laundry')) {
       tryAssignSlot('wash_slot_1', 'wash-laundry', '家事/回遊動線向けに「ランドリー室(2)」を編成');
     }
 
@@ -820,7 +820,7 @@
       if (sid) tryAssignSlot(sid, 'room-sunroom', '必須「サンルーム(2)」を編成', 'サンルーム(2)');
     }
     if (hasOpt('opt-washitsu') && roomQueue.length > 0) {
-      if (hasReq('bed_large') && !isCompact && metrics.usableCells >= 55 && canAssign('room-wa2')) {
+      if (hasReq('bed_large') && !isCompact && metrics.usableCells >= 44 && canAssign('room-wa2')) {
         const sid = popRoomSlot();
         tryAssignSlot(sid, 'room-wa2', '「和の趣」＆広々居室向けに「和室(中6)」を編成');
         placedLargeBed = true;
@@ -835,7 +835,7 @@
         addLockedNote('和室(4)');
       }
     }
-    if (hasReq('bed_large') && !placedLargeBed && !isCompact && metrics.usableCells >= 45 && roomQueue.length > 0) {
+    if (hasReq('bed_large') && !placedLargeBed && !isCompact && metrics.usableCells >= 36 && roomQueue.length > 0) {
       if (canAssign('room-23')) {
         const sid = popRoomSlot();
         tryAssignSlot(sid, 'room-23', '必須「広々居室」向けに「洋室(中6)」を編成');
@@ -846,17 +846,17 @@
     }
 
     // F. LDK枠（大型要望/大敷地は大型LDK(6)止まりで余白残し、極小・細長はスリムDK(3)）
-    if ((hasOpt('opt-ldk8') || (hasReq('ldk2') && metrics.usableCells >= 70) || metrics.isLarge) && !isCompact && canAssign('ldk-23')) {
+    if ((hasOpt('opt-ldk8') || (hasReq('ldk2') && metrics.usableCells >= 54) || metrics.isLarge) && !isCompact && canAssign('ldk-23')) {
       tryAssignSlot('ldk_slot_1', 'ldk-23', '広いLDK/大型敷地向けに「大型LDK(6)」を編成');
     }
-    if ((isTight || metrics.lotType === 'narrow_strip' || metrics.lotType === 'crank') && canAssign('ldk-l')) {
+    if ((isTight || ['narrow_strip', 'crank', 'pencil_s', 'machiya_36'].includes(metrics.lotType)) && canAssign('ldk-l')) {
       tryAssignSlot('ldk_slot_2', 'ldk-l', '省スペース/細長敷地向けに「スリムDK(3)」を編成');
     }
 
     // G. 廊下枠（ホワイエ/長廊下/変形地向け。極小地は小回り重視で標準維持）
-    if (hasOpt('opt-foyer') && !isCompact && metrics.usableCells >= 40 && canAssign('corr-s')) {
+    if (hasOpt('opt-foyer') && !isCompact && metrics.usableCells >= 32 && canAssign('corr-s')) {
       tryAssignSlot('corr_slot_2', 'corr-s', '任意「大ホワイエ」向けに「広間廊下(4)」を編成');
-    } else if (['crank', 'flag_lot', 'l_shape', 'u_shape', 'hourglass', 'courtyard'].includes(metrics.lotType) && !isCompact && canAssign('corr-t')) {
+    } else if (['crank', 'flag_lot', 'l_shape', 'u_shape', 'hourglass', 'courtyard', 'compact_l', 'compact_u', 'mid_l', 'mid_u', 'mid_courtyard', 'large_l', 'large_u'].includes(metrics.lotType) && !isCompact && canAssign('corr-t')) {
       tryAssignSlot('corr_slot_2', 'corr-t', '変形/分岐敷地向けに「廊下(T4)」を編成');
     }
     if ((hasOpt('opt-corridor') || metrics.isLarge) && !isCompact && canAssign('corr-i3')) {

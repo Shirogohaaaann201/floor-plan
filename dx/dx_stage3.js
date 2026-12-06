@@ -157,7 +157,7 @@
       minBrand: 2,
       clientType: 'single',
       requiredPieceId: 'room-studio',
-      lotPool: ['square_s', 'square_m', 'wide_rect', 'l_shape'],
+      lotPool: ['square_xxs', 'rect_4x5', 'rect_4x6', 'square_xs'],
       client: {
         name: '音無 レイ',
         avatar: '🎙️',
@@ -182,7 +182,7 @@
       minBrand: 2,
       clientType: 'dinks',
       requiredPieceId: 'room-sunroom',
-      lotPool: ['square_m', 'square_l', 'l_shape', 'u_shape'],
+      lotPool: ['square_xs', 'compact_l', 'compact_u', 'square_s'],
       client: {
         name: '三毛田 タマコ',
         avatar: '🐱',
@@ -207,7 +207,7 @@
       minBrand: 3,
       clientType: 'dinks',
       requiredPieceId: 'closet-garage',
-      lotPool: ['square_m', 'square_l', 'corner_cut', 'l_shape'],
+      lotPool: ['rect_4x6', 'compact_l', 'mini_l', 'square_s'],
       client: {
         name: '轟 ギア',
         avatar: '🏎️',
@@ -232,7 +232,7 @@
       minBrand: 2,
       clientType: 'family',
       requiredPieceId: 'wash-laundry',
-      lotPool: ['square_m', 'square_l', 'l_shape', 'u_shape'],
+      lotPool: ['square_s', 'wide_rect', 'mid_l', 'square_ms'],
       client: {
         name: '家事原 スッキリ',
         avatar: '🧺',

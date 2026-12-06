@@ -1982,7 +1982,7 @@
         });
       }
     } else {
-      if (statRentLabel) statRentLabel.textContent = '目標家賃';
+      if (statRentLabel) statRentLabel.textContent = '目標活用';
       if (btnStart) {
         btnStart.innerHTML = '<i class="ph-bold ph-play-circle" style="font-size:17px;"></i> 設計開始';
       }
@@ -2007,7 +2007,7 @@
     if (lblBudget) lblBudget.textContent = isComp ? '予算残' : '残資金';
     if (lblSpent) lblSpent.textContent = isComp ? '建築費' : '総投資';
     if (lblScore) lblScore.textContent = isComp ? '審査点' : '現在査定';
-    if (lblTarget) lblTarget.textContent = isComp ? (stage.competition.maxFloorCells ? '延床' : '金賞ライン') : '目標家賃';
+    if (lblTarget) lblTarget.textContent = isComp ? (stage.competition.maxFloorCells ? '延床' : '金賞ライン') : '敷地活用';
 
     if (btnFinish) {
       btnFinish.innerHTML = isComp

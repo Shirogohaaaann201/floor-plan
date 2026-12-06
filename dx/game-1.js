@@ -537,6 +537,235 @@
         { r: 1, c: 1, w: 3, h: 3 },
         { r: 9, c: 9, w: 3, h: 3 }
       ]
+    },
+
+    // --- 狭小・適正サイズ追加ラインナップ (DX本編建ぺい率対応) ---
+    micro_rect: {
+      name: '狭小3×4',
+      minR: 4, maxR: 7, minC: 4, maxC: 6,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 4 },
+        { r: 8, c: 0, w: 12, h: 4 },
+        { r: 4, c: 0, w: 4, h: 4 },
+        { r: 4, c: 7, w: 5, h: 4 }
+      ]
+    },
+    pencil_s: {
+      name: '狭小ペンシル',
+      minR: 3, maxR: 9, minC: 5, maxC: 6,
+      entranceSides: ['bottom', 'top'],
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 3 },
+        { r: 10, c: 0, w: 12, h: 2 },
+        { r: 3, c: 0, w: 5, h: 7 },
+        { r: 3, c: 7, w: 5, h: 7 }
+      ]
+    },
+    tut_xxs: {
+      name: '初回モデル区画',
+      minR: 4, maxR: 7, minC: 4, maxC: 7,
+      entranceSides: ['bottom'],
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 4 },
+        { r: 8, c: 0, w: 12, h: 4 },
+        { r: 4, c: 0, w: 4, h: 4 },
+        { r: 4, c: 8, w: 4, h: 4 },
+        { r: 7, c: 4, w: 1, h: 1 },
+        { r: 7, c: 6, w: 2, h: 1 }
+      ]
+    },
+    mini_l_14: {
+      name: '狭小片欠け',
+      minR: 4, maxR: 7, minC: 4, maxC: 7,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 4 },
+        { r: 8, c: 0, w: 12, h: 4 },
+        { r: 4, c: 0, w: 4, h: 4 },
+        { r: 4, c: 8, w: 4, h: 4 },
+        { r: 4, c: 6, w: 2, h: 1 }
+      ]
+    },
+    square_xxs: {
+      name: 'スクエアXXS',
+      minR: 4, maxR: 7, minC: 4, maxC: 7,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 4 },
+        { r: 8, c: 0, w: 12, h: 4 },
+        { r: 4, c: 0, w: 4, h: 4 },
+        { r: 4, c: 8, w: 4, h: 4 }
+      ]
+    },
+    mini_l_s: {
+      name: '狭小L字',
+      minR: 4, maxR: 7, minC: 3, maxC: 7,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 4 },
+        { r: 8, c: 0, w: 12, h: 4 },
+        { r: 4, c: 0, w: 3, h: 4 },
+        { r: 4, c: 8, w: 4, h: 4 },
+        { r: 4, c: 6, w: 2, h: 2 }
+      ]
+    },
+    rect_4x5: {
+      name: '小型4×5',
+      minR: 4, maxR: 7, minC: 3, maxC: 7,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 4 },
+        { r: 8, c: 0, w: 12, h: 4 },
+        { r: 4, c: 0, w: 3, h: 4 },
+        { r: 4, c: 8, w: 4, h: 4 }
+      ]
+    },
+    rect_4x6: {
+      name: '小型4×6',
+      minR: 4, maxR: 7, minC: 3, maxC: 8,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 4 },
+        { r: 8, c: 0, w: 12, h: 4 },
+        { r: 4, c: 0, w: 3, h: 4 },
+        { r: 4, c: 9, w: 3, h: 4 }
+      ]
+    },
+    rect_6x4: {
+      name: '縦長24',
+      minR: 3, maxR: 8, minC: 4, maxC: 7,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 3 },
+        { r: 9, c: 0, w: 12, h: 3 },
+        { r: 3, c: 0, w: 4, h: 6 },
+        { r: 3, c: 8, w: 4, h: 6 }
+      ]
+    },
+    compact_l: {
+      name: 'コンパクトL字',
+      minR: 3, maxR: 8, minC: 3, maxC: 8,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 3 },
+        { r: 9, c: 0, w: 12, h: 3 },
+        { r: 3, c: 0, w: 3, h: 6 },
+        { r: 3, c: 9, w: 3, h: 6 },
+        { r: 3, c: 6, w: 3, h: 3 }
+      ]
+    },
+    compact_u: {
+      name: '中庭コの字',
+      minR: 3, maxR: 8, minC: 3, maxC: 8,
+      entranceSides: ['bottom', 'left', 'right'],
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 3 },
+        { r: 9, c: 0, w: 12, h: 3 },
+        { r: 3, c: 0, w: 3, h: 6 },
+        { r: 3, c: 9, w: 3, h: 6 },
+        { r: 3, c: 5, w: 2, h: 3 }
+      ]
+    },
+    rect_7x5: {
+      name: '中型5×7',
+      minR: 3, maxR: 9, minC: 3, maxC: 7,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 3 },
+        { r: 10, c: 0, w: 12, h: 2 },
+        { r: 3, c: 0, w: 3, h: 7 },
+        { r: 3, c: 8, w: 4, h: 7 }
+      ]
+    },
+    machiya_36: {
+      name: '町家細長36',
+      minR: 2, maxR: 10, minC: 4, maxC: 7,
+      entranceSides: ['bottom', 'top'],
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 2 },
+        { r: 11, c: 0, w: 12, h: 1 },
+        { r: 2, c: 0, w: 4, h: 9 },
+        { r: 2, c: 8, w: 4, h: 9 }
+      ]
+    },
+    rect_6x7: {
+      name: '公園沿い42',
+      minR: 5, maxR: 10, minC: 2, maxC: 8,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 5 },
+        { r: 11, c: 0, w: 12, h: 1 },
+        { r: 5, c: 0, w: 2, h: 6 },
+        { r: 5, c: 9, w: 3, h: 6 }
+      ]
+    },
+    mid_courtyard: {
+      name: '小中庭ロの字',
+      minR: 2, maxR: 8, minC: 2, maxC: 8,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 2 },
+        { r: 9, c: 0, w: 12, h: 3 },
+        { r: 2, c: 0, w: 2, h: 7 },
+        { r: 2, c: 9, w: 3, h: 7 },
+        { r: 4, c: 4, w: 2, h: 2 }
+      ]
+    },
+    mid_l: {
+      name: '中型L字',
+      minR: 2, maxR: 9, minC: 2, maxC: 8,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 2 },
+        { r: 10, c: 0, w: 12, h: 2 },
+        { r: 2, c: 0, w: 2, h: 8 },
+        { r: 2, c: 9, w: 3, h: 8 },
+        { r: 2, c: 6, w: 3, h: 3 }
+      ]
+    },
+    mid_u: {
+      name: '中型コの字',
+      minR: 2, maxR: 8, minC: 2, maxC: 9,
+      entranceSides: ['bottom', 'left', 'right'],
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 2 },
+        { r: 9, c: 0, w: 12, h: 3 },
+        { r: 2, c: 0, w: 2, h: 7 },
+        { r: 2, c: 10, w: 2, h: 7 },
+        { r: 2, c: 4, w: 4, h: 2 }
+      ]
+    },
+    square_ms: {
+      name: 'スクエアMS',
+      minR: 2, maxR: 8, minC: 2, maxC: 8,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 2 },
+        { r: 9, c: 0, w: 12, h: 3 },
+        { r: 2, c: 0, w: 2, h: 7 },
+        { r: 2, c: 9, w: 3, h: 7 }
+      ]
+    },
+    rect_9x6: {
+      name: '中型6×9',
+      minR: 2, maxR: 10, minC: 2, maxC: 7,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 2 },
+        { r: 11, c: 0, w: 12, h: 1 },
+        { r: 2, c: 0, w: 2, h: 9 },
+        { r: 2, c: 8, w: 4, h: 9 }
+      ]
+    },
+    large_l: {
+      name: '邸宅L字',
+      minR: 1, maxR: 9, minC: 1, maxC: 9,
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 1 },
+        { r: 10, c: 0, w: 12, h: 2 },
+        { r: 1, c: 0, w: 1, h: 9 },
+        { r: 1, c: 10, w: 2, h: 9 },
+        { r: 1, c: 6, w: 4, h: 4 }
+      ]
+    },
+    large_u: {
+      name: '邸宅コの字',
+      minR: 1, maxR: 9, minC: 1, maxC: 9,
+      entranceSides: ['bottom', 'left', 'right'],
+      obstacles: [
+        { r: 0, c: 0, w: 12, h: 1 },
+        { r: 10, c: 0, w: 12, h: 2 },
+        { r: 1, c: 0, w: 1, h: 9 },
+        { r: 1, c: 10, w: 2, h: 9 },
+        { r: 1, c: 4, w: 4, h: 3 }
+      ]
     }
   };
   // 旧キー互換エイリアス
@@ -546,6 +775,55 @@
   LOT_DEFINITIONS.standard = LOT_DEFINITIONS.square_l;
   LOT_DEFINITIONS.mansion = LOT_DEFINITIONS.square_xl;
   LOT_DEFINITIONS.compact = LOT_DEFINITIONS.square_s;
+
+  function calcBaseLotAreaFromObstacles(obstacles) {
+    const obsSet = new Set();
+    if (Array.isArray(obstacles)) {
+      for (const obs of obstacles) {
+        if (!obs) continue;
+        const w = obs.w || 1;
+        const h = obs.h || 1;
+        for (let r = obs.r; r < obs.r + h; r++) {
+          for (let c = obs.c; c < obs.c + w; c++) {
+            if (r >= 0 && r < GRID && c >= 0 && c < GRID) obsSet.add(`${r},${c}`);
+          }
+        }
+      }
+    }
+    return Math.max(1, GRID * GRID - obsSet.size);
+  }
+
+  function calcBaseLotAreaFromLotKey(lotKey) {
+    const def = lotKey && LOT_DEFINITIONS[lotKey];
+    if (!def) return null;
+    return calcBaseLotAreaFromObstacles(def.obstacles);
+  }
+
+  function isGardenCoverageAllowed(stageOrProp) {
+    if (!stageOrProp) return false;
+    if (!Array.isArray(stageOrProp.requests) && typeof stageOrProp.allowGardenCoverage === 'boolean') {
+      return stageOrProp.allowGardenCoverage;
+    }
+    const locId = stageOrProp.location && stageOrProp.location.id;
+    if (locId === 'park_south' || locId === 'ocean_view' || locId === 'sakura_alley') {
+      return true;
+    }
+    const reqIds = [];
+    if (Array.isArray(stageOrProp.requests)) {
+      for (const r of stageOrProp.requests) {
+        if (r && r.id) reqIds.push(r.id);
+      }
+    }
+    if (Array.isArray(stageOrProp.optionalRequests)) {
+      for (const o of stageOrProp.optionalRequests) {
+        if (o && o.id) reqIds.push(o.id);
+      }
+    }
+    if (reqIds.some(id => id === 'garden_small' || id === 'garden_large' || id === 'opt-garden' || id === 'opt-garden-large')) {
+      return true;
+    }
+    return false;
+  }
 
   function pickEntranceForLot(lot, allowWide = false) {
     const isObstacle = (r, c) => {
@@ -619,11 +897,11 @@
   ============================================================ */
   const UPGRADE_CONFIG = {
     sales: [
-      { level: 1, name: '町の小さな設計所', mult: 1.0,  cost: 0,   desc: '希望家賃 ×1.0' },
-      { level: 2, name: '地元で話題の事務所', mult: 1.15, cost: 300, desc: '希望家賃 +15%' },
-      { level: 3, name: 'エリア屈指の実力派', mult: 1.30, cost: 800, desc: '希望家賃 +30%' },
-      { level: 4, name: '有名アーキテクト',   mult: 1.45, cost: 1800,desc: '希望家賃 +45%' },
-      { level: 5, name: '一流デザインファーム', mult: 1.60, cost: 4000,desc: '希望家賃 +60%' },
+      { level: 1, name: '町の小さな設計所', mult: 1.00, cost: 0,    desc: '成約家賃 標準 (×1.00)' },
+      { level: 2, name: '地元で話題の事務所', mult: 1.06, cost: 300,  desc: '成約家賃 +6% ＆ 再入居率 +2%' },
+      { level: 3, name: 'エリア屈指の実力派', mult: 1.12, cost: 800,  desc: '成約家賃 +12% ＆ 再入居率 +4%' },
+      { level: 4, name: '有名アーキテクト',   mult: 1.18, cost: 1800, desc: '成約家賃 +18% ＆ 再入居率 +6%' },
+      { level: 5, name: '一流デザインファーム', mult: 1.25, cost: 4000, desc: '成約家賃 +25% ＆ 再入居率 +8%' },
     ],
     brand: [
       { level: 1, name: '無名・開業直後',   cost: 0,   desc: '単身 70% / DINKS 30%' },
@@ -845,9 +1123,9 @@
       name: '営業交渉',
       icon: 'ph-briefcase',
       desc: [
-        '目標家賃超過による不満ペナルティを 30% 軽減',
-        '目標家賃超過による不満ペナルティを 50% 軽減',
-        '目標家賃超過による不満ペナルティを 75% 軽減'
+        '成約家賃 +5% ＆ 空室からの再入居率 +4%',
+        '成約家賃 +10% ＆ 空室からの再入居率 +8%',
+        '成約家賃 +15% ＆ 空室からの再入居率 +12%'
       ],
       salary: [0.8, 2.5, 5.5]
     },
@@ -944,6 +1222,17 @@
       }
     }
     return maxLv;
+  }
+
+  function getSalesRentMultiplier() {
+    const salesLv = (GameState && GameState.company && GameState.company.salesLevel) || 1;
+    const def = UPGRADE_CONFIG.sales[Math.max(0, Math.min(UPGRADE_CONFIG.sales.length - 1, salesLv - 1))];
+    return (def && typeof def.mult === 'number') ? def.mult : 1.0;
+  }
+
+  function getNegotiatorRentMultiplier() {
+    const negLv = getStaffSkillLevel('negotiator');
+    return [1.00, 1.05, 1.10, 1.15][negLv] || 1.00;
   }
 
   function hasStaffBuff(skillId) {
@@ -1112,7 +1401,7 @@
       id: 'bath_maniac',
       minBrand: 2,
       clientType: 'single',
-      lotPool: ['square_s', 'wide_rect', 'mini_l', 'convex_t'],
+      lotPool: ['square_xxs', 'mini_l_s', 'rect_4x5', 'square_xs'],
       client: {
         name: '湯川 哲郎',
         avatar: '🛁',
@@ -1136,7 +1425,7 @@
       id: 'dining_toilet',
       minBrand: 2,
       clientType: 'dinks',
-      lotPool: ['square_s', 'square_m', 'wide_rect', 'corner_cut'],
+      lotPool: ['rect_4x6', 'square_xs', 'compact_l', 'mini_l'],
       client: {
         name: '便座 崇',
         avatar: '🧻',
@@ -1160,7 +1449,7 @@
       id: 'shinobi_secret',
       minBrand: 3,
       clientType: 'single',
-      lotPool: ['square_m', 'narrow_strip', 'l_shape'],
+      lotPool: ['rect_4x5', 'rect_4x6', 'square_xs', 'compact_l'],
       client: {
         name: '霧隠 翔',
         avatar: '🥷',
@@ -1184,7 +1473,7 @@
       id: 'dracul_dark',
       minBrand: 3,
       clientType: 'dinks',
-      lotPool: ['square_m', 'square_l', 'l_shape'],
+      lotPool: ['square_xs', 'compact_l', 'mini_l', 'square_s'],
       client: {
         name: 'ドラクル伯爵',
         avatar: '🧛',
@@ -1209,7 +1498,7 @@
       id: 'sento_daimyo',
       minBrand: 3,
       clientType: 'family',
-      lotPool: ['square_l', 'square_xl', 'u_shape'],
+      lotPool: ['wide_rect', 'mid_l', 'square_ms', 'crank'],
       client: {
         name: '富士山 豪',
         avatar: '♨️',
@@ -1233,7 +1522,7 @@
       id: 'infinity_sennin',
       minBrand: 4,
       clientType: 'family',
-      lotPool: ['square_l', 'square_xl', 'courtyard'],
+      lotPool: ['mid_courtyard', 'mid_u', 'square_ms', 'crank'],
       client: {
         name: '永田 ループ',
         avatar: '🧘',
@@ -1257,7 +1546,7 @@
       id: 'mystery_writer',
       minBrand: 2,
       clientType: 'dinks',
-      lotPool: ['square_m', 'square_l', 'narrow_strip', 'l_shape'],
+      lotPool: ['micro_pencil', 'compact_l', 'mini_l', 'rect_7x5'],
       client: {
         name: '綾辻 霧人',
         avatar: '🕵️',
@@ -1284,14 +1573,16 @@
 
   function generateStage(level = 0, overrideType = null, specialTemplate = null, stageOpts = null) {
     let clientType = 'single';
-    let lotKey = 'square_s';
+    let lotKey = 'square_xxs';
     let allowWide = false;
+    const singleSubRoll = Math.random();
 
     const pickFrom = (arr) => arr[Math.floor(Math.random() * arr.length)];
-    const pickSingleLot = () => pickFrom(['square_xs', 'square_s', 'micro_pencil', 'mini_l', 'wide_rect', 'narrow_strip', 'convex_t']);
-    const pickDinksLot = () => pickFrom(['square_s', 'square_m', 'narrow_strip', 'wide_rect', 'convex_t', 'crank', 'corner_cut', 'flag_lot', 'square_l', 'l_shape', 'u_shape']);
-    const pickFamilyLot = () => pickFrom(['square_m', 'square_l', 'corner_cut', 'crank', 'l_shape', 'u_shape', 'hourglass', 'courtyard', 'square_xl']);
-    const pickMansionLot = () => pickFrom(['square_xl', 'grand_step', 'courtyard', 'hourglass', 'u_shape', 'l_shape']);
+    const pickMinimalSingleLot = () => pickFrom(['micro_rect', 'pencil_s', 'mini_l_14', 'square_xxs']);
+    const pickSingleLot = () => pickFrom(['square_xxs', 'mini_l_s', 'rect_4x5', 'rect_4x6', 'square_xs']);
+    const pickDinksLot = () => pickFrom(['rect_4x6', 'square_xs', 'micro_pencil', 'compact_l', 'compact_u', 'mini_l', 'rect_7x5', 'square_s']);
+    const pickFamilyLot = () => pickFrom(['square_s', 'wide_rect', 'narrow_strip', 'convex_t', 'mid_courtyard', 'mid_l', 'mid_u', 'square_ms', 'crank']);
+    const pickMansionLot = () => pickFrom(['crank', 'flag_lot', 'corner_cut', 'square_m', 'large_l', 'large_u']);
 
     if (specialTemplate) {
       clientType = specialTemplate.clientType;
@@ -1301,43 +1592,43 @@
     } else if (overrideType) {
       clientType = overrideType;
       if (clientType === 'single') {
-        lotKey = pickSingleLot();
+        lotKey = singleSubRoll < 0.28 ? pickMinimalSingleLot() : pickSingleLot();
         allowWide = false;
       } else if (clientType === 'dinks') {
         lotKey = pickDinksLot();
         allowWide = false;
       } else if (clientType === 'family') {
         lotKey = pickFamilyLot();
-        allowWide = (lotKey === 'square_xl' && Math.random() < 0.5);
+        allowWide = false;
       } else { // mansion
         lotKey = pickMansionLot();
         allowWide = true;
       }
     } else if (level === 0) {
       clientType = 'single';
-      lotKey = Math.random() < 0.5 ? 'square_xs' : 'square_s';
+      lotKey = pickFrom(['square_xxs', 'rect_4x5']);
       allowWide = false;
     } else if (level === 1) {
       clientType = 'dinks';
-      lotKey = 'square_m';
+      lotKey = pickFrom(['square_xs', 'compact_l']);
       allowWide = false;
     } else if (level === 2) {
       clientType = 'family';
-      lotKey = Math.random() < 0.5 ? 'l_shape' : 'u_shape';
+      lotKey = pickFrom(['square_s', 'mid_l']);
       allowWide = false;
     } else {
       const roll = Math.random();
       const mansionChance = Math.min(0.35, 0.10 + (level - 3) * 0.04);
       if (roll < 0.25) {
         clientType = 'single';
-        lotKey = pickSingleLot();
+        lotKey = singleSubRoll < 0.28 ? pickMinimalSingleLot() : pickSingleLot();
       } else if (roll < 0.55) {
         clientType = 'dinks';
         lotKey = pickDinksLot();
       } else if (roll < 0.55 + (1 - 0.55 - mansionChance)) {
         clientType = 'family';
         lotKey = pickFamilyLot();
-        allowWide = (lotKey === 'square_xl' && Math.random() < 0.5);
+        allowWide = false;
       } else {
         clientType = 'mansion';
         lotKey = pickMansionLot();
@@ -1367,7 +1658,7 @@
       maxTurns = specialTemplate.maxTurns;
       customComboData = { ...specialTemplate.customCombo };
     } else if (clientType === 'single') {
-      const subRoll = Math.random();
+      const subRoll = singleSubRoll;
       if (subRoll < 0.28) {
         // ミニマリスト・苦学生 (ユニットバス歓迎・省スペース極小住宅)
         const names = ['草野 陸', '菅原 仁', '成田 陽葵', '西山 蓮'];
@@ -1769,12 +2060,6 @@
     const requests = reqKeys.map(k => ({ ...REQUEST_REGISTRY[k] }));
     const optionalRequests = optKeys.map(k => ({ ...REQUEST_REGISTRY[k] })).filter(Boolean);
 
-    // 営業力強化バフの適用 (Lv 1: +0%, Lv 2: +15%, Lv 3: +30%, Lv 4: +45%, Lv 5: +60%)
-    const salesLevel = (GameState && GameState.company && GameState.company.salesLevel) || 1;
-    const salesMultiplier = 1.0 + (salesLevel - 1) * 0.15;
-    initialBudget = Math.round(initialBudget * salesMultiplier);
-    targetRent = Math.round(targetRent * salesMultiplier * 10) / 10;
-
     let locationData = null;
     if (typeof DXStage2 !== 'undefined' && DXStage2.pickLocationForLot) {
       const opts = stageOpts || {};
@@ -1793,11 +2078,16 @@
       }
     }
 
-    return {
+    const baseLotCells = calcBaseLotAreaFromObstacles(lotDef.obstacles);
+    const stageObj = {
       id: level + 1,
       name: `${clientData.name} 様の依頼`,
       lotName: lotDef.name,
       lotType: lotKey,
+      baseLotCells: baseLotCells,
+      targetCoveragePct: 80,
+      rentBoostMult: 1.0,
+      usesCoverageModel: true,
       client: clientData,
       initialBudget: initialBudget,
       targetRent: targetRent,
@@ -1814,6 +2104,8 @@
       location: locationData,
       renovation: null
     };
+    stageObj.allowGardenCoverage = isGardenCoverageAllowed(stageObj);
+    return stageObj;
   }
 
   function pickClientTypeByBrand(brandLevel = 1) {
@@ -1906,6 +2198,21 @@
     if (stage.location && stage.location.id && typeof DXStage2 !== 'undefined' && DXStage2.buildLocationPayload) {
       stage.location = DXStage2.buildLocationPayload(stage.location.id, stage.location.side);
     }
+    if (!stage.competition) {
+      if (stage.baseLotCells === undefined) {
+        if (Array.isArray(stage.obstacles)) {
+          stage.baseLotCells = calcBaseLotAreaFromObstacles(stage.obstacles);
+        } else if (stage.lotType && LOT_DEFINITIONS[stage.lotType]) {
+          stage.baseLotCells = calcBaseLotAreaFromObstacles(LOT_DEFINITIONS[stage.lotType].obstacles);
+        } else {
+          stage.baseLotCells = 25;
+        }
+      }
+      if (stage.targetCoveragePct === undefined) stage.targetCoveragePct = 80;
+      stage.allowGardenCoverage = isGardenCoverageAllowed(stage);
+      if (stage.rentBoostMult === undefined) stage.rentBoostMult = 1.0;
+      stage.usesCoverageModel = true;
+    }
     return stage;
   }
 
@@ -1949,15 +2256,20 @@
   let tutorialPracticeSnapshot = null;
 
   function createTutorialStage() {
-    const lotDef = LOT_DEFINITIONS.square_xs;
+    const lotDef = LOT_DEFINITIONS.tut_xxs || LOT_DEFINITIONS.square_xxs;
     const reqKeys = ['btsep', 'reach'];
     const optKeys = ['opt-kitchen'];
+    const baseLotCells = calcBaseLotAreaFromObstacles(lotDef.obstacles);
     return {
       id: 1,
       isTutorial: true,
       name: '佐藤 翼 様の依頼',
       lotName: lotDef.name,
-      lotType: 'square_xs',
+      lotType: 'tut_xxs',
+      baseLotCells: baseLotCells,
+      targetCoveragePct: 80,
+      rentBoostMult: 1.0,
+      usesCoverageModel: true,
       client: {
         name: '佐藤 翼',
         avatar: '👨‍🎓',
@@ -2384,10 +2696,17 @@
       }
     }
 
-    // 3. 会社知名度・営業力 (+5% 〜 +25%)
+    // 3. 会社知名度・営業力・営業交渉 (+5% 〜 +35%)
     const brandLv = (GameState && GameState.company && GameState.company.brandLevel) || 1;
     const salesLv = (GameState && GameState.company && GameState.company.salesLevel) || 1;
-    chance += (brandLv - 1) * 3 + (salesLv - 1) * 2;
+    const negLv = getStaffSkillLevel('negotiator');
+    chance += (brandLv - 1) * 3 + (salesLv - 1) * 2 + ([0, 4, 8, 12][negLv] || 0);
+
+    // 3.5 低活用（荒地残り）ペナルティ
+    if (p.usesCoverageModel && typeof p.coveragePct === 'number') {
+      if (p.coveragePct < 40) chance -= 15;
+      else if (p.coveragePct < 60) chance -= 10;
+    }
 
     // 4. 長期空室補正（3ヶ月目以降、+10%/月）
     const vm = p.vacantMonths || 1;
@@ -3134,6 +3453,60 @@
     };
   }
 
+  function calcCoverageMetrics(fp, stageOrProp) {
+    const safeFp = fp || { floorCells: 0, marginGardenCells: 0, encroachedCells: 0, occupiedArea: 0, hasPlacedPiece: false };
+    let baseLotCells = null;
+    if (stageOrProp && typeof stageOrProp.baseLotCells === 'number' && stageOrProp.baseLotCells > 0) {
+      baseLotCells = stageOrProp.baseLotCells;
+    } else if (stageOrProp && Array.isArray(stageOrProp.obstacles)) {
+      baseLotCells = calcBaseLotAreaFromObstacles(stageOrProp.obstacles);
+    } else if (stageOrProp && stageOrProp.lotType && LOT_DEFINITIONS[stageOrProp.lotType]) {
+      baseLotCells = calcBaseLotAreaFromObstacles(LOT_DEFINITIONS[stageOrProp.lotType].obstacles);
+    } else {
+      baseLotCells = Math.max(1, safeFp.occupiedArea || safeFp.floorCells || 16);
+    }
+
+    const floorCells = safeFp.floorCells || 0;
+    const marginGardenCells = safeFp.marginGardenCells || 0;
+    const encroachedCells = safeFp.encroachedCells || 0;
+    const insideLotFloorCells = Math.max(0, floorCells - encroachedCells);
+    const unusedLotCells = Math.max(0, baseLotCells - insideLotFloorCells - marginGardenCells);
+    const allowGardenCoverage = isGardenCoverageAllowed(stageOrProp);
+    const gardenCap = allowGardenCoverage ? Math.floor(baseLotCells * 0.35) : 0;
+    const countedGardenCells = allowGardenCoverage ? Math.min(marginGardenCells, gardenCap) : 0;
+    const effectiveCells = floorCells + countedGardenCells;
+    const hasPlaced = safeFp.hasPlacedPiece !== undefined ? safeFp.hasPlacedPiece : (floorCells > 0);
+    const coveragePct = hasPlaced ? Math.round((effectiveCells / Math.max(1, baseLotCells)) * 100) : 0;
+    const targetCoveragePct = (stageOrProp && typeof stageOrProp.targetCoveragePct === 'number') ? stageOrProp.targetCoveragePct : 80;
+
+    return {
+      baseLotCells,
+      insideLotFloorCells,
+      unusedLotCells,
+      allowGardenCoverage,
+      gardenCap,
+      countedGardenCells,
+      effectiveCells,
+      coveragePct,
+      targetCoveragePct,
+      coverageOk: coveragePct >= targetCoveragePct
+    };
+  }
+
+  function calcCoverageBonusDetail(coveragePct, targetCoveragePct = 80) {
+    const pct = Math.max(0, Number(coveragePct) || 0);
+    const target = Math.max(1, Number(targetCoveragePct) || 80);
+    if (pct < target) {
+      const basePart = Math.round((pct / target) * 50);
+      return { basePart, densityBonus: 0, total: basePart };
+    }
+    let densityBonus = 0;
+    if (pct >= 100) densityBonus = 5;
+    else if (pct >= 95) densityBonus = 3;
+    else if (pct >= 90) densityBonus = 2;
+    return { basePart: 50, densityBonus, total: 50 + densityBonus };
+  }
+
   function calcPropertyStats(p) {
     const targetRent = p.targetRent || 1;
     const baseRent = p.baseRent || (p.rent * 0.8) || 0;
@@ -3145,6 +3518,44 @@
     const amenityPenalty = p.amenityPenalty || 0;
     const isVacant = (p.vacantMonths || 0) > 0 || (p.vacancyTurns || 0) > 0;
     const fillChance = isVacant ? calcFillChance(p) : 0;
+
+    // 占有面積（最小長方形）・延床面積・余白庭・造成マス数・敷地活用率を先に算出
+    let floorCells = p.floorCells;
+    let marginGardenCells = p.marginGardenCells;
+    let maxGardenCluster = p.maxGardenCluster;
+    let encroachedCells = p.encroachCount || 0;
+    let bbox = p.bbox || null;
+    const targetG = p.propertyGrid || ((typeof grid !== 'undefined' && p === window.currentPropertyData) ? grid : null);
+    if (targetG) {
+      const fp = calcFootprintStats(targetG, encroachedCells);
+      if (floorCells === undefined) floorCells = fp.floorCells;
+      if (marginGardenCells === undefined) marginGardenCells = fp.marginGardenCells;
+      if (maxGardenCluster === undefined) maxGardenCluster = fp.maxGardenCluster;
+      encroachedCells = Math.max(encroachedCells, fp.encroachedCells);
+      if (!bbox) bbox = fp.bbox;
+    } else if (floorCells === undefined || marginGardenCells === undefined) {
+      floorCells = Math.max(8, Math.round((baseRent || 3) * 4));
+      marginGardenCells = 0;
+      maxGardenCluster = 0;
+    }
+    const occupiedArea = floorCells + marginGardenCells;
+
+    const usesCoverageModel = Boolean(p.usesCoverageModel);
+    const covMetrics = calcCoverageMetrics({
+      floorCells,
+      marginGardenCells,
+      encroachedCells,
+      occupiedArea,
+      hasPlacedPiece: floorCells > 0
+    }, p);
+    const covDetail = calcCoverageBonusDetail(
+      typeof p.coveragePct === 'number' ? p.coveragePct : covMetrics.coveragePct,
+      covMetrics.targetCoveragePct
+    );
+    const coveragePct = typeof p.coveragePct === 'number' ? p.coveragePct : covMetrics.coveragePct;
+    const unusedLotCells = usesCoverageModel
+      ? (typeof p.unusedLotCells === 'number' ? p.unusedLotCells : covMetrics.unusedLotCells)
+      : 0;
 
     // 初代か2代目以降かによるコンボ・家賃の切り替え
     const isOriginal = p.isOriginalTenant !== false; // 未定義は初代扱い
@@ -3160,48 +3571,61 @@
       }
     }
 
-    let rentBonus, reqBonus, comboBonus, optBonus, conciergeBonus, satisfaction;
-    if (isOriginal) {
-      // 1. 家賃ボーナス（見た目・挙動一致のため整数に丸める）
-      const rentRatio = currentRent / targetRent;
-      let rentPenalty = (rentRatio - 1.0) * 50;
-      const negLv = getStaffSkillLevel('negotiator');
-      if (rentPenalty > 0 && negLv > 0) {
-        const red = [0, 0.30, 0.50, 0.75][negLv] || 0.50;
-        rentPenalty *= (1 - red);
+    let rentBonus, coverageBonus, reqBonus, comboBonus, optBonus, conciergeBonus, satisfaction;
+    if (usesCoverageModel) {
+      coverageBonus = covDetail.total;
+      rentBonus = coverageBonus;
+      if (isOriginal) {
+        reqBonus = Math.round((satisfied / totalReq) * 50);
+        comboBonus = (goodC * 5) - (badC * 20);
+        let optBonusSum = 0;
+        if (p.satisfiedOptIds && Array.isArray(p.satisfiedOptIds)) {
+          for (const optId of p.satisfiedOptIds) {
+            optBonusSum += getOptionalReqBonus({ id: optId });
+          }
+        } else if (p.optionalSatisfied) {
+          const listLv = getStaffSkillLevel('listener');
+          const optPerReq = listLv > 0 ? ([0, 7, 10, 14][listLv] || 8) : 5;
+          optBonusSum = p.optionalSatisfied * optPerReq;
+        }
+        optBonus = optBonusSum;
+        const conLv = getStaffSkillLevel('concierge');
+        conciergeBonus = conLv > 0 ? ([0, 4, 8, 12][conLv] || 5) : 0;
+        satisfaction = coverageBonus + reqBonus + comboBonus + optBonus + conciergeBonus - amenityPenalty;
+      } else {
+        reqBonus = 50;
+        comboBonus = (goodC * 5) - (badC * 20);
+        optBonus = 0;
+        const conLv = getStaffSkillLevel('concierge');
+        conciergeBonus = conLv > 0 ? ([0, 4, 8, 12][conLv] || 5) : 0;
+        satisfaction = coverageBonus + reqBonus + comboBonus + conciergeBonus - amenityPenalty;
       }
+    } else if (isOriginal) {
+      // 旧セーブ互換（目標家賃モデル）
+      const rentRatio = currentRent / targetRent;
+      const rentPenalty = (rentRatio - 1.0) * 50;
       rentBonus = Math.round(50 - rentPenalty);
-
-      // 2. 依頼ボーナス（整数に丸める）
+      coverageBonus = rentBonus;
       reqBonus = Math.round((satisfied / totalReq) * 50);
-
-      // 3. コンボボーナス（整数）
       comboBonus = (goodC * 5) - (badC * 20);
-
-      // 4. 任意オプションボーナス (難易度ティア制: ライト3%/標準5%/エキスパート7% & 顧客リレーション)
       let optBonusSum = 0;
       if (p.satisfiedOptIds && Array.isArray(p.satisfiedOptIds)) {
         for (const optId of p.satisfiedOptIds) {
           optBonusSum += getOptionalReqBonus({ id: optId });
         }
       } else if (p.optionalSatisfied) {
-        // 後方互換性（既存セーブデータ用）
         const listLv = getStaffSkillLevel('listener');
         const optPerReq = listLv > 0 ? ([0, 7, 10, 14][listLv] || 8) : 5;
         optBonusSum = p.optionalSatisfied * optPerReq;
       }
       optBonus = optBonusSum;
-
-      // 5. おもてなしコンシェルジュ (Lv1:+4%, Lv2:+8%, Lv3:+12%)
       const conLv = getStaffSkillLevel('concierge');
       conciergeBonus = conLv > 0 ? ([0, 4, 8, 12][conLv] || 5) : 0;
-
-      // 満足度合計
       satisfaction = rentBonus + reqBonus + comboBonus + optBonus + conciergeBonus - amenityPenalty;
     } else {
-      // 2代目以降（一般市場入居者）:
-      // 適正相場家賃で入居するため家賃不満なし、基本要望は満点扱い
+      // 旧セーブ互換（2代目以降）
       rentBonus = 50;
+      coverageBonus = 50;
       reqBonus = 50;
       comboBonus = (goodC * 5) - (badC * 20);
       optBonus = 0;
@@ -3316,32 +3740,14 @@
 
     const nextRecruitRent = calcMarketRent(p, GameState.month);
 
-    // 占有面積（最小長方形）・延床面積・余白庭・造成マス数と月次維持管理費の計算
-    let floorCells = p.floorCells;
-    let marginGardenCells = p.marginGardenCells;
-    let maxGardenCluster = p.maxGardenCluster;
-    let encroachedCells = p.encroachCount || 0;
-    let bbox = p.bbox || null;
-    const targetG = p.propertyGrid || ((typeof grid !== 'undefined' && p === window.currentPropertyData) ? grid : null);
-    if (targetG) {
-      const fp = calcFootprintStats(targetG, encroachedCells);
-      if (floorCells === undefined) floorCells = fp.floorCells;
-      if (marginGardenCells === undefined) marginGardenCells = fp.marginGardenCells;
-      if (maxGardenCluster === undefined) maxGardenCluster = fp.maxGardenCluster;
-      encroachedCells = Math.max(encroachedCells, fp.encroachedCells);
-      if (!bbox) bbox = fp.bbox;
-    } else if (floorCells === undefined || marginGardenCells === undefined) {
-      floorCells = Math.max(8, Math.round((baseRent || 3) * 4));
-      marginGardenCells = 0;
-      maxGardenCluster = 0;
-    }
-    const occupiedArea = floorCells + marginGardenCells;
+    const gardenUnitRate = usesCoverageModel ? 0.05 : 0.06;
     const floorMaint = Math.round(floorCells * 0.04 * 100) / 100;
-    const gardenMaint = Math.round(marginGardenCells * 0.06 * 100) / 100;
+    const gardenMaint = Math.round(marginGardenCells * gardenUnitRate * 100) / 100;
+    const unusedMaint = Math.round(unusedLotCells * 0.08 * 100) / 100;
     const encroachMaint = Math.round(encroachedCells * 0.20 * 100) / 100;
     const locMaintMult = (p.location && typeof p.location.maintMult === 'number') ? p.location.maintMult : 1.0;
-    // 基礎維持費: 延床 0.04万/マス + 長方形内の余白庭 0.06万/マス + 造成区画 0.20万/マス (立地倍率適用・最低0.2万)
-    const rawBaseMaint = (floorCells * 0.04 + marginGardenCells * 0.06 + encroachedCells * 0.20) * locMaintMult;
+    // 基礎維持費: 延床 0.04万 + 占有内庭 0.05万(旧0.06) + 未活用空き地 0.08万 + 造成区画 0.20万 (立地倍率適用・最低0.2万)
+    const rawBaseMaint = (floorCells * 0.04 + marginGardenCells * gardenUnitRate + unusedLotCells * 0.08 + encroachedCells * 0.20) * locMaintMult;
     const baseMaintCost = Math.max(0.2, Math.round(rawBaseMaint * 10) / 10);
     const ageMaintMult = 1 + buildingAge * 0.04;
     // 経年老朽化による修繕維持費上昇: 1ヶ月あたり +4% (1年で+48%)
@@ -3384,6 +3790,16 @@
       buildingAge: buildingAge,
       tenantTenure: tenantTenure,
       rentBonus: rentBonus,
+      coverageBonus: coverageBonus,
+      coverageBaseBonus: covDetail.basePart,
+      coverageDensityBonus: covDetail.densityBonus,
+      coveragePct: coveragePct,
+      targetCoveragePct: covMetrics.targetCoveragePct,
+      allowGardenCoverage: covMetrics.allowGardenCoverage,
+      baseLotCells: covMetrics.baseLotCells,
+      countedGardenCells: covMetrics.countedGardenCells,
+      unusedLotCells: unusedLotCells,
+      usesCoverageModel: usesCoverageModel,
       reqBonus: reqBonus,
       comboBonus: comboBonus,
       optBonus: optBonus,
@@ -3403,6 +3819,7 @@
       bbox: bbox,
       floorMaint: floorMaint,
       gardenMaint: gardenMaint,
+      unusedMaint: unusedMaint,
       encroachMaint: encroachMaint,
       ageMaintMult: ageMaintMult,
       baseMaintCost: baseMaintCost,
@@ -3753,7 +4170,11 @@
         return true;
       } else if (ab.screen === 'game') {
         const _hdrT = document.getElementById('hdr-target-rent');
-        if (_hdrT && !(STAGE && STAGE.competition)) _hdrT.innerHTML = `${STAGE.targetRent.toFixed(1)}<span style="font-size:9px;color:var(--c-text2);">万</span>`;
+        if (_hdrT && !(STAGE && STAGE.competition)) {
+          const tgtPct = (STAGE && STAGE.targetCoveragePct) || 80;
+          const gardenMark = (typeof isGardenCoverageAllowed === 'function' && isGardenCoverageAllowed(STAGE)) ? '🌿' : '';
+          _hdrT.innerHTML = `0%<span style="font-size:9px;color:var(--c-text2);">/${tgtPct}%${gardenMark}</span>`;
+        }
         const mbt = document.getElementById('mission-banner-text');
         if (mbt) {
           const spPrefix = STAGE.customCombo ? `✨特注[${STAGE.customCombo.name}] ／ ` : '';

@@ -251,7 +251,10 @@
     Object.values(LOCATION_DEFS).forEach(def => {
       if (avoidIds.has(def.id)) return;
       if (def.id === 'station_front') {
-        const isCompactLot = ['square_xs', 'square_s', 'micro_pencil', 'wide_rect', 'narrow_strip', 'mini_l', 'square_m'].includes(lotKey);
+        const isCompactLot = [
+          'micro_rect', 'pencil_s', 'tut_xxs', 'mini_l_14', 'square_xxs', 'mini_l_s', 'rect_4x5', 'rect_4x6', 'rect_6x4', 'compact_l', 'compact_u',
+          'square_xs', 'square_s', 'micro_pencil', 'wide_rect', 'narrow_strip', 'mini_l', 'square_m'
+        ].includes(lotKey);
         if (!isCompactLot && clientType === 'mansion') return;
         candidates.push({ id: def.id, side: 'all', weight: isCompactLot ? 1.4 : 0.8 });
         return;
@@ -511,7 +514,7 @@
       summary: '古いUBを解体し、風呂・トイレ別＆独立洗面所へ再生！',
       minLevel: 1,
       clientType: 'single',
-      lotType: 'square_s',
+      lotType: 'rect_6x4',
       entranceCells: [{ r: 8, c: 5 }],
       entranceFacing: 'bottom',
       client: {
@@ -538,7 +541,7 @@
       summary: '「玄関直風呂」と「LDK直結トイレ」を解体して快適2LDKに！',
       minLevel: 1,
       clientType: 'dinks',
-      lotType: 'square_m',
+      lotType: 'rect_7x5',
       entranceCells: [{ r: 9, c: 5 }],
       entranceFacing: 'bottom',
       client: {
@@ -565,7 +568,7 @@
       summary: '赤い壁で塞がれた和室を解放し、古いUBから1LDKへ刷新！',
       minLevel: 1,
       clientType: 'single',
-      lotType: 'wide_rect',
+      lotType: 'square_xs',
       entranceCells: [{ r: 7, c: 5 }],
       entranceFacing: 'bottom',
       client: {
@@ -595,7 +598,7 @@
       summary: '玄関丸見え風呂＆危険動線のファミリー住宅を正常化！',
       minLevel: 2,
       clientType: 'family',
-      lotType: 'square_l',
+      lotType: 'rect_9x6',
       entranceCells: [{ r: 10, c: 5 }],
       entranceFacing: 'bottom',
       client: {
@@ -623,7 +626,7 @@
       summary: 'うなぎの寝床の玄関直風呂を撤去し、趣ある和モダン住宅へ！',
       minLevel: 2,
       clientType: 'dinks',
-      lotType: 'narrow_strip',
+      lotType: 'machiya_36',
       entranceCells: [{ r: 10, c: 5 }],
       entranceFacing: 'bottom',
       client: {
@@ -650,7 +653,7 @@
       summary: '南の公園ビューを塞ぐ古いUBを解体し、明るい公園ビューLDKへ！',
       minLevel: 2,
       clientType: 'family',
-      lotType: 'l_shape',
+      lotType: 'rect_6x7',
       locationId: 'park_south',
       locationSide: 'south',
       entranceCells: [{ r: 10, c: 2 }],
@@ -691,12 +694,32 @@
     const loc = tpl.locationId ? buildLocationPayload(tpl.locationId, tpl.locationSide) : null;
     const lockedCount = tpl.pieces.filter(p => p.locked).length;
     const removableCount = tpl.pieces.filter(p => !p.locked).length;
+    const obsList = lotDef.obstacles || [];
+    const obsSet = new Set();
+    obsList.forEach(o => {
+      const w = o.w || 1, h = o.h || 1;
+      for (let r = o.r; r < o.r + h; r++) {
+        for (let c = o.c; c < o.c + w; c++) {
+          if (r >= 0 && r < DEFAULT_GRID && c >= 0 && c < DEFAULT_GRID) obsSet.add(`${r},${c}`);
+        }
+      }
+    });
+    const baseLotCells = Math.max(1, DEFAULT_GRID * DEFAULT_GRID - obsSet.size);
+    const allowGardenCoverage = Boolean(
+      (loc && (loc.id === 'park_south' || loc.id === 'ocean_view' || loc.id === 'sakura_alley')) ||
+      [...reqList, ...optList].some(x => x && (x.id === 'garden_small' || x.id === 'garden_large' || x.id === 'opt-garden' || x.id === 'opt-garden-large'))
+    );
 
     return {
       id: level + 1,
       name: `${tpl.client.name} 様のリフォーム`,
       lotName: lotDef.name,
       lotType: tpl.lotType,
+      baseLotCells,
+      targetCoveragePct: 80,
+      allowGardenCoverage,
+      rentBoostMult: 1.0,
+      usesCoverageModel: true,
       client: { ...tpl.client },
       initialBudget,
       targetRent,
@@ -705,7 +728,7 @@
       entranceCol: tpl.entranceCells[0].c,
       entranceCells: tpl.entranceCells.map(pt => ({ ...pt })),
       entranceFacing: tpl.entranceFacing,
-      obstacles: lotDef.obstacles || [],
+      obstacles: obsList,
       requests: reqList,
       optionalRequests: optList,
       customCombo: null,

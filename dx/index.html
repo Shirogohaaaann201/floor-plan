@@ -848,7 +848,7 @@
                 <i class="ph-bold ph-map-pin"></i> 敷地のルール（白マス・✕マス・隣接）
               </div>
               <div class="help-wiki-body">
-                ・<strong>白いマス</strong>：通常の建築可能エリア。<br>
+                ・<strong>白いマス</strong>：通常の建築可能エリア。提供敷地を無駄なく使い切る（<strong>建ぺい率 80%以上</strong>、90/95/100%でさらに高評価＋5%まで加点）ほど満足度が上がり、荒地管理費も防げます。<br>
                 ・<strong>網掛け✕マス（敷地外・障害物）</strong>：置けない壁ではなく、<strong>高額な造成費</strong>＋<strong>毎月の重い維持費（通常の5倍：0.20万/マス）</strong>を払えば強引に拡張できる非常用スペースです（プレビューが黄色になり「確定 (+造成XX万)」と表示）。<br>
                 ・<strong>隣接必須（飛び地NG）</strong>：どのピースも、玄関か既に置いた部屋・廊下に<strong>1辺でも接していないと配置できません</strong>。
               </div>
@@ -860,7 +860,8 @@
               </div>
               <div class="help-wiki-body">
                 建物を囲う<strong>最小の長方形の内側</strong>にできた空きマス（✕マスは除外）が、自動的に緑枠の<strong>「庭」</strong>として認識されます。<br>
-                ※ L字やコの字型に囲って庭を作れる反面、庭にも<strong>毎月 0.06万/マス の維持費</strong>がかかります。
+                ・庭付き依頼や自然立地（公園・海・桜）の案件では、緑枠内の庭も<strong>敷地の35%まで活用率に加算</strong>されます（枠外の空き地は砂利の未活用地扱い）。<br>
+                ※ 庭には<strong>毎月 0.05万/マス</strong>、枠外に放置した未活用の空き地には<strong>毎月 0.08万/マス</strong>の維持費がかかります。
               </div>
             </div>
 
@@ -980,7 +981,7 @@
               </div>
               <div class="help-wiki-body">
                 ・<strong>生活設備と保証</strong>：トイレ未設置（満足度-25%）・浴室未設置（-15%）は大減点。入居初月は退去判定なし。初代で満足度100%超の分は退去率0%保証期間（120%超は2%=1ヶ月）になり、<strong>2代目以降（一般市場）は最初の3ヶ月間が退去率0%保証</strong>＆特注プレミアムが外れて<strong>市場家賃（年-8%、下限60%）</strong>になります。<br>
-                ・<strong>毎月の維持費</strong>：「延床 0.04万/マス ＋ 庭 0.06万/マス ＋ 造成区画 0.20万/マス」（最低0.2万）＋<strong>築1ヶ月ごとに +4%</strong>ずつ増加します（空室中は家賃0で維持費のみ発生）。
+                ・<strong>毎月の維持費</strong>：「延床 0.04万/マス ＋ 庭 0.05万/マス ＋ 未活用空き地 0.08万/マス ＋ 造成区画 0.20万/マス」（最低0.2万）＋<strong>築1ヶ月ごとに +4%</strong>ずつ増加します（空室中は家賃0で維持費のみ発生）。
               </div>
             </div>
           </div>
@@ -993,7 +994,7 @@
               </div>
               <div class="help-wiki-body">
                 ・<strong>ゲーム目標</strong>：オフィスを移転して<strong>Rank 5「本社自社ビル」</strong>へ到達し、さらに最高峰コンペ<strong>「4大大会 全4冠（金賞制覇）」を達成するとゲームクリア</strong>となります（クリア後もエンドレス継続可）。「施工実績・設計品質・累計家賃」で移転費が大幅割引され、各コンペ実績を満たすと上位オフィスや4大大会が解放されます。<br>
-                ・<strong>営業力（Lv1〜5）</strong>：依頼の予算・目標家賃が <strong>+15%/Lv（最大1.6倍）</strong> 上昇＋空室再入居率 <strong>+2%/Lv</strong>。<br>
+                ・<strong>営業力（Lv1〜5）</strong>：設計時の成約家賃が <strong>最大 +25%</strong> 上昇＋空室再入居率 <strong>+2%/Lv</strong>。<br>
                 ・<strong>ブランド（Lv1〜5）</strong>：富裕層・豪邸案件の出現率UP＋<strong>銀行融資枠 +200万/Lv</strong>＋空室再入居率 <strong>+3%/Lv</strong>。
               </div>
             </div>
@@ -1184,8 +1185,8 @@
       <div id="mission-stage2-info" style="display:none; margin-top:8px;"></div>
       <div class="stats-grid" style="margin-top:10px;">
         <div class="stat-item">
-          <div class="stat-label">目標家賃</div>
-          <div class="stat-value font-num" id="stat-rent">12.0<span class="stat-unit">万/月</span></div>
+          <div class="stat-label">目標活用</div>
+          <div class="stat-value font-num" id="stat-rent">80<span class="stat-unit">%</span></div>
         </div>
         <div class="stat-item">
           <div class="stat-label">敷地・玄関</div>
@@ -1246,8 +1247,8 @@
           <div class="target-rent-val font-num" id="realtime-rent-badge" style="color:var(--c-amber-lt); display:inline-block; transition:transform 0.2s, color 0.2s;">0.0<span style="font-size:9px;color:var(--c-text2);">万</span></div>
         </div>
         <div class="target-rent-wrap">
-          <div class="target-rent-label">目標家賃</div>
-          <div class="target-rent-val font-num" id="hdr-target-rent">12.0<span style="font-size:9px;color:var(--c-text2);">万</span></div>
+          <div class="target-rent-label">敷地活用</div>
+          <div class="target-rent-val font-num" id="hdr-target-rent">0%<span style="font-size:9px;color:var(--c-text2);">/80%</span></div>
         </div>
       </div>
       <div class="game-header-actions" style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
@@ -1822,16 +1823,16 @@
 
   <script src="pixel_assets.js?v=chibi2"></script>
   <script src="furniture_catalog.js?v=a3e"></script>
-  <script src="dx_stage2.js?v=a3e"></script>
-  <script src="dx_stage3.js?v=a3e"></script>
-  <script src="dx_deck.js?v=c1a"></script>
+  <script src="dx_stage2.js?v=d1"></script>
+  <script src="dx_stage3.js?v=d1"></script>
+  <script src="dx_deck.js?v=d1"></script>
   <script src="dx_staff.js?v=b2b"></script>
-  <script src="dx_events.js?v=b2a"></script>
-  <script src="dx_competition.js?v=c1c"></script>
+  <script src="dx_events.js?v=d1"></script>
+  <script src="dx_competition.js?v=d1"></script>
   <script src="pixel_env.js?v=env10"></script>
   <script src="pixel_renderer.js?v=env7"></script>
   <script src="pixel_office.js?v=b2a"></script>
-  <script src="game-1.js?v=c1c"></script>
-  <script src="game-2.js?v=c1c"></script>
+  <script src="game-1.js?v=d1"></script>
+  <script src="game-2.js?v=d1"></script>
 </body>
 </html>

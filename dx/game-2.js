@@ -1322,6 +1322,29 @@
     }
 
     rent += customBonusDiff;
+
+    // 営業力・営業交渉スキル・雑誌特集イベントの成約家賃補正（コンペ時は除外）
+    if (!(STAGE && STAGE.competition)) {
+      const salesMult = (typeof getSalesRentMultiplier === 'function') ? getSalesRentMultiplier() : 1.0;
+      if (salesMult > 1.001) {
+        rent *= salesMult;
+        normalRent *= salesMult;
+        reports.push({ icon:'ph-trend-up text-sky-500', text:`【営業力】ブランド成約家賃補正 (+${Math.round((salesMult - 1) * 100)}%)` });
+      }
+      const negMult = (typeof getNegotiatorRentMultiplier === 'function') ? getNegotiatorRentMultiplier() : 1.0;
+      if (negMult > 1.001) {
+        rent *= negMult;
+        normalRent *= negMult;
+        reports.push({ icon:'ph-briefcase text-indigo-500', text:`【営業交渉】成約家賃アップ (+${Math.round((negMult - 1) * 100)}%)` });
+      }
+      const boostMult = (STAGE && typeof STAGE.rentBoostMult === 'number') ? STAGE.rentBoostMult : 1.0;
+      if (boostMult > 1.001) {
+        rent *= boostMult;
+        normalRent *= boostMult;
+        reports.push({ icon:'ph-megaphone text-amber-500', text:`【特集タイアップ】受注案件家賃プレミアム (+${Math.round((boostMult - 1) * 100)}%)` });
+      }
+    }
+
     rent = Math.round(rent * 10) / 10;
     normalRent = Math.round(normalRent * 10) / 10;
     return { rent, normalRent, reports, optSatisfiedCount, satisfiedOptIds, amenityPenalty };
@@ -1421,19 +1444,19 @@
       if (unmetReqs && unmetReqs.length > 0) {
         return `「${unmetReqs[0].text}」が叶わなかったのは少し惜しいですが、全体としては悪くない間取りだと思います。`;
       }
-      return '家賃や配置で少し悩ましいところもありますが、概ね希望通りですし、納得して暮らせそうです。';
+      return '敷地の使い方や配置で少し悩ましいところもありますが、概ね希望通りですし、納得して暮らせそうです。';
     }
     if (satisfaction >= 50) {
       if (unmetReqs && unmetReqs.length > 0) {
         return `希望していた「${unmetReqs[0].text}」が入っていないのは正直残念ですが…生活はできるので今回は妥協して住んでみます。`;
       }
-      return '少し住みづらそうな気もしますが…まあ予算や敷地のこともありますし、工夫して暮らしてみます。';
+      return '少し住みづらそうな気もしますが…まあ敷地の形や予算のこともありますし、工夫して暮らしてみます。';
     }
     // 50%未満 (不満)
     if (unmetReqs && unmetReqs.length > 0) {
       return `私の出した「${unmetReqs[0].text}」などの希望、ちゃんと確認していただけましたか…？この間取りで暮らすのは正直厳しいです…`;
     }
-    return 'うーん…家賃と間取りのバランスが希望とかなりかけ離れていて、正直不満が残る結果です…';
+    return 'うーん…敷地活用と間取りのバランスが希望とかなりかけ離れていて、正直不満が残る結果です…';
   }
 
   /* ============================================================
@@ -1895,16 +1918,25 @@
     if (STAGE && STAGE.competition && window.DXCompetition) {
       window.DXCompetition.updateRealtimeFromGame(counts, combos, rentRes);
     } else {
+      const fp = calcFootprintStats(grid, encroachCount);
+      const cov = calcCoverageMetrics(fp, STAGE);
       const rentEl = document.getElementById('realtime-rent-badge');
       if (rentEl) {
-        const isCleared = STAGE && rent >= STAGE.targetRent;
         rentEl.innerHTML = `${rent.toFixed(1)}<span style="font-size:9px;color:var(--c-text2);">万</span>`;
         rentEl.style.transform = 'scale(1.18)';
         rentEl.style.color = '#fbbf24';
         setTimeout(() => {
           rentEl.style.transform = 'scale(1)';
-          rentEl.style.color = isCleared ? 'var(--c-emerald)' : 'var(--c-amber-lt)';
+          rentEl.style.color = (cov.coverageOk && rent > 0) ? 'var(--c-emerald)' : 'var(--c-amber-lt)';
         }, 200);
+      }
+      const hdrCovEl = document.getElementById('hdr-target-rent');
+      if (hdrCovEl) {
+        const gardenMark = cov.allowGardenCoverage ? '🌿' : '';
+        hdrCovEl.innerHTML = `${cov.coveragePct}%<span style="font-size:9px;color:var(--c-text2);">/${cov.targetCoveragePct}%${gardenMark}</span>`;
+        hdrCovEl.style.color = cov.coveragePct >= 100
+          ? '#fde047'
+          : (cov.coverageOk ? 'var(--c-emerald)' : 'var(--c-amber-lt)');
       }
     }
 
@@ -1949,8 +1981,6 @@
 
     const { rent, normalRent, reports, optSatisfiedCount, satisfiedOptIds, amenityPenalty } = calcRent(counts, combos, visited);
 
-    const isClear = rent >= STAGE.targetRent;
-    
     // 資金の正式確定は「物件を引き渡す」で行う（トランザクション確定方式）。
     // ここでは結果画面の中断状態をオートセーブする。
     saveActiveBuild('result');
@@ -1987,6 +2017,8 @@
     const totalSpentCost = Math.round((buildPiecePaidCost + buildRerollCost + buildWallRemoveCost + buildEncroachCost + (buildDemolishCost || 0)) * 10) / 10;
     const discountSaved = Math.max(0, Math.round((buildBaseCost - (buildPiecePaidCost - buildMirrorExtraCost - buildCycleExtraCost)) * 10) / 10);
     const fp = calcFootprintStats(grid, encroachCount);
+    const cov = calcCoverageMetrics(fp, STAGE);
+    const isClear = cov.coverageOk && satisfiedCount >= STAGE.requests.length;
     const preservedBaseCost = (STAGE && STAGE.renovation && typeof DXStage2 !== 'undefined' && DXStage2.calcPreservedBaseCost)
       ? DXStage2.calcPreservedBaseCost(grid)
       : 0;
@@ -1995,6 +2027,13 @@
       rent: rent,
       normalRent: normalRent,
       targetRent: STAGE.targetRent,
+      usesCoverageModel: true,
+      baseLotCells: cov.baseLotCells,
+      unusedLotCells: cov.unusedLotCells,
+      allowGardenCoverage: cov.allowGardenCoverage,
+      countedGardenCells: cov.countedGardenCells,
+      targetCoveragePct: cov.targetCoveragePct,
+      coveragePct: cov.coveragePct,
       baseRent: counts.totalBaseRent,
       baseCost: buildBaseCost,
       piecePaidCost: buildPiecePaidCost,
@@ -2175,16 +2214,15 @@
       badge.innerHTML = `<span class="flyer-stamp-top">満足度</span><span class="flyer-stamp-val font-num">${stampMeta.val}%</span><span class="flyer-stamp-sub">${stampMeta.sub}</span><span class="flyer-stamp-hint"><i class="ph-bold ph-info"></i>根拠</span>`;
     }
 
-    const diffVal = rent - STAGE.targetRent;
-    if (diffVal > 0) {
-      diff.textContent = `(希望額+${diffVal.toFixed(1)}万)`;
+    if (cov.coverageOk) {
+      const densityNote = cov.coveragePct >= 100
+        ? '・100%超'
+        : (cov.coveragePct >= 90 ? '・高密度' : '・目標達成');
+      diff.textContent = `(敷地活用 ${cov.coveragePct}%${densityNote})`;
       diff.className   = 'flyer-rent-diff clear';
-    } else if (diffVal < 0) {
-      diff.textContent = `(希望額-${Math.abs(diffVal).toFixed(1)}万)`;
-      diff.className   = 'flyer-rent-diff fail';
     } else {
-      diff.textContent = `(希望額通り)`;
-      diff.className   = 'flyer-rent-diff clear';
+      diff.textContent = `(敷地活用 ${cov.coveragePct}% / 目標${cov.targetCoveragePct}%)`;
+      diff.className   = 'flyer-rent-diff fail';
     }
     
     if (isTutResult) {
@@ -2399,13 +2437,17 @@
     if (mcq) mcq.textContent = STAGE.client.quote;
     
     // Update Stats
-    document.getElementById('stat-rent').innerHTML = `${STAGE.targetRent.toFixed(1)}<span class="stat-unit">万/月</span>`;
+    const missionLotCells = STAGE.baseLotCells || (Array.isArray(STAGE.obstacles) ? calcBaseLotAreaFromObstacles(STAGE.obstacles) : calcBaseLotAreaFromLotKey(STAGE.lotType)) || 16;
+    const tgtCov = STAGE.targetCoveragePct || 80;
+    const allowGardenCov = isGardenCoverageAllowed(STAGE);
+    const boostTag = (STAGE.rentBoostMult && STAGE.rentBoostMult > 1.01) ? ' <span style="font-size:10px; color:#fde047;">+18%</span>' : '';
+    document.getElementById('stat-rent').innerHTML = `${tgtCov}<span class="stat-unit">%${allowGardenCov ? ' 🌿庭OK' : ''}</span>${boostTag}`;
     
     const facingMap = { bottom: '南向き', top: '北向き', left: '西向き', right: '東向き' };
     const facingText = facingMap[STAGE.entranceFacing] || '南向き';
     const entSizeText = (STAGE.entranceCells && STAGE.entranceCells.length > 1) ? '（2マス玄関）' : '玄関';
     const lotNameEl = document.getElementById('stat-lot-name');
-    if (lotNameEl) lotNameEl.textContent = STAGE.lotName || 'スクエアL';
+    if (lotNameEl) lotNameEl.textContent = `${STAGE.lotName || 'スクエアL'} (${missionLotCells}ﾏｽ)`;
     const entFacingEl = document.getElementById('stat-entrance-facing');
     if (entFacingEl) entFacingEl.textContent = `${facingText}${entSizeText}`;
 
@@ -2583,7 +2625,16 @@
     
     // Update Header UI
     updateCompanyUI();
-    const _hdrT = document.getElementById('hdr-target-rent'); if (_hdrT && !(STAGE && STAGE.competition)) _hdrT.innerHTML = `${STAGE.targetRent.toFixed(1)}<span style="font-size:9px;color:var(--c-text2);">万</span>`;
+    const _hdrT = document.getElementById('hdr-target-rent');
+    if (_hdrT && !(STAGE && STAGE.competition)) {
+      const fpInit = calcFootprintStats(grid, encroachCount);
+      const covInit = calcCoverageMetrics(fpInit, STAGE);
+      const gardenMark = covInit.allowGardenCoverage ? '🌿' : '';
+      _hdrT.innerHTML = `${covInit.coveragePct}%<span style="font-size:9px;color:var(--c-text2);">/${covInit.targetCoveragePct}%${gardenMark}</span>`;
+      _hdrT.style.color = covInit.coveragePct >= 100
+        ? '#fde047'
+        : (covInit.coverageOk ? 'var(--c-emerald)' : 'var(--c-amber-lt)');
+    }
     if (window.DXCompetition && window.DXCompetition.syncGameScreenChrome) {
       window.DXCompetition.syncGameScreenChrome(STAGE);
     }
@@ -3215,8 +3266,10 @@
               </div>
             </div>
             <div style="text-align:right; flex-shrink:0;">
-              <div style="font-size:10px; color:var(--c-text2);">目標家賃</div>
-              <div class="font-num" style="font-size:16px; font-weight:900; color:var(--c-amber-lt);">${m.targetRent.toFixed(1)}<span style="font-size:10px; color:var(--c-text2); font-weight:normal;">万/月</span></div>
+              <div style="font-size:10px; color:var(--c-text2);">目標活用</div>
+              <div class="font-num" style="font-size:16px; font-weight:900; color:var(--c-amber-lt);">${m.targetCoveragePct || 80}<span style="font-size:10px; color:var(--c-text2); font-weight:normal;">%</span></div>
+              ${(typeof isGardenCoverageAllowed === 'function' && isGardenCoverageAllowed(m)) ? '<div style="font-size:9.5px; color:#86efac; font-weight:700;">🌿庭もOK</div>' : ''}
+              ${(m.rentBoostMult && m.rentBoostMult > 1.01) ? '<div style="font-size:9.5px; color:#fde047; font-weight:700;">📣家賃+18%</div>' : ''}
             </div>
           </div>
 
@@ -3225,7 +3278,7 @@
 
           <!-- Lot Specs Banner -->
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:11px; margin-bottom:8px; background:rgba(30,41,59,0.5); padding:8px 12px; border-radius:6px; border:1px solid rgba(255,255,255,0.05);">
-            <div><span style="color:var(--c-text2);">敷地タイプ:</span> <strong style="color:var(--c-text);">${m.lotName}</strong></div>
+            <div><span style="color:var(--c-text2);">敷地タイプ:</span> <strong style="color:var(--c-text);">${m.lotName} (${m.baseLotCells || (Array.isArray(m.obstacles) ? calcBaseLotAreaFromObstacles(m.obstacles) : calcBaseLotAreaFromLotKey(m.lotType)) || 16}ﾏｽ)</strong></div>
             <div><span style="color:var(--c-text2);">玄関:</span> <strong style="color:#fde047;">${facingText}玄関${entSizeText}</strong></div>
           </div>
           ${locNoteHtml}
@@ -4174,6 +4227,13 @@
       rent: rentToSave,
       normalRent: p.normalRent !== undefined ? p.normalRent : rentToSave,
       targetRent: p.targetRent || (STAGE ? STAGE.targetRent : 5.0),
+      usesCoverageModel: p.usesCoverageModel !== undefined ? !!p.usesCoverageModel : true,
+      baseLotCells: p.baseLotCells || (STAGE && STAGE.baseLotCells) || 16,
+      unusedLotCells: p.unusedLotCells !== undefined ? p.unusedLotCells : 0,
+      allowGardenCoverage: p.allowGardenCoverage !== undefined ? !!p.allowGardenCoverage : false,
+      countedGardenCells: p.countedGardenCells !== undefined ? p.countedGardenCells : 0,
+      targetCoveragePct: p.targetCoveragePct || (STAGE && STAGE.targetCoveragePct) || 80,
+      coveragePct: p.coveragePct !== undefined ? p.coveragePct : 0,
       baseRent: p.baseRent || 0,
       baseCost: p.baseCost !== undefined ? p.baseCost : 0,
       piecePaidCost: p.piecePaidCost !== undefined ? p.piecePaidCost : 0,
@@ -5379,10 +5439,14 @@
 
     if (key === 'maint') {
       const boxInfo = stats.bbox ? `（占有${stats.occupiedArea}マス・${stats.bbox.w}×${stats.bbox.h}枠）` : `（占有${stats.occupiedArea}マス）`;
+      const gardenRateLabel = stats.usesCoverageModel ? '0.05万' : '0.06万';
       const rows = [];
       rows.push(`<div style="display:flex; justify-content:space-between;"><span>延床面積 (${stats.floorCells}マス × 0.04万):</span><strong>-${stats.floorMaint.toFixed(2)}万</strong></div>`);
       if (stats.marginGardenCells > 0) {
-        rows.push(`<div style="display:flex; justify-content:space-between;"><span>占有内の余白庭 (${stats.marginGardenCells}マス × 0.06万):</span><strong>-${stats.gardenMaint.toFixed(2)}万</strong></div>`);
+        rows.push(`<div style="display:flex; justify-content:space-between;"><span>占有内の余白庭 (${stats.marginGardenCells}マス × ${gardenRateLabel}):</span><strong>-${stats.gardenMaint.toFixed(2)}万</strong></div>`);
+      }
+      if (stats.unusedLotCells > 0) {
+        rows.push(`<div style="display:flex; justify-content:space-between; color:#f97316;"><span>未活用の空き地 (${stats.unusedLotCells}マス × 0.08万):</span><strong>-${stats.unusedMaint.toFixed(2)}万</strong></div>`);
       }
       if (stats.encroachedCells > 0) {
         rows.push(`<div style="display:flex; justify-content:space-between; color:#d97706;"><span>造成区画ペナルティ (${stats.encroachedCells}マス × 0.20万):</span><strong>-${stats.encroachMaint.toFixed(2)}万</strong></div>`);
@@ -5471,9 +5535,28 @@
     const negLv = getStaffSkillLevel('negotiator');
     const rentVal = Number(p.rent || 0);
     const targetVal = Number(p.targetRent || 0);
-    let rentDesc = `基準50%（家賃 ${rentVal.toFixed(1)}万 / 希望 ${targetVal.toFixed(1)}万）`;
-    if (negLv > 0 && rentVal > targetVal) {
-      rentDesc += `・交渉人Lv${negLv}で減点軽減`;
+    let primarySatRow;
+    if (stats.usesCoverageModel) {
+      const densTxt = stats.coverageDensityBonus > 0 ? `＋高密度+${stats.coverageDensityBonus}%` : '';
+      const gardenNote = stats.allowGardenCoverage ? `・🌿庭${stats.countedGardenCells}ﾏｽ含む` : '';
+      const covDesc = `活用率 ${stats.coveragePct}% / 目標${stats.targetCoveragePct}%（基準${stats.coverageBaseBonus}%${densTxt}${gardenNote}）`;
+      primarySatRow = {
+        label: '敷地活用評価',
+        desc: covDesc,
+        val: `+${stats.coverageBonus}%`,
+        color: stats.coveragePct >= stats.targetCoveragePct ? '#16a34a' : '#d97706'
+      };
+    } else {
+      let rentDesc = `基準50%（家賃 ${rentVal.toFixed(1)}万 / 希望 ${targetVal.toFixed(1)}万）`;
+      if (negLv > 0 && rentVal > targetVal) {
+        rentDesc += `・交渉人Lv${negLv}で減点軽減`;
+      }
+      primarySatRow = {
+        label: '家賃評価',
+        desc: rentDesc,
+        val: `${stats.rentBonus >= 0 ? '+' : ''}${stats.rentBonus}%`,
+        color: stats.rentBonus >= 50 ? '#16a34a' : '#dc2626'
+      };
     }
 
     const satCnt = p.satisfiedCount !== undefined ? p.satisfiedCount : 0;
@@ -5494,12 +5577,7 @@
     });
 
     const rows = [
-      {
-        label: '家賃評価',
-        desc: rentDesc,
-        val: `${stats.rentBonus >= 0 ? '+' : ''}${stats.rentBonus}%`,
-        color: stats.rentBonus >= 50 ? '#16a34a' : '#dc2626'
-      },
+      primarySatRow,
       {
         label: '必須要望',
         desc: `達成 ${satCnt} / ${totReq}件（全達成で+50%）`,
@@ -5558,7 +5636,7 @@
       } else if (stats.satisfaction === 100) {
         noteEl.textContent = '🛡️ 満足度100%です。維持できれば早期退去のリスクを抑えられます。';
       } else {
-        noteEl.textContent = '⚠️ 100%未満だと毎月の退去リスクが発生します。希望家賃とのバランスや要望・コンボ達成で高められます。';
+        noteEl.textContent = '⚠️ 100%未満だと毎月の退去リスクが発生します。敷地活用率（目標80%以上）や要望・コンボ達成で高められます。';
       }
     }
 
@@ -5728,10 +5806,12 @@
     const conciergeStr = stats.conciergeBonus > 0 ? ` ＋ 接客 ${stats.conciergeBonus}%` : '';
     const amenityStr = stats.amenityPenalty > 0 ? ` − 設備欠陥 ${stats.amenityPenalty}%` : '';
     const comboOp = (stats.comboBonus >= 0) ? `＋ コンボ ${stats.comboBonus}%` : `− コンボ ${Math.abs(stats.comboBonus)}%`;
+    const firstLbl = stats.usesCoverageModel ? '敷地活用' : (stats.isOriginal ? '家賃' : '適正家賃');
+    const firstVal = stats.usesCoverageModel ? stats.coverageBonus : stats.rentBonus;
     if (stats.isOriginal) {
-      document.getElementById('pd-sat-breakdown').textContent = `満足度内訳: 家賃 ${stats.rentBonus}% ＋ 依頼 ${stats.reqBonus}% ${comboOp}${optStr}${conciergeStr}${amenityStr} ＝ ${stats.satisfaction}%`;
+      document.getElementById('pd-sat-breakdown').textContent = `満足度内訳: ${firstLbl} ${firstVal}% ＋ 依頼 ${stats.reqBonus}% ${comboOp}${optStr}${conciergeStr}${amenityStr} ＝ ${stats.satisfaction}%`;
     } else {
-      document.getElementById('pd-sat-breakdown').textContent = `満足度内訳: 適正家賃 ${stats.rentBonus}% ＋ 標準仕様 ${stats.reqBonus}% ${comboOp}${conciergeStr}${amenityStr} ＝ ${stats.satisfaction}%`;
+      document.getElementById('pd-sat-breakdown').textContent = `満足度内訳: ${firstLbl} ${firstVal}% ＋ 標準仕様 ${stats.reqBonus}% ${comboOp}${conciergeStr}${amenityStr} ＝ ${stats.satisfaction}%`;
     }
 
     // 2. 通算収支・投資回収パネルの更新 (維持費累計 paidMaint を反映)
@@ -6398,7 +6478,7 @@
 
       let actionHtml = '';
       if (isMax) {
-        actionHtml = `<div style="font-size:11px; color:var(--c-emerald); font-weight:bold; text-align:center; padding:8px; background:rgba(16,185,129,0.1); border-radius:6px; border:1px solid rgba(16,185,129,0.25);">★ 最大レベル（+60%）到達済み</div>`;
+        actionHtml = `<div style="font-size:11px; color:var(--c-emerald); font-weight:bold; text-align:center; padding:8px; background:rgba(16,185,129,0.1); border-radius:6px; border:1px solid rgba(16,185,129,0.25);">★ 最大レベル（成約家賃 +25%）到達済み</div>`;
       } else if (isLockedByOffice) {
         actionHtml = `
           <div style="font-size:11px; color:#f59e0b; padding:8px; background:rgba(245,158,11,0.1); border-radius:6px; border:1px solid rgba(245,158,11,0.25); margin-bottom:8px; line-height:1.4;">
@@ -6436,7 +6516,7 @@
           </span>
         </div>
         <div style="font-size:11px; color:#cbd5e1; margin-bottom:8px;">
-          現在: <strong>希望家賃 +${Math.round((curDef.mult - 1) * 100)}%</strong>
+          現在: <strong>成約家賃 +${Math.round((curDef.mult - 1) * 100)}%</strong>
         </div>
         ${actionHtml}
       `;
@@ -9909,6 +9989,9 @@ function updateHomeUI() {
         }
         if (st && !st.location && typeof DXStage2 !== 'undefined' && DXStage2.buildLocationPayload) {
           st.location = DXStage2.buildLocationPayload(cfg.locId, cfg.locId === 'station_front' ? 'all' : 'south');
+        }
+        if (st && typeof isGardenCoverageAllowed === 'function') {
+          st.allowGardenCoverage = isGardenCoverageAllowed(st);
         }
         return st;
       });

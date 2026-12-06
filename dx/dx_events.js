@@ -231,8 +231,8 @@
     const ev = ensureEventsState(state);
     if (!ev || !ev.nextMissionBoost || !Array.isArray(pool)) return pool;
     pool.forEach(st => {
-      if (st && typeof st.targetRent === 'number') {
-        st.targetRent = Math.round(st.targetRent * 1.18 * 10) / 10;
+      if (st) {
+        st.rentBoostMult = 1.18;
         st.isBoostedByPromo = true;
       }
     });
