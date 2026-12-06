@@ -3024,9 +3024,9 @@
       }
     }
 
-    // 1.6 立地環境演出（幹線道路の車走行／桜並木の花びら）
+    // 1.6 立地環境演出（幹線道路の車走行[DXEnv未使用時]／桜並木の花びら）
     if (loc && s2 && lotBounds) {
-      if (loc.id === 'highway_road') {
+      if (loc.id === 'highway_road' && !envMap) {
         const horiz = (loc.side === 'north' || loc.side === 'south');
         const bandRows = [];
         const bandCols = [];
