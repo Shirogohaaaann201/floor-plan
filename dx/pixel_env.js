@@ -151,9 +151,10 @@
       if (v < 94) return { type: 'vacant', variant: 0 };
       return { type: 'garden', variant: 0 };
     }
-    if (canBeParking && v < 26) return { type: 'parking', variant: 0 };
-    if (v < 56) return { type: 'parkette', variant: 0 };
-    if (v < 78) return { type: 'vacant', variant: 0 };
+    if (canBeParking && v < 24) return { type: 'parking', variant: 0 };
+    if (rc.w >= 2 && rc.h >= 2 && v >= 24 && v < 40) return { type: 'giant_tree', variant: 0 };
+    if (v < 64) return { type: 'parkette', variant: 0 };
+    if (v < 82) return { type: 'vacant', variant: 0 };
     return { type: 'garden', variant: 0 };
   }
 
@@ -465,20 +466,21 @@
       map.locRects.push({ ...rc, id: map.locRects.length });
     });
 
-    // 中庭（ロの字）＆敷地内の隅欠け・L字・コの字ポケットを「シンボル巨木」候補として抽出
+    // ロの字中庭＆隅切り変形ポケットのみシンボル候補（一般欠け区画は通常ランダム判定へ）
     const landmarkMask = new Array(g * g).fill(false);
-    const isFlagLot = (stageObj && stageObj.lotType === 'flag_lot');
+    const isCornerCut = (stageObj && stageObj.lotType === 'corner_cut');
     for (let r = 0; r < g; r++) {
       for (let c = 0; c < g; c++) {
         const idx = r * g + c;
         if (!groundMask[idx]) continue;
         const inBBox = r >= bounds.minR && r <= bounds.maxR && c >= bounds.minC && c <= bounds.maxC;
-        if (enclosed[idx] || (inBBox && !isFlagLot)) {
+        if (enclosed[idx] || (inBBox && isCornerCut)) {
           landmarkMask[idx] = true;
           groundMask[idx] = false;
         }
       }
     }
+    let giantTreeCount = 0;
     {
       const lSeen = new Array(g * g).fill(false);
       for (let sr = 0; sr < g; sr++) {
@@ -502,6 +504,10 @@
               if (!lSeen[ni] && landmarkMask[ni]) { lSeen[ni] = true; stack.push([nr, nc]); }
             });
           }
+          const isCty = Boolean(enclosed[sr * g + sc]);
+          const roll = rnd(seed, 'lm', sr, sc) % 100;
+          const kind = (isCty ? roll < 65 : (roll < 35 && giantTreeCount < 1)) ? 'tree' : 'pond';
+          if (kind === 'tree') giantTreeCount++;
           const lm = {
             id: map.landmarks.length,
             cells: comp,
@@ -511,7 +517,8 @@
             h: r1 - r0 + 1,
             cxUnit: (sumC / comp.length) + 0.5,
             cyUnit: (sumR / comp.length) + 0.5,
-            isCourtyard: Boolean(enclosed[sr * g + sc])
+            isCourtyard: isCty,
+            kind
           };
           map.landmarks.push(lm);
           comp.forEach(([cr, cc]) => {
@@ -526,6 +533,10 @@
     extractRects(groundMask).forEach(rc => {
       splitRect(rc, seed).forEach(sub => {
         let t = pickType(sub, seed, g, facingDir, isStationDistrict);
+        if (t.type === 'giant_tree') {
+          if (giantTreeCount >= 1) t = { type: 'parkette', variant: 0 };
+          else giantTreeCount++;
+        }
         if (t.type === 'parking') {
           if (parkingCount >= 2) t = { type: isStationDistrict ? 'shop_row' : 'parkette', variant: 0 };
           else parkingCount++;
@@ -625,7 +636,7 @@
     speckle(ctx, x, y, cs, r, c, ['#e8e5de', '#cfcabf'], 2, 2);
     const cb = 3 * u;
     const edge = cellInfo.k >= 1 ? '#9ca3af' : '#94a3b8';
-    if (!cellInfo.isCrossing) {
+    if (!cellInfo.isCrossing && !cellInfo.parkJoin) {
       if (facingDir === 'bottom') { fr(ctx, x, y + cs - cb, cs, cb, edge); fr(ctx, x, y + cs - cb, cs, u, '#e5e7eb'); }
       if (facingDir === 'top') { fr(ctx, x, y, cs, cb, edge); fr(ctx, x, y + cb - u, cs, u, '#e5e7eb'); }
       if (facingDir === 'right') { fr(ctx, x + cs - cb, y, cb, cs, edge); fr(ctx, x + cs - cb, y, u, cs, '#e5e7eb'); }
@@ -642,7 +653,7 @@
       fr(ctx, x, y, cs, cs, '#b9c97c');
       speckle(ctx, x, y, cs, r, c, ['#a8b96a', '#c9d68c', '#a48a5a'], 7, 4);
       if (rnd('vc', r, c, rect.id) % 3 === 0) fr(ctx, x + 6 * u, y + 8 * u, 9 * u, 5 * u, '#b49a69');
-    } else if (rect.type === 'courtyard' || rect.type === 'parkette') {
+    } else if (rect.type === 'courtyard' || rect.type === 'parkette' || rect.type === 'giant_tree') {
       fr(ctx, x, y, cs, cs, '#7fbf63');
       speckle(ctx, x, y, cs, r, c, ['#73b258', '#92cf74', '#fde68a'], 6, 8);
     } else if (rect.type === 'station_pocket' || rect.type === 'shop_row' || rect.type === 'shop_building' || rect.type === 'shop_strip') {
@@ -691,13 +702,8 @@
       return true;
     }
     if (cellInfo.t === 'loc_park') {
-      const u = cs / 24;
       fr(ctx, x, y, cs, cs, '#6cb75c');
       speckle(ctx, x, y, cs, r, c, ['#5ea64e', '#7ec66d', '#fef08a'], 5, 12);
-      if (r > 0 && map.cells[(r - 1) * map.g + c]?.t !== 'loc_park') {
-        fr(ctx, x, y, cs, 2.5 * u, '#b8ab96');
-        fr(ctx, x, y, cs, u, '#8c765a');
-      }
       return true;
     }
     if (cellInfo.t === 'loc_station') {
@@ -796,12 +802,17 @@
     pr(1.6, -2.6 + oy, 1.0, 1.0, dotCol);
   }
 
-  // 中庭（ロの字）・隅欠け用 シンボル巨木（太幹＋根張り＋22x22多冠ドット絵）
+  // 中庭（ロの字）・変形ポケット用 シンボル大木 / 石池（幅に収まるスケール）
   function drawLandmarkTree(ctx, lm, cs, map) {
     const u = cs / 24;
     const cx = lm.cxUnit * cs;
     const cy = lm.cyUnit * cs;
-    const r = Math.min(1.48 * cs, Math.max(0.95 * cs, Math.sqrt(lm.area) * 0.44 * cs));
+    if (lm.kind === 'pond') {
+      drawPixelPond(ctx, cx, cy, Math.min(lm.w, lm.h) * cs * 0.56);
+      return;
+    }
+    const maxR = Math.max(0.75 * cs, Math.min(lm.w, lm.h) * 0.44 * cs);
+    const r = Math.min(1.42 * cs, maxR, Math.max(0.86 * cs, Math.sqrt(lm.area) * 0.40 * cs));
     const p = Math.max(1.2, (r * 2) / 20);
     const pr = (gx, gy, gw, gh, col) => fr(ctx, cx + gx * p, cy + gy * p, gw * p, gh * p, col);
     const isSakura = map.locId === 'sakura_alley';
@@ -1206,16 +1217,27 @@
     }
   }
 
+  function drawPixelPond(ctx, cx, cy, size) {
+    const p = Math.max(1, size / 18);
+    const pr = (gx, gy, gw, gh, col) => fr(ctx, cx + gx * p, cy + gy * p, gw * p, gh * p, col);
+    pr(-7, -5, 14, 10, '#44403c');
+    pr(-8, -3, 16, 6, '#44403c');
+    pr(-6.5, -4.5, 13, 9, '#a8a29e');
+    pr(-7.5, -2.5, 15, 5, '#78716c');
+    pr(-5.5, -3.5, 11, 7, '#0369a1');
+    pr(-6.5, -1.8, 13, 3.6, '#0284c7');
+    pr(-4.5, -2.5, 9, 4.5, '#38bdf8');
+    pr(-3.5, -1.5, 3, 1.2, '#e0f2fe');
+    pr(1.5, 0.5, 2, 1.0, '#bae6fd');
+  }
+
   function drawCourtyard(ctx, rect, cs, map) {
     const u = cs / 24;
     const px = rect.c * cs, py = rect.r * cs, pw = rect.w * cs, ph = rect.h * cs;
     if (rect.w * rect.h >= 4 && rnd(map.seed, 'pond', rect.id) % 2 === 0) {
-      const cx = px + pw / 2, cy = py + ph / 2;
-      circle(ctx, cx, cy, Math.min(pw, ph) * 0.26, '#2e86c1');
-      circle(ctx, cx - u, cy - u, Math.min(pw, ph) * 0.19, '#5dade2');
-      dot(ctx, cx - 4 * u, cy - 4 * u, 2 * u, '#d6eaf8');
+      drawPixelPond(ctx, px + pw / 2, py + ph / 2, Math.min(pw, ph) * 0.72);
     } else {
-      drawTree(ctx, px + pw / 2, py + ph / 2, Math.min(pw, ph) * 0.32, rnd(map.seed, 'ct', rect.id) % 2);
+      drawTree(ctx, px + pw / 2, py + ph / 2, Math.min(pw, ph) * 0.34, rnd(map.seed, 'ct', rect.id) % 2);
     }
     drawBench(ctx, px + 3 * u, py + ph - 8 * u, cs);
   }
@@ -1311,6 +1333,13 @@
     const u = cs / 24;
     const px = rect.c * cs, py = rect.r * cs, pw = rect.w * cs, ph = rect.h * cs;
     const m = 3 * u;
+    for (let i = 0; i < rect.w * rect.h * 2; i++) {
+      const hv = rnd(map.seed, 'w', rect.id, i);
+      const wx = px + ((hv % 100) / 100) * (pw - 6 * u) + 3 * u;
+      const wy = py + (((hv >>> 7) % 100) / 100) * (ph - 6 * u) + 3 * u;
+      fr(ctx, wx, wy, u * 1.5, u * 2.5, '#65a30d');
+      fr(ctx, wx + u, wy - u, u, u * 2, '#84cc16');
+    }
     ctx.save();
     ctx.strokeStyle = '#facc15';
     ctx.lineWidth = Math.max(1, u * 1.2);
@@ -1334,13 +1363,6 @@
       ctx.textBaseline = 'middle';
       ctx.fillText('売地', sx + 5 * u, sy + 4.2 * u);
       ctx.restore();
-    }
-    for (let i = 0; i < rect.w * rect.h * 2; i++) {
-      const hv = rnd(map.seed, 'w', rect.id, i);
-      const wx = px + ((hv % 100) / 100) * (pw - 6 * u) + 3 * u;
-      const wy = py + (((hv >>> 7) % 100) / 100) * (ph - 6 * u) + 3 * u;
-      fr(ctx, wx, wy, u * 1.5, u * 2.5, '#65a30d');
-      fr(ctx, wx + u, wy - u, u, u * 2, '#84cc16');
     }
   }
 
@@ -1500,33 +1522,87 @@
     }
   }
 
-  function drawParkScene(ctx, map, cs) {
+  // 2.5D ドット絵石造り噴水（水盤・中央台座・噴き上げ水柱＆飛沫）
+  function drawParkFountain(ctx, fx, fy, cs, timeMs) {
+    const p = Math.max(1, cs / 20);
+    const pr = (gx, gy, gw, gh, col) => fr(ctx, fx + gx * p, fy + gy * p, gw * p, gh * p, col);
+    // 接地影＋石造水盤
+    pr(-11, 5, 22, 2.5, 'rgba(15,23,42,0.22)');
+    pr(-11, -5, 22, 10.5, '#334155');
+    pr(-12, -3, 24, 6.5, '#334155');
+    pr(-10, -4.5, 20, 9.5, '#94a3b8');
+    pr(-11, -2.5, 22, 5.5, '#cbd5e1');
+    pr(-10, 3.2, 20, 1.8, '#64748b'); // 水盤手前側面
+    // 水面
+    pr(-8.5, -3.0, 17, 5.6, '#0369a1');
+    pr(-9.5, -1.8, 19, 3.2, '#0284c7');
+    pr(-7.5, -2.2, 15, 3.6, '#0ea5e9');
+    // 水面波紋ピクセル
+    const shim = timeMs > 0 && (Math.floor(timeMs / 240) % 2 === 0);
+    pr(-6, -0.5, 3, 1, shim ? '#e0f2fe' : '#38bdf8');
+    pr(3, 0.2, 3, 1, shim ? '#38bdf8' : '#e0f2fe');
+    // 中央石台座
+    pr(-2.5, -5.5, 5, 5.5, '#475569');
+    pr(-1.8, -5.0, 3.6, 4.5, '#cbd5e1');
+    pr(-3.5, -4.2, 7, 1.6, '#94a3b8');
+    // 噴き上げる水柱・左右アーチ飛沫
+    pr(-1.2, -10.5, 2.4, 6.2, '#bae6fd');
+    pr(-0.6, -11.5, 1.2, 6.8, '#ffffff');
+    const dy = shim ? -1.0 : 0;
+    pr(-3.5, -9.5 + dy, 1.6, 1.6, '#ffffff');
+    pr(2.0, -9.5 + dy, 1.6, 1.6, '#ffffff');
+    pr(-5.2, -6.5 - dy, 1.4, 1.6, '#e0f2fe');
+    pr(3.8, -6.5 - dy, 1.4, 1.6, '#e0f2fe');
+  }
+
+  function drawParkScene(ctx, map, cs, timeMs) {
     const u = cs / 24;
+    const g = map.g;
+    const parkTrees = [];
+    // 公園入り口ゲート列（玄関に一番近い、または中央2マス）
+    const entCol = map.entrances[0] ? map.entrances[0].c : Math.floor(g / 2);
+
     map.locRects.forEach(rc => {
       const px = rc.c * cs, py = rc.r * cs, pw = rc.w * cs, ph = rc.h * cs;
+      const hasTopSidewalk = rc.r > 0 && map.cells[(rc.r - 1) * g + rc.c]?.t === 'sidewalk';
+      const gateC = Math.max(rc.c + 1, Math.min(rc.c + rc.w - 3, entCol - 1));
+
+      // 1. 公園北境界の木製柵＋2マス幅の公園入り口（樹より先に描画！）
+      if (rc.r > 0) {
+        const railY = py - u;
+        for (let cc = rc.c; cc < rc.c + rc.w; cc++) {
+          const cx = cc * cs;
+          const isGate = hasTopSidewalk && (cc === gateC || cc === gateC + 1);
+          if (isGate) {
+            fr(ctx, cx, py - 2 * u, cs, ph * 0.44, '#e7dbc3');
+          } else {
+            fr(ctx, cx, railY, cs, 2 * u, '#78350f');
+            fr(ctx, cx, railY + 0.4 * u, cs, u, '#b45309');
+            fr(ctx, cx + 3 * u, railY - 1.5 * u, 2 * u, 3.8 * u, '#451a03');
+            fr(ctx, cx + 15 * u, railY - 1.5 * u, 2 * u, 3.8 * u, '#451a03');
+          }
+        }
+        // 入り口両脇のみ石柱＆車止めボラード（計2本）
+        if (hasTopSidewalk) {
+          [gateC * cs - 2 * u, (gateC + 2) * cs - u].forEach(bx => {
+            fr(ctx, bx, py - 5 * u, 3 * u, 6 * u, '#334155');
+            fr(ctx, bx + 0.5 * u, py - 4 * u, 2 * u, 1.4 * u, '#facc15');
+          });
+        }
+      }
+
+      // 2. 連続園路＋ベンチ＋花壇＋噴水（低層オブジェクト）
       const pathY = py + ph * (rc.h >= 2 ? 0.44 : 0.52);
       const pathH = rc.h >= 2 ? 14 * u : 10 * u;
       fr(ctx, px, pathY - pathH / 2, pw, pathH, '#cbb997');
       fr(ctx, px, pathY - pathH / 2 + 1.5 * u, pw, pathH - 3 * u, '#e7dbc3');
-      const count = Math.max(2, Math.round(rc.w / 3.0));
-      const treeR = rc.h >= 2 ? 0.76 * cs : 0.58 * cs;
-      for (let i = 0; i < count; i++) {
-        const tx = px + ((i + 0.5) / count) * pw;
-        const ty = rc.h >= 2
-          ? ((i % 2 === 0) ? (py + ph * 0.28) : (py + ph * 0.76))
-          : (py + ph * 0.48);
-        drawTree(ctx, tx, ty, treeR, i % 2, false);
-      }
       if (rc.w >= 4) {
         const by = rc.h >= 2 ? (pathY - 12 * u) : (py + 3 * u);
         drawBench(ctx, px + pw * 0.28, by, cs);
         if (rc.w >= 8) drawBench(ctx, px + pw * 0.72, by, cs);
       }
       if (rc.w >= 6 && rc.h >= 2) {
-        const fx = px + pw * 0.5, fy = py + ph * 0.72;
-        circle(ctx, fx, fy, 11 * u, '#94a3b8');
-        circle(ctx, fx, fy, 8.5 * u, '#38bdf8');
-        circle(ctx, fx - 2 * u, fy - 2 * u, 3 * u, '#bae6fd');
+        drawParkFountain(ctx, px + pw * 0.5, py + ph * 0.76, cs, timeMs || 0);
       }
       [[px + 10 * u, py + ph - 6 * u], [px + pw - 22 * u, py + ph - 6 * u]].forEach(([bx, by]) => {
         if (bx > px && bx + 12 * u < px + pw && by > py) {
@@ -1537,29 +1613,21 @@
           dot(ctx, bx + 9 * u, by + u, 2 * u, '#f43f5e');
         }
       });
+
+      const count = Math.max(2, Math.round(rc.w / 3.0));
+      const treeR = rc.h >= 2 ? 0.74 * cs : 0.56 * cs;
+      for (let i = 0; i < count; i++) {
+        const tx = px + ((i + 0.5) / count) * pw;
+        const ty = rc.h >= 2
+          ? ((i % 2 === 0) ? (py + ph * 0.26) : (py + ph * 0.74))
+          : (py + ph * 0.48);
+        parkTrees.push({ tx, ty, r: treeR, tone: i % 2 });
+      }
     });
 
-    // 公園と歩道の接続ボラード（入り口）
-    const g = map.g;
-    for (let r = 0; r < g; r++) {
-      for (let c = 0; c < g; c++) {
-        const ci = map.cells[r * g + c];
-        if (!ci || ci.t !== 'sidewalk' || !ci.parkJoin) continue;
-        const x = c * cs, y = r * cs;
-        if (ci.parkJoin === 'bottom') {
-          fr(ctx, x + 5 * u, y + cs - 5 * u, 2.5 * u, 5 * u, '#475569');
-          fr(ctx, x + cs - 7.5 * u, y + cs - 5 * u, 2.5 * u, 5 * u, '#475569');
-          fr(ctx, x + 5 * u, y + cs - 4 * u, 2.5 * u, u, '#facc15');
-          fr(ctx, x + cs - 7.5 * u, y + cs - 4 * u, 2.5 * u, u, '#facc15');
-        } else if (ci.parkJoin === 'left') {
-          fr(ctx, x, y + 6 * u, 4 * u, 2.5 * u, '#475569');
-          fr(ctx, x, y + cs - 8.5 * u, 4 * u, 2.5 * u, '#475569');
-        } else if (ci.parkJoin === 'right') {
-          fr(ctx, x + cs - 4 * u, y + 6 * u, 4 * u, 2.5 * u, '#475569');
-          fr(ctx, x + cs - 4 * u, y + cs - 8.5 * u, 4 * u, 2.5 * u, '#475569');
-        }
-      }
-    }
+    // 3. Yソートして樹を最前面に描画（北の柵より確実に手前！）
+    parkTrees.sort((a, b) => a.ty - b.ty);
+    parkTrees.forEach(tr => drawTree(ctx, tr.tx, tr.ty, tr.r, tr.tone, false));
   }
 
   // 海と道路・歩道境界の太枠コンクリート防波堤＋黄黒バリケード＋転回補助線
@@ -2035,8 +2103,12 @@
             drawMailboxAt(ctx, x, y, cs, fd);
             continue;
           }
-          if (info.isCrossing || info.oceanEdges || info.sakuraJoin || info.parkJoin) continue;
+          if (info.isCrossing || info.oceanEdges || info.sakuraJoin) continue;
           const pos = info.along;
+          if (info.parkJoin) {
+            if (pos % 4 === 2) drawLamp(ctx, x + cs * 0.5, y + cs * 0.72, cs);
+            continue;
+          }
           // 街路樹・街灯・電柱をランダムではなく一定ピッチで規則配置
           if (pos % 4 === 0) {
             drawTree(ctx, x + cs * 0.5, y + cs * 0.52, 0.36 * cs, (pos >> 2) % 2, info.nearSakura);
@@ -2242,13 +2314,16 @@
       : { t: 0, gateClosed: 0, alarmOn: false, alarmBlink: false, mode: 'parked', u: 0 };
 
     if (map.locId === 'sakura_alley') drawSakuraScene(ctx, map, cs);
-    else if (map.locId === 'park_south') drawParkScene(ctx, map, cs);
     else if (map.locId === 'station_front') drawNorthStation(ctx, map, cs, tMs, crossingState);
     else if (map.locId === 'highway_road') drawHighwayScene(ctx, map, cs, tMs);
 
     map.rects.forEach(rect => {
       if (rect.type === 'courtyard') drawCourtyard(ctx, rect, cs, map);
-      else if (rect.type === 'house') drawHouse(ctx, rect, cs, map);
+      else if (rect.type === 'giant_tree') {
+        const px = (rect.c + rect.w * 0.5) * cs, py = (rect.r + rect.h * 0.5) * cs;
+        const r = Math.min(1.25 * cs, Math.min(rect.w, rect.h) * 0.42 * cs);
+        drawTree(ctx, px, py, r, rect.id % 2, map.locId === 'sakura_alley');
+      } else if (rect.type === 'house') drawHouse(ctx, rect, cs, map);
       else if (rect.type === 'shop_building') drawShopBuilding(ctx, rect, cs, map);
       else if (rect.type === 'shop_row') drawShopRow(ctx, rect, cs);
       else if (rect.type === 'shop_strip') drawShopStrip(ctx, rect, cs);
@@ -2262,6 +2337,7 @@
     if (map.landmarks) map.landmarks.forEach(lm => drawLandmarkTree(ctx, lm, cs, map));
 
     drawRoadFurniture(ctx, map, grid, cs, tMs, crossingState);
+    if (map.locId === 'park_south') drawParkScene(ctx, map, cs, tMs);
     if (map.locId === 'station_front') drawCrossingGatesAndSignals(ctx, map, cs, crossingState);
     if (map.locId === 'ocean_view') drawOceanPromenade(ctx, map, cs);
     drawEntrancePath(ctx, map, grid, cs);
