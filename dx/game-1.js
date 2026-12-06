@@ -4238,24 +4238,27 @@
   function getPieceCost(piece, mirrored = false, overrideCycle = null) {
     if (!piece) return 0;
     let base = piece.cost || 0;
-    const plumbLv = getStaffSkillLevel('plumber');
-    if (plumbLv > 0 && (piece.cat === T.BATH || piece.cat === T.TOILET || piece.cat === T.WASHROOM)) {
-      const discount = [0, 0.90, 0.80, 0.70][plumbLv] || 0.90;
-      base *= discount;
-    }
-    const storeLv = getStaffSkillLevel('storage_master');
-    if (storeLv > 0 && piece.cat === T.CLOSET) {
-      const discount = [0, 0.70, 0.50, 0.00][storeLv] !== undefined ? [0, 0.70, 0.50, 0.00][storeLv] : 0.50;
-      base *= discount;
-    }
-    const brokerLv = getStaffSkillLevel('broker');
-    if (brokerLv > 0) {
-      const discount = [0, 0.95, 0.90, 0.85][brokerLv] || 0.95;
-      base *= discount;
+    const isComp = Boolean(STAGE && STAGE.competition);
+    if (!isComp) {
+      const plumbLv = getStaffSkillLevel('plumber');
+      if (plumbLv > 0 && (piece.cat === T.BATH || piece.cat === T.TOILET || piece.cat === T.WASHROOM)) {
+        const discount = [0, 0.90, 0.80, 0.70][plumbLv] || 0.90;
+        base *= discount;
+      }
+      const storeLv = getStaffSkillLevel('storage_master');
+      if (storeLv > 0 && piece.cat === T.CLOSET) {
+        const discount = [0, 0.70, 0.50, 0.00][storeLv] !== undefined ? [0, 0.70, 0.50, 0.00][storeLv] : 0.50;
+        base *= discount;
+      }
+      const brokerLv = getStaffSkillLevel('broker');
+      if (brokerLv > 0) {
+        const discount = [0, 0.95, 0.90, 0.85][brokerLv] || 0.95;
+        base *= discount;
+      }
     }
     const pCycle = overrideCycle !== null ? overrideCycle : (piece.deckCycle || 1);
     base *= getCycleMultiplier(pCycle);
-    if (window.DXEvents && typeof window.DXEvents.getBuildCostMultiplier === 'function') {
+    if (!isComp && window.DXEvents && typeof window.DXEvents.getBuildCostMultiplier === 'function') {
       base *= window.DXEvents.getBuildCostMultiplier(GameState);
     }
     if (!mirrored) {

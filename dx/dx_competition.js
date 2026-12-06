@@ -135,7 +135,7 @@
       requiredPieces: [],
       entryFee: 15,
       prizes: { bronze: 15, silver: 35, gold: 65 },
-      lotPool: ['square_s', 'square_m', 'wide_rect', 'mini_l'],
+      lotPool: ['rect_4x6', 'rect_6x4', 'square_xs', 'compact_l'],
       locationPool: ['park_south', 'station_front', 'sakura_alley'],
       budgetOptions: [84, 88, 92],
       maxFloorOptions: null,
@@ -171,7 +171,7 @@
       requiredPieces: [],
       entryFee: 35,
       prizes: { bronze: 35, silver: 75, gold: 140 },
-      lotPool: ['square_xs', 'square_s', 'wide_rect', 'mini_l'],
+      lotPool: ['rect_4x5', 'rect_4x6', 'rect_6x4', 'square_xs'],
       locationPool: ['station_front', 'park_south', 'sakura_alley'],
       budgetOptions: [70, 74, 78],
       maxFloorOptions: null,
@@ -205,7 +205,7 @@
       requiredPieces: ['corr-i3'],
       entryFee: 35,
       prizes: { bronze: 35, silver: 75, gold: 140 },
-      lotPool: ['square_s', 'square_m', 'corner_cut', 'l_shape'],
+      lotPool: ['compact_l', 'compact_u', 'mini_l', 'square_s'],
       locationPool: ['park_south', 'sakura_alley', 'station_front'],
       budgetOptions: [96, 102, 108],
       maxFloorOptions: null,
@@ -239,7 +239,7 @@
       requiredPieces: ['closet-2'],
       entryFee: 35,
       prizes: { bronze: 35, silver: 75, gold: 140 },
-      lotPool: ['square_s', 'square_m', 'convex_t', 'wide_rect'],
+      lotPool: ['compact_l', 'mini_l', 'rect_7x5', 'square_s'],
       locationPool: ['highway_road', 'station_front', 'park_south'],
       budgetOptions: [94, 100, 106],
       maxFloorOptions: null,
@@ -273,7 +273,7 @@
       requiredPieces: [],
       entryFee: 35,
       prizes: { bronze: 35, silver: 75, gold: 140 },
-      lotPool: ['square_m', 'corner_cut', 'l_shape', 'u_shape'],
+      lotPool: ['square_s', 'wide_rect', 'rect_6x7', 'convex_t'],
       locationPool: ['park_south', 'sakura_alley', 'ocean_view'],
       budgetOptions: [112, 118, 124],
       maxFloorOptions: null,
@@ -302,7 +302,7 @@
       requiredPieces: ['ldk-l'],
       entryFee: 70,
       prizes: { bronze: 70, silver: 155, gold: 290 },
-      lotPool: ['square_xs', 'micro_pencil', 'narrow_strip', 'mini_l'],
+      lotPool: ['mini_l_14', 'pencil_s', 'square_xxs', 'rect_4x5'],
       locationPool: ['station_front', 'park_south', 'sakura_alley'],
       budgetOptions: [78, 84, 88],
       maxFloorOptions: [14, 15],
@@ -336,7 +336,7 @@
       requiredPieces: ['room-wa'],
       entryFee: 70,
       prizes: { bronze: 70, silver: 155, gold: 290 },
-      lotPool: ['square_m', 'square_l', 'l_shape', 'u_shape'],
+      lotPool: ['square_s', 'machiya_36', 'mid_l', 'mid_u'],
       locationPool: ['sakura_alley', 'park_south', 'ocean_view'],
       budgetOptions: [112, 118, 126],
       maxFloorOptions: null,
@@ -363,7 +363,7 @@
       requiredPieces: ['room-studio'],
       entryFee: 70,
       prizes: { bronze: 70, silver: 155, gold: 290 },
-      lotPool: ['square_s', 'square_m', 'crank', 'corner_cut'],
+      lotPool: ['compact_l', 'mini_l', 'rect_7x5', 'square_s'],
       locationPool: ['highway_road', 'station_front', 'ocean_view'],
       budgetOptions: [108, 116, 124],
       maxFloorOptions: null,
@@ -396,7 +396,7 @@
       requiredPieces: ['corr-t', 'closet-2'],
       entryFee: 70,
       prizes: { bronze: 70, silver: 155, gold: 290 },
-      lotPool: ['flag_lot', 'crank', 'hourglass', 'courtyard'],
+      lotPool: ['convex_t', 'mid_courtyard', 'mid_l', 'mid_u'],
       locationPool: ['highway_road', 'park_south', 'sakura_alley', 'ocean_view'],
       budgetOptions: [120, 128, 136],
       maxFloorOptions: null,
@@ -431,7 +431,7 @@
       requiredPieces: ['ldk-l', 'corr-t', 'closet-2'],
       entryFee: 140,
       prizes: { bronze: 140, silver: 310, gold: 580 },
-      lotPool: ['square_s', 'micro_pencil', 'narrow_strip', 'mini_l'],
+      lotPool: ['square_xxs', 'mini_l_s', 'rect_4x5', 'rect_4x6'],
       locationPool: ['station_front', 'highway_road', 'park_south'],
       budgetOptions: [92, 96, 100],
       maxFloorOptions: [16, 17],
@@ -465,7 +465,7 @@
       requiredPieces: ['wash-laundry', 'bath-wide', 'room-sunroom'],
       entryFee: 140,
       prizes: { bronze: 140, silver: 310, gold: 580 },
-      lotPool: ['square_m', 'square_l', 'l_shape', 'courtyard'],
+      lotPool: ['square_s', 'mid_courtyard', 'mid_l', 'mid_u'],
       locationPool: ['ocean_view', 'park_south', 'sakura_alley'],
       budgetOptions: [138, 145, 152],
       maxFloorOptions: null,
@@ -499,7 +499,7 @@
       requiredPieces: ['room-studio', 'closet-garage'],
       entryFee: 140,
       prizes: { bronze: 140, silver: 310, gold: 580 },
-      lotPool: ['square_l', 'corner_cut', 'crank', 'l_shape'],
+      lotPool: ['wide_rect', 'convex_t', 'square_ms', 'crank'],
       locationPool: ['highway_road', 'station_front', 'ocean_view'],
       budgetOptions: [142, 150, 158],
       maxFloorOptions: null,
@@ -526,7 +526,7 @@
       requiredPieces: ['ldk-23'],
       entryFee: 140,
       prizes: { bronze: 140, silver: 310, gold: 580 },
-      lotPool: ['square_xl', 'grand_step', 'courtyard', 'hourglass'],
+      lotPool: ['mid_u', 'square_ms', 'crank', 'corner_cut'],
       locationPool: ['park_south', 'ocean_view', 'sakura_alley'],
       budgetOptions: [165, 175, 185],
       maxFloorOptions: null,
@@ -913,10 +913,16 @@
     }
     if (compState.monthlyOffers[curMonth][compId]) {
       const cached = compState.monthlyOffers[curMonth][compId];
-      if (typeof _deps.attachRequestFunctions === 'function') {
-        _deps.attachRequestFunctions(cached);
+      const isFreshUnstarted = !(state.activeBuild && state.activeBuild.stage) && compState.lastPlayedMonth !== curMonth;
+      const needsScoringUpgrade = !cached.competition || cached.competition.scoringVer !== 2;
+      if (isFreshUnstarted && needsScoringUpgrade) {
+        delete compState.monthlyOffers[curMonth][compId];
+      } else {
+        if (typeof _deps.attachRequestFunctions === 'function') {
+          _deps.attachRequestFunctions(cached);
+        }
+        return cached;
       }
-      return cached;
     }
 
     const LOT_DEFS = typeof _deps.getLotDefinitions === 'function' ? _deps.getLotDefinitions() : {};
@@ -967,6 +973,9 @@
       clientType: compDef.tier === 'major' ? 'mansion' : (compDef.tier === 'advanced' ? 'family' : 'dinks'),
       lotType: lotKey,
       lotName: (lotDef && lotDef.name) || lotKey,
+      baseLotCells: getBaseLotAreaFromStage({ obstacles: lotDef ? lotDef.obstacles : [] }),
+      targetCoveragePct: 80,
+      usesCoverageModel: true,
       obstacles: lotDef ? (lotDef.obstacles || []).map(o => ({ ...o })) : [],
       entranceRow: entInfo.cells[0].r,
       entranceCol: entInfo.cells[0].c,
@@ -998,9 +1007,11 @@
         goldScore: compDef.goldScore,
         silverScore: compDef.silverScore,
         noNgForGold: !!compDef.noNgForGold,
+        scoringVer: 2,
         month: curMonth
       }
     };
+    stageObj.allowGardenCoverage = isCompGardenAllowed(stageObj);
 
     if (typeof _deps.attachRequestFunctions === 'function') {
       _deps.attachRequestFunctions(stageObj);
@@ -1037,6 +1048,57 @@
     return { count: 2, title: '審査員（2名）' };
   }
 
+  function isCompGardenAllowed(stage) {
+    if (!stage) return false;
+    const locId = stage.location && stage.location.id;
+    if (locId === 'park_south' || locId === 'ocean_view' || locId === 'sakura_alley') return true;
+    const reqIds = [...(stage.requests || []), ...(stage.optionalRequests || [])].map(r => r && r.id);
+    return reqIds.some(id => id === 'garden_small' || id === 'garden_large' || id === 'opt-garden' || id === 'opt-garden-large');
+  }
+
+  function calcCompetitionCoverage(stage, counts, floorCells, marginGardenCells = 0) {
+    const baseLotArea = getBaseLotAreaFromStage(stage);
+    const maxFloorCells = (stage && stage.competition && stage.competition.maxFloorCells) || null;
+    const targetArea = maxFloorCells ? Math.min(baseLotArea, maxFloorCells) : baseLotArea;
+    const allowGardenCoverage = isCompGardenAllowed(stage);
+    const gardenCap = allowGardenCoverage ? Math.floor(baseLotArea * 0.35) : 0;
+    const countedGardenCells = allowGardenCoverage ? Math.min(Math.max(0, marginGardenCells || 0), gardenCap) : 0;
+    const effectiveCells = (floorCells || 0) + countedGardenCells;
+    const hasBuilding = ((counts && counts.totalOcc) || 0) > 0;
+    const coveragePct = hasBuilding ? Math.round((effectiveCells / Math.max(1, targetArea)) * 100) : 0;
+    return {
+      baseLotArea,
+      maxFloorCells,
+      targetArea,
+      allowGardenCoverage,
+      countedGardenCells,
+      effectiveCells,
+      coveragePct
+    };
+  }
+
+  function calcCompAreaPts(coveragePct, hasBuilding) {
+    if (!hasBuilding || coveragePct <= 0) return 0;
+    if (coveragePct >= 80) return 6;
+    if (coveragePct >= 70) return 5;
+    if (coveragePct >= 60) return 4;
+    if (coveragePct >= 45) return 3;
+    if (coveragePct >= 30) return 2;
+    return 1;
+  }
+
+  function calcCompSatSubPts(sat, hasBuilding) {
+    if (!hasBuilding) return 0;
+    if (sat >= 110) return 7;
+    if (sat >= 100) return 6;
+    if (sat >= 95) return 5;
+    if (sat >= 90) return 4;
+    if (sat >= 85) return 3;
+    if (sat >= 80) return 2;
+    if (sat >= 70) return 1;
+    return 0;
+  }
+
   function buildJudgeComment(res, evalCtx) {
     if (!res) return '';
     const combos = (evalCtx && evalCtx.combos) || [];
@@ -1054,15 +1116,18 @@
       const featureText = comboNames.length > 0
         ? `「${comboNames.slice(0, 2).join('」「')}」を軸にした設計力と`
         : 'テーマに沿った端正なゾーニングと';
-      return `${featureText}敷地活用 ${res.coveragePct}% の空間完成度が審査員から満場一致で高く評価されました。文句なしの最優秀プランです。`;
+      return `${featureText}建蔽率 ${res.coveragePct}% の空間完成度が審査員から満場一致で高く評価されました。文句なしの最優秀プランです。`;
     }
     if (res.rank === 'silver') {
-      if (res.coveragePts < 8) {
-        return `基本規定とデザイン品質は良好です。敷地に対して余白が多め（空間完成度 ${res.coveragePts}/10点）のため、もう一区画ほど機能空間を充実させると金賞に届きます。`;
+      if (res.areaPts < 5) {
+        return `基本規定とデザイン品質は良好です。敷地に対して余白が多め（建蔽 ${res.coveragePct}% → ${res.areaPts}/6点）のため、建蔽70〜80%を目指して空間を充実させると金賞に届きます。`;
+      }
+      if (res.coveragePts < 9) {
+        return `敷地の使い方は良好です。基本4設備（LDK・BT別・洗面・収納）の不足分やテーマ加点を補えば金賞ライン（${res.goldScore}点）に届きます。`;
       }
       return `堅実で破綻のない優等生プランです。あと一歩、指定テーマに沿った審査加点コンボを積み上げれば金賞ライン（${res.goldScore}点）が見えてきます。`;
     }
-    return `規定要件はしっかりクリアできています。ここからコンボの複合成立や空間の作り込み（現在 ${res.qualityPts}/25点）を高めることで銀賞・金賞へ躍進できます。`;
+    return `規定要件はしっかりクリアできています。建蔽率の引き上げ（80%で満点）やコンボの複合成立で銀賞・金賞へ躍進できます。`;
   }
 
   function evaluateCompetition(stage, evalCtx) {
@@ -1075,6 +1140,7 @@
     const sat = Math.round(Number(evalCtx.sat || 0));
     const totalSpent = Number(evalCtx.totalSpent || 0);
     const floorCells = Math.round(Number(evalCtx.floorCells || 0));
+    const marginGardenCells = Math.round(Number(evalCtx.marginGardenCells || 0));
     const budgetLimit = Number(stage.competition.budgetLimit || compDef.budgetOptions[0] || 100);
     const maxFloorCells = stage.competition.maxFloorCells || null;
 
@@ -1107,23 +1173,25 @@
     // 1. 基本規定達成点 (0 or 40)
     const reqPts = passedGate ? 40 : 0;
 
-    // 2. 空間完成度 (0..10): 敷地・目標規模への充実度(6) + 基本住戸バランス(4)
-    const baseLotArea = getBaseLotAreaFromStage(stage);
-    const idealFloor = maxFloorCells
-      ? Math.max(10, Math.round(maxFloorCells * 0.8))
-      : Math.min(26, Math.max(15, Math.round(baseLotArea * 0.48)));
-    const areaPts = hasBuilding ? Math.min(6, Math.floor((floorCells / Math.max(1, idealFloor)) * 6)) : 0;
-    const structPts = hasBuilding
-      ? (((counts.ldk || 0) > 0 ? 1 : 0)
-        + ((counts.hasToilet && counts.hasBath && (counts.unitBathCount || 0) === 0) ? 1 : 0)
-        + ((counts.washroom || 0) > 0 ? 1 : 0)
-        + ((counts.closetCells || 0) > 0 ? 1 : 0))
-      : 0;
+    // 2. 空間完成度 (0..10): 建蔽率・活用率(6) + 基本4設備(4)
+    const covInfo = calcCompetitionCoverage(stage, counts, floorCells, marginGardenCells);
+    const baseLotArea = covInfo.baseLotArea;
+    const coveragePct = covInfo.coveragePct;
+    const areaPts = calcCompAreaPts(coveragePct, hasBuilding);
+    const structFlags = {
+      hasLdk: hasBuilding && (counts.ldk || 0) > 0,
+      hasBtSep: hasBuilding && Boolean(counts.hasToilet && counts.hasBath && (counts.unitBathCount || 0) === 0),
+      hasWash: hasBuilding && (counts.washroom || 0) > 0,
+      hasCloset: hasBuilding && (counts.closetCells || 0) > 0
+    };
+    const structPts = (structFlags.hasLdk ? 1 : 0)
+      + (structFlags.hasBtSep ? 1 : 0)
+      + (structFlags.hasWash ? 1 : 0)
+      + (structFlags.hasCloset ? 1 : 0);
     const coveragePts = areaPts + structPts; // max 10
-    const coveragePct = Math.min(100, Math.round((floorCells / Math.max(1, baseLotArea)) * 100));
 
     // 3. 設計・快適品質 (0..15): 快適性評価(7) + 良コンボ設計(8)
-    const satSubPts = hasBuilding ? Math.min(7, Math.max(0, Math.floor((sat - 65) / 5))) : 0;
+    const satSubPts = calcCompSatSubPts(sat, hasBuilding);
     const comboSubPts = hasBuilding ? Math.min(8, goodComboCount * 2) : 0;
     const comfortPts = satSubPts + comboSubPts; // max 15
     const qualityPts = coveragePts + comfortPts; // max 25
@@ -1188,16 +1256,21 @@
       budgetLimit,
       floorOk,
       floorCells,
+      marginGardenCells,
+      countedGardenCells: covInfo.countedGardenCells,
+      allowGardenCoverage: covInfo.allowGardenCoverage,
       maxFloorCells,
       baseLotArea,
-      idealFloor,
+      targetArea: covInfo.targetArea,
       coveragePct,
       ngCount,
       ngGoldBlocked,
       sat,
+      goodComboCount,
       basePts: reqPts,
       areaPts,
       structPts,
+      structFlags,
       coveragePts,
       satSubPts,
       comboSubPts,
@@ -1231,15 +1304,28 @@
     const goodCombos = combos.filter(c => c && c.bonus > 0).length;
     const badCombos = ngCount + ((counts.unreachable || 0) > 0 ? 1 : 0);
 
-    // 賃貸モードの「安すぎ家賃で満足度118%」を除外し、資産充実＋要望＋コンボで公正に評価
+    const floorCells = (inp.fp && inp.fp.floorCells) || 0;
+    const marginGardenCells = (inp.fp && inp.fp.marginGardenCells) || 0;
+    const hasBuilding = (counts.totalOcc || 0) > 0;
+
+    // 建蔽率（敷地活用率）50% + 必須要望50% + 良コンボ(+5%) - 悪コンボ(-20%) - 設備欠陥 で一貫計算
     const reqs = stage.requests || [];
     const satisfiedReqs = reqs.filter(r => r.fn && r.fn(counts, { unreachable: counts.unreachable || 0 }, stage)).length;
-    const targetRent = Number(stage.targetRent || 7.5);
-    const rent = Number(rentRes.rent || 0);
-    const rentRatio = targetRent > 0 ? Math.min(1, Math.max(0, rent / (targetRent * 0.85))) : 1;
-    const fairRentPts = (counts.totalOcc || 0) > 0 ? Math.round(rentRatio * 50) : 0;
+    const covInfo = calcCompetitionCoverage(stage, counts, floorCells, marginGardenCells);
+    const covPct = covInfo.coveragePct;
+    let covSatPts = 0;
+    if (hasBuilding) {
+      if (covPct >= 80) {
+        const dens = covPct >= 100 ? 5 : (covPct >= 95 ? 3 : (covPct >= 90 ? 2 : 0));
+        covSatPts = 50 + dens;
+      } else {
+        covSatPts = Math.round((covPct / 80) * 50);
+      }
+    }
     const reqSatPts = reqs.length > 0 ? Math.round((satisfiedReqs / reqs.length) * 50) : 50;
-    const sat = Math.max(0, fairRentPts + reqSatPts + (goodCombos * 5) - (badCombos * 20) - (rentRes.amenityPenalty || 0));
+    const sat = hasBuilding
+      ? Math.max(0, covSatPts + reqSatPts + (goodCombos * 5) - (badCombos * 20) - (rentRes.amenityPenalty || 0))
+      : 0;
 
     return {
       stage,
@@ -1248,7 +1334,8 @@
       counts,
       combos,
       sat,
-      floorCells: (inp.fp && inp.fp.floorCells) || 0,
+      floorCells,
+      marginGardenCells,
       totalSpent: inp.totalSpent || 0,
       ngCount,
       goodCombos,
@@ -1259,6 +1346,17 @@
   function renderScoreBreakdownRowsHtml(res, options = {}) {
     if (!res) return '';
     const isFinal = Boolean(options.isFinal);
+    const sf = res.structFlags || {};
+    const eqChip = (ok, label) => `<span style="color:${ok ? '#34d399' : '#64748b'};">${ok ? '✓' : '・'}${label}</span>`;
+    const equipSummary = [
+      eqChip(sf.hasLdk, 'LDK'),
+      eqChip(sf.hasBtSep, 'BT別'),
+      eqChip(sf.hasWash, '洗面'),
+      eqChip(sf.hasCloset, '収納')
+    ].join(' ');
+    const covScopeLabel = res.maxFloorCells
+      ? `上限比${res.coveragePct}%`
+      : `建蔽${res.coveragePct}%${res.allowGardenCoverage ? '🌿' : ''}`;
     const ngRow = res.ngDeduction > 0
       ? `<div class="dxc-check-row is-ng"><span>⚠️ NGコンボ減点 (${res.ngCount}件)</span><strong>-${res.ngDeduction}点</strong></div>`
       : '';
@@ -1280,12 +1378,18 @@
         <strong>${res.basePts > 0 ? `+${res.basePts}点` : '0点'}</strong>
       </div>
       <div class="dxc-check-row">
-        <span>空間完成度 ${res.floorCells}ﾏｽ・建蔽${res.coveragePct}% (10点)</span>
+        <span>空間完成度 (${covScopeLabel}→${res.areaPts}/6点 ＋ 設備${res.structPts}/4点)</span>
         <strong>+${res.coveragePts}点</strong>
       </div>
-      <div class="dxc-check-row">
-        <span>設計品質・快適${res.sat}%＋コンボ (15点)</span>
+      <div style="font-size:9.5px; color:#94a3b8; line-height:1.4; padding:0 2px 4px; border-bottom:1px dashed rgba(148,163,184,0.2);">
+        目安: ${res.maxFloorCells ? '上限枠比' : '建蔽'}${res.allowGardenCoverage ? '(庭35%迄込)' : ''} 30/45/60/70/80%→2/3/4/5/6点 ｜ 設備(各+1): ${equipSummary}
+      </div>
+      <div class="dxc-check-row" style="margin-top:2px;">
+        <span>設計品質 (快適${res.sat}%→${res.satSubPts}/7点 ＋ 良コンボ${res.goodComboCount || 0}件→${res.comboSubPts}/8点)</span>
         <strong>+${res.comfortPts}点</strong>
+      </div>
+      <div style="font-size:9.5px; color:#94a3b8; line-height:1.4; padding:0 2px 4px; border-bottom:1px dashed rgba(148,163,184,0.2);">
+        快適度=建蔽50%+要望50%+コンボ(+5%/-20%) [70/80/85/90/95/100/110%→1〜7点] ｜ 良コンボ+2点(最大4件)
       </div>
       ${ngRow}
       ${bonusRows}
@@ -1950,9 +2054,10 @@
 
     if (stage && stage.competition) {
       const comp = stage.competition;
+      const allowGarden = isCompGardenAllowed(stage);
       if (statRentLabel) statRentLabel.textContent = 'モデル予算上限';
       if (statRentEl) {
-        statRentEl.innerHTML = `${comp.budgetLimit}<span class="stat-unit">万${comp.maxFloorCells ? ` / 延床${comp.maxFloorCells}ﾏｽ` : ''}</span>`;
+        statRentEl.innerHTML = `${comp.budgetLimit}<span class="stat-unit">万${comp.maxFloorCells ? ` / 延床${comp.maxFloorCells}ﾏｽ` : ''}${allowGarden ? ' 🌿庭OK' : ''}</span>`;
       }
       if (reqHeader) {
         reqHeader.innerHTML = '<i class="ph-bold ph-trophy"></i> 必須レギュレーション';
@@ -1964,7 +2069,7 @@
         btnStart.innerHTML = `<i class="ph-bold ph-play-circle" style="font-size:17px;"></i> 参加費 ${comp.entryFee}万で開始`;
       }
 
-      // テーマ加点一覧を #req-list に明示
+      // テーマ加点一覧と採点ルール目安を #req-list に明示
       const rl = document.getElementById('req-list');
       const compDef = getCompDef(comp.compId);
       if (rl && compDef && Array.isArray(compDef.bonuses)) {
@@ -1980,6 +2085,19 @@
           item.innerHTML = `<i class="ph-bold ph-medal" style="color:#fbbf24; font-size:15px;"></i><span style="color:#fef3c7;">${esc(b.label)}</span>`;
           rl.appendChild(item);
         });
+
+        const ruleBox = document.createElement('div');
+        ruleBox.className = 'dxc-sub-section';
+        ruleBox.style.cssText = 'margin-top:8px; font-size:10px; color:#cbd5e1; line-height:1.55;';
+        ruleBox.innerHTML = `
+          <div style="font-weight:800; color:#7dd3fc; margin-bottom:3px;"><i class="ph-bold ph-info"></i> 採点基準（100点満点 ／ 銀${comp.silverScore}点・金${comp.goldScore}点）</div>
+          <div>・<strong>必須規定 (40点)</strong>：全部屋動線・浴室トイレ・予算・延床・必須条件を全達成</div>
+          <div>・<strong>空間完成度 (10点)</strong>：${comp.maxFloorCells ? '上限枠への' : ''}建蔽率${allowGarden ? '(🌿庭35%迄込)' : ''} [30/45/60/70/80%で2/3/4/5/6点] ＋ 基本4設備(LDK/BT別/洗面/収納 各1点)</div>
+          <div>・<strong>設計品質 (15点)</strong>：快適度(建蔽50%+要望50%+コンボ) [70/80/85/90/95/100/110%で1〜7点] ＋ 良コンボ(+2点×最大4件)</div>
+          <div>・<strong>テーマ加点 (35点)</strong>：上記加点条件の合計（NGコンボは -15点＆金賞不可）</div>
+          <div style="color:#94a3b8; margin-top:2px;">※コンペ中は月次市況・社員の資材割引は適用されず全員共通の定価計算です（手札・反転・R&D等は有効）。</div>
+        `;
+        rl.appendChild(ruleBox);
       }
     } else {
       if (statRentLabel) statRentLabel.textContent = '目標活用';
