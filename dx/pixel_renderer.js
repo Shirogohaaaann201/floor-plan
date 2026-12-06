@@ -2948,8 +2948,8 @@
           } else if (isDarkSealed && cell && cell.type !== T.CORRIDOR) {
             floorId = 'floor_darkness';
           }
-          if (envMap && floorId === 'floor_obstacle' && global.DXEnv.drawGroundCell(ctx, envMap, r, c, x, y, cs, timeMs)) {
-            // 外構マップ側で描画済み
+          if (envMap && cell && cell.type === T.OBSTACLE && global.DXEnv.drawGroundCell(ctx, envMap, r, c, x, y, cs, timeMs)) {
+            // 外構・立地一体シーンを DXEnv 側で描画済み
           } else if (envMap && floorId === 'floor_gravel_lot') {
             global.DXEnv.drawLotCell(ctx, envMap, r, c, x, y, cs);
           } else {
@@ -3041,17 +3041,45 @@
         if (horiz && bandRows.length > 0) {
           const roadR = loc.side === 'north' ? bandRows[bandRows.length - 1] : bandRows[0];
           const cy1 = roadR * cs;
-          const phase1 = ((timeMs || 1200) * 0.0022) % (gSize + 2);
-          const phase2 = ((timeMs || 3800) * 0.0017 + 5.5) % (gSize + 2);
-          PixelAssets.drawSprite(ctx, 'env_car_red_h', (phase1 - 1) * cs, cy1, cs, cs);
-          PixelAssets.drawSprite(ctx, 'env_car_blue_h', (gSize - phase2) * cs, cy1, cs, cs);
+          const phase1 = ((timeMs || 1200) * 0.0022) % (gSize + 4);
+          const phase2 = ((timeMs || 3800) * 0.0017 + 5.5) % (gSize + 4);
+          if (envMap && global.DXEnv && global.DXEnv.drawTrafficCar) {
+            ctx.save();
+            ctx.beginPath();
+            for (let cc = 0; cc < gSize; cc++) {
+              if (targetGrid[roadR]?.[cc]?.type === T.OBSTACLE && s2.isCellInLocationBand(roadR, cc, loc, lotBounds)) {
+                ctx.rect(cc * cs, cy1, cs, cs);
+              }
+            }
+            ctx.clip();
+            global.DXEnv.drawTrafficCar(ctx, (phase1 - 1.5) * cs, cy1 + cs * 0.5, cs, true, 'red');
+            global.DXEnv.drawTrafficCar(ctx, (gSize + 1.5 - phase2) * cs, cy1 + cs * 0.5, cs, true, 'blue');
+            ctx.restore();
+          } else {
+            PixelAssets.drawSprite(ctx, 'env_car_red_h', (phase1 - 1) * cs, cy1, cs, cs);
+            PixelAssets.drawSprite(ctx, 'env_car_blue_h', (gSize - phase2) * cs, cy1, cs, cs);
+          }
         } else if (!horiz && bandCols.length > 0) {
           const roadC = loc.side === 'west' ? bandCols[bandCols.length - 1] : bandCols[0];
           const cx1 = roadC * cs;
-          const phase1 = ((timeMs || 1400) * 0.0020) % (gSize + 2);
-          const phase2 = ((timeMs || 4200) * 0.0016 + 4.8) % (gSize + 2);
-          PixelAssets.drawSprite(ctx, 'env_car_red_v', cx1, (phase1 - 1) * cs, cs, cs);
-          PixelAssets.drawSprite(ctx, 'env_car_blue_v', cx1, (gSize - phase2) * cs, cs, cs);
+          const phase1 = ((timeMs || 1400) * 0.0020) % (gSize + 4);
+          const phase2 = ((timeMs || 4200) * 0.0016 + 4.8) % (gSize + 4);
+          if (envMap && global.DXEnv && global.DXEnv.drawTrafficCar) {
+            ctx.save();
+            ctx.beginPath();
+            for (let rr = 0; rr < gSize; rr++) {
+              if (targetGrid[rr]?.[roadC]?.type === T.OBSTACLE && s2.isCellInLocationBand(rr, roadC, loc, lotBounds)) {
+                ctx.rect(cx1, rr * cs, cs, cs);
+              }
+            }
+            ctx.clip();
+            global.DXEnv.drawTrafficCar(ctx, cx1 + cs * 0.5, (phase1 - 1.5) * cs, cs, false, 'red');
+            global.DXEnv.drawTrafficCar(ctx, cx1 + cs * 0.5, (gSize + 1.5 - phase2) * cs, cs, false, 'blue');
+            ctx.restore();
+          } else {
+            PixelAssets.drawSprite(ctx, 'env_car_red_v', cx1, (phase1 - 1) * cs, cs, cs);
+            PixelAssets.drawSprite(ctx, 'env_car_blue_v', cx1, (gSize - phase2) * cs, cs, cs);
+          }
         }
       } else if (loc.id === 'sakura_alley' && timeMs > 0) {
         ctx.fillStyle = 'rgba(249, 168, 212, 0.85)';
