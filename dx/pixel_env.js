@@ -189,9 +189,11 @@
 
     const map = {
       g, facingDir, bounds, seed, locId, locSide,
+      lotType: (stageObj && stageObj.lotType) || '',
       cells: new Array(g * g).fill(null),
       rects: [],
       locRects: [],
+      landmarks: [],
       entrances: [],
       stationNorthRows: 0,
       hasCrossing: false,
@@ -463,13 +465,67 @@
       map.locRects.push({ ...rc, id: map.locRects.length });
     });
 
+    // 中庭（ロの字）＆敷地内の隅欠け・L字・コの字ポケットを「シンボル巨木」候補として抽出
+    const landmarkMask = new Array(g * g).fill(false);
+    const isFlagLot = (stageObj && stageObj.lotType === 'flag_lot');
+    for (let r = 0; r < g; r++) {
+      for (let c = 0; c < g; c++) {
+        const idx = r * g + c;
+        if (!groundMask[idx]) continue;
+        const inBBox = r >= bounds.minR && r <= bounds.maxR && c >= bounds.minC && c <= bounds.maxC;
+        if (enclosed[idx] || (inBBox && !isFlagLot)) {
+          landmarkMask[idx] = true;
+          groundMask[idx] = false;
+        }
+      }
+    }
+    {
+      const lSeen = new Array(g * g).fill(false);
+      for (let sr = 0; sr < g; sr++) {
+        for (let sc = 0; sc < g; sc++) {
+          const sIdx = sr * g + sc;
+          if (!landmarkMask[sIdx] || lSeen[sIdx]) continue;
+          const comp = [];
+          const stack = [[sr, sc]];
+          lSeen[sIdx] = true;
+          let r0 = g, r1 = -1, c0 = g, c1 = -1, sumR = 0, sumC = 0;
+          while (stack.length) {
+            const [cr, cc] = stack.pop();
+            comp.push([cr, cc]);
+            sumR += cr; sumC += cc;
+            if (cr < r0) r0 = cr; if (cr > r1) r1 = cr;
+            if (cc < c0) c0 = cc; if (cc > c1) c1 = cc;
+            [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
+              const nr = cr + dr, nc = cc + dc;
+              if (nr < 0 || nr >= g || nc < 0 || nc >= g) return;
+              const ni = nr * g + nc;
+              if (!lSeen[ni] && landmarkMask[ni]) { lSeen[ni] = true; stack.push([nr, nc]); }
+            });
+          }
+          const lm = {
+            id: map.landmarks.length,
+            cells: comp,
+            area: comp.length,
+            r0, r1, c0, c1,
+            w: c1 - c0 + 1,
+            h: r1 - r0 + 1,
+            cxUnit: (sumC / comp.length) + 0.5,
+            cyUnit: (sumR / comp.length) + 0.5,
+            isCourtyard: Boolean(enclosed[sr * g + sc])
+          };
+          map.landmarks.push(lm);
+          comp.forEach(([cr, cc]) => {
+            map.cells[cr * g + cc] = { t: 'landmark_ground', landmark: lm };
+          });
+        }
+      }
+    }
+
     let parkingCount = 0;
     const isStationDistrict = (locId === 'station_front');
     extractRects(groundMask).forEach(rc => {
       splitRect(rc, seed).forEach(sub => {
-        let t = enclosed[sub.r * g + sub.c]
-          ? { type: 'courtyard', variant: 0 }
-          : pickType(sub, seed, g, facingDir, isStationDistrict);
+        let t = pickType(sub, seed, g, facingDir, isStationDistrict);
         if (t.type === 'parking') {
           if (parkingCount >= 2) t = { type: isStationDistrict ? 'shop_row' : 'parkette', variant: 0 };
           else parkingCount++;
@@ -609,6 +665,16 @@
     if (cellInfo.t === 'road') { drawRoadCell(ctx, x, y, cs, cellInfo, map.facingDir, r, c); return true; }
     if (cellInfo.t === 'sidewalk') { drawSidewalkCell(ctx, x, y, cs, cellInfo, map.facingDir, r, c); return true; }
     if (cellInfo.t === 'ground') { drawGroundBase(ctx, x, y, cs, cellInfo.rect, r, c); return true; }
+    if (cellInfo.t === 'landmark_ground') {
+      const u = cs / 24;
+      fr(ctx, x, y, cs, cs, '#72b95b');
+      speckle(ctx, x, y, cs, r, c, ['#64a84f', '#88cb6f', '#fef08a'], 6, 15);
+      if (c > 0 && map.cells[r * map.g + c - 1]?.t !== 'landmark_ground') fr(ctx, x, y, 1.5 * u, cs, '#a89f96');
+      if (c + 1 < map.g && map.cells[r * map.g + c + 1]?.t !== 'landmark_ground') fr(ctx, x + cs - 1.5 * u, y, 1.5 * u, cs, '#a89f96');
+      if (r > 0 && map.cells[(r - 1) * map.g + c]?.t !== 'landmark_ground') fr(ctx, x, y, cs, 1.5 * u, '#a89f96');
+      if (r + 1 < map.g && map.cells[(r + 1) * map.g + c]?.t !== 'landmark_ground') fr(ctx, x, y + cs - 1.5 * u, cs, 1.5 * u, '#a89f96');
+      return true;
+    }
     if (cellInfo.t === 'loc_highway') {
       fr(ctx, x, y, cs, cs, '#374151');
       speckle(ctx, x, y, cs, r, c, ['#424d5c', '#2d3643'], 4, 14);
@@ -684,30 +750,122 @@
     { hi: '#c9884a', lo: '#9a6330', rim: '#5f3a17' }
   ];
 
+  // 16×16 ドット絵調ツリー（縁取り＋階段状クラスタ＋木陰ハイライト）
   function drawTree(ctx, cx, cy, r, tone, blossom = false) {
-    ctx.fillStyle = 'rgba(15,23,42,0.22)';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + r * 0.62, r * 0.72, r * 0.30, 0, 0, Math.PI * 2);
-    ctx.fill();
-    const tw = Math.max(3, r * 0.36);
-    const th = Math.max(3, r * 0.56);
-    fr(ctx, cx - tw / 2, cy + r * 0.08, tw, th, '#7c4a26');
-    fr(ctx, cx, cy + r * 0.08, tw / 2, th, '#5c371e');
-    const cr = r * 0.72;
-    const ccy = cy - r * 0.16;
-    const lobes = [[-0.28, 0.08, 0.72], [0.28, 0.06, 0.70], [0, -0.22, 0.76], [0, 0.12, 0.72]];
-    if (blossom) {
-      lobes.forEach(([ox, oy, sc]) => circle(ctx, cx + cr * ox, ccy + cr * oy, cr * sc, '#be185d'));
-      lobes.forEach(([ox, oy, sc]) => circle(ctx, cx + cr * ox, ccy + cr * (oy - 0.06), cr * sc * 0.86, tone ? '#ec4899' : '#f472b6'));
-      circle(ctx, cx - cr * 0.16, ccy - cr * 0.24, cr * 0.54, '#f9a8d4');
-      circle(ctx, cx + cr * 0.22, ccy - cr * 0.18, cr * 0.42, '#f9a8d4');
-      dot(ctx, cx - cr * 0.34, ccy - cr * 0.42, Math.max(2, r * 0.18), '#fce7f3');
-      dot(ctx, cx + cr * 0.18, ccy - cr * 0.30, Math.max(2, r * 0.16), '#fce7f3');
+    const p = Math.max(1, (r * 2) / 14);
+    const pr = (gx, gy, gw, gh, col) => fr(ctx, cx + gx * p, cy + gy * p, gw * p, gh * p, col);
+
+    // ステップ接地影
+    pr(-4.5, 4.5, 9, 1.2, 'rgba(15,23,42,0.22)');
+    pr(-3.5, 5.5, 7, 1.0, 'rgba(15,23,42,0.16)');
+
+    // 幹（黒縁＋明暗木目）
+    pr(-1.5, 1.0, 3.0, 4.2, '#3f230e');
+    pr(-0.9, 1.0, 1.0, 3.8, '#8a522a');
+    pr(0.1, 1.0, 0.8, 3.8, '#5c371e');
+
+    // 輪郭外枠（階段状ドット絵シルエット）
+    const outCol = blossom ? '#831843' : '#14532d';
+    const shdCol = blossom ? '#be185d' : '#15803d';
+    const midCol = blossom ? (tone ? '#ec4899' : '#f472b6') : (tone ? '#2f8540' : '#16a34a');
+    const hiCol  = blossom ? '#f9a8d4' : '#4ade80';
+    const dotCol = blossom ? '#fce7f3' : '#bbf7d0';
+
+    const oy = -1.8;
+    const outline = [
+      [-3, -6, 6, 1.2], [-5, -5, 10, 1.4], [-6.5, -3.6, 13, 3.0],
+      [-7, -1.6, 14, 3.0], [-6, 1.0, 12, 1.6], [-4, 2.2, 8, 1.2]
+    ];
+    outline.forEach(([gx, gy, gw, gh]) => pr(gx, gy + oy, gw, gh, outCol));
+
+    // 下層陰影葉群
+    pr(-5.8, -3.0 + oy, 11.6, 4.5, shdCol);
+    pr(-4.2, 1.0 + oy, 8.4, 1.2, shdCol);
+
+    // メイン葉クラスタ（もこもこ段差）
+    pr(-5.4, -3.2 + oy, 5.5, 4.2, midCol);
+    pr(0.2, -2.6 + oy, 5.4, 4.0, midCol);
+    pr(-3.6, -5.0 + oy, 7.2, 4.6, midCol);
+
+    // 左上ハイライト葉＋ドット抜き
+    pr(-3.2, -4.4 + oy, 4.2, 2.4, hiCol);
+    pr(-4.8, -2.4 + oy, 2.6, 1.8, hiCol);
+    pr(1.0, -3.2 + oy, 2.4, 1.6, hiCol);
+    pr(-2.6, -4.0 + oy, 1.2, 1.2, dotCol);
+    pr(-4.2, -1.8 + oy, 1.0, 1.0, dotCol);
+    pr(1.6, -2.6 + oy, 1.0, 1.0, dotCol);
+  }
+
+  // 中庭（ロの字）・隅欠け用 シンボル巨木（太幹＋根張り＋22x22多冠ドット絵）
+  function drawLandmarkTree(ctx, lm, cs, map) {
+    const u = cs / 24;
+    const cx = lm.cxUnit * cs;
+    const cy = lm.cyUnit * cs;
+    const r = Math.min(1.48 * cs, Math.max(0.95 * cs, Math.sqrt(lm.area) * 0.44 * cs));
+    const p = Math.max(1.2, (r * 2) / 20);
+    const pr = (gx, gy, gw, gh, col) => fr(ctx, cx + gx * p, cy + gy * p, gw * p, gh * p, col);
+    const isSakura = map.locId === 'sakura_alley';
+
+    // 根元の石縁・植え込み＆ベンチ（面積2以上）
+    const baseY = cy + 6.8 * p;
+    if (lm.area >= 4) {
+      fr(ctx, cx - 10 * u, baseY - 3 * u, 20 * u, 6 * u, '#78716c');
+      fr(ctx, cx - 9 * u, baseY - 2 * u, 18 * u, 4 * u, '#4d7c0f');
+      if (lm.w >= 3) drawBench(ctx, cx - 18 * u, cy + 5 * u, cs);
+    }
+
+    // ステップ接地影
+    pr(-7, 6.2, 14, 1.5, 'rgba(15,23,42,0.24)');
+    pr(-5.5, 7.5, 11, 1.2, 'rgba(15,23,42,0.16)');
+
+    // 根張り付き太幹
+    pr(-3.2, 5.2, 6.4, 2.0, '#3f230e');
+    pr(-2.2, 0.5, 4.4, 6.2, '#3f230e');
+    pr(-1.5, 0.5, 1.6, 6.0, '#8a522a');
+    pr(0.1, 0.5, 1.2, 6.0, '#5c371e');
+    pr(-2.4, 5.4, 1.2, 1.2, '#7c4a26');
+    pr(1.2, 5.4, 1.2, 1.2, '#5c371e');
+
+    // 多段クラスタ巨木冠
+    const outCol = isSakura ? '#831843' : '#14532d';
+    const shdCol = isSakura ? '#be185d' : '#15803d';
+    const midCol = isSakura ? '#ec4899' : '#16a34a';
+    const hiCol  = isSakura ? '#f9a8d4' : '#4ade80';
+    const dotCol = isSakura ? '#fce7f3' : '#bbf7d0';
+    const oy = -2.0;
+    const clusters = [
+      [-6.5, -2.5, 7.2, 5.8], [0.0, -2.8, 7.0, 5.8],
+      [-4.2, -7.2, 8.8, 6.4], [-9.2, -0.2, 6.2, 4.8],
+      [3.4, -0.4, 6.2, 4.8],  [-5.2, 1.0, 10.6, 3.8]
+    ];
+    clusters.forEach(([gx, gy, gw, gh]) => pr(gx - 0.8, gy - 0.8 + oy, gw + 1.6, gh + 1.6, outCol));
+    clusters.forEach(([gx, gy, gw, gh]) => pr(gx, gy + oy, gw, gh, shdCol));
+    [[-6.0, -2.5, 6.4, 4.4], [0.2, -2.6, 6.0, 4.4], [-3.8, -6.8, 7.8, 5.2], [-8.4, -0.4, 4.8, 3.4], [3.6, -0.5, 4.6, 3.4]]
+      .forEach(([gx, gy, gw, gh]) => pr(gx, gy + oy, gw, gh, midCol));
+    [[-3.2, -6.2, 4.8, 2.8], [-7.4, -1.8, 3.8, 2.2], [1.2, -2.2, 3.2, 2.0]]
+      .forEach(([gx, gy, gw, gh]) => pr(gx, gy + oy, gw, gh, hiCol));
+    [[-2.4, -5.6], [-0.4, -4.8], [-6.4, -1.2], [2.2, -1.6], [-3.8, -2.2], [5.2, 0.2]]
+      .forEach(([gx, gy]) => pr(gx, gy + oy, 1.1, 1.1, dotCol));
+  }
+
+  function drawUtilityPole(ctx, cx, by, cs, horiz) {
+    const u = cs / 24;
+    circle(ctx, cx, by, 2.2 * u, 'rgba(15,23,42,0.22)');
+    // コンクリート電柱本体
+    fr(ctx, cx - 1.5 * u, by - 16 * u, 3 * u, 16 * u, '#334155');
+    fr(ctx, cx - u, by - 15.5 * u, 1.6 * u, 15 * u, '#94a3b8');
+    // 変圧器ドラム
+    fr(ctx, cx - 3 * u, by - 10 * u, 2.6 * u, 4.5 * u, '#1e293b');
+    fr(ctx, cx - 2.5 * u, by - 9.5 * u, 1.6 * u, 3.5 * u, '#475569');
+    // 腕金＋碍子
+    if (horiz) {
+      fr(ctx, cx - 5 * u, by - 14.5 * u, 10 * u, 1.5 * u, '#334155');
+      dot(ctx, cx - 4 * u, by - 15.5 * u, 1.4 * u, '#f8fafc');
+      dot(ctx, cx + 2.6 * u, by - 15.5 * u, 1.4 * u, '#f8fafc');
     } else {
-      lobes.forEach(([ox, oy, sc]) => circle(ctx, cx + cr * ox, ccy + cr * oy, cr * sc, '#1e5e2b'));
-      lobes.forEach(([ox, oy, sc]) => circle(ctx, cx + cr * ox, ccy + cr * (oy - 0.06), cr * sc * 0.84, tone === 1 ? '#2f8540' : '#3b9649'));
-      circle(ctx, cx - cr * 0.14, ccy - cr * 0.24, cr * 0.54, tone === 1 ? '#43a047' : '#58b865');
-      dot(ctx, cx - cr * 0.34, ccy - cr * 0.42, Math.max(2, r * 0.20), '#86efac');
+      fr(ctx, cx - 4 * u, by - 14.5 * u, 8 * u, 1.5 * u, '#334155');
+      dot(ctx, cx - 3 * u, by - 15.5 * u, 1.4 * u, '#f8fafc');
+      dot(ctx, cx + 1.6 * u, by - 15.5 * u, 1.4 * u, '#f8fafc');
     }
   }
 
@@ -795,6 +953,18 @@
     const w = horiz ? 1.82 * cs : laneWidthScale * cs;
     const h = horiz ? laneWidthScale * cs : 1.82 * cs;
     drawCar(ctx, cx - w / 2, cy - h / 2, w, h, dir, palette[0], palette[1]);
+  }
+
+  function drawTrafficCarRot(ctx, cx, cy, cs, angleRad, colorKind, laneWidthScale = 0.84) {
+    const palette = colorKind === 'blue' ? ['#3b82f6', '#93c5fd']
+      : (colorKind === 'white' ? ['#f8fafc', '#e2e8f0']
+        : (colorKind === 'yellow' ? ['#eab308', '#fef08a'] : ['#ef4444', '#fca5a5']));
+    const w = 1.82 * cs, h = laneWidthScale * cs;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angleRad);
+    drawCar(ctx, -w / 2, -h / 2, w, h, 'R', palette[0], palette[1]);
+    ctx.restore();
   }
 
   function drawVendingMachine(ctx, x, y, cs, blueTone) {
@@ -1392,37 +1562,54 @@
     }
   }
 
-  // 海と道路・歩道境界のコンクリート防波堤＋ガードレール
+  // 海と道路・歩道境界の太枠コンクリート防波堤＋黄黒バリケード＋転回補助線
   function drawOceanPromenade(ctx, map, cs) {
     const g = map.g, u = cs / 24;
+    const drawHazardV = (x, y, toRight) => {
+      const bx = toRight ? (x + cs - 8 * u) : x;
+      const sx = toRight ? (bx - 4 * u) : (bx + 9 * u);
+      fr(ctx, bx, y, 8 * u, cs, '#94a3b8');
+      fr(ctx, bx + u, y, 6 * u, cs, '#cbd5e1');
+      const gx = toRight ? (bx + 0.5 * u) : (bx + 3.5 * u);
+      fr(ctx, gx, y + u, 4 * u, cs - 2 * u, '#0f172a');
+      for (let yy = 2 * u, k = 0; yy < cs - 2 * u; yy += 4 * u, k++) {
+        fr(ctx, gx + 0.6 * u, y + yy, 2.8 * u, Math.min(3 * u, cs - 2 * u - yy), k % 2 === 0 ? '#facc15' : '#1e293b');
+      }
+      fr(ctx, gx, y + 2 * u, 4 * u, 2.5 * u, '#dc2626');
+      fr(ctx, gx, y + cs - 4.5 * u, 4 * u, 2.5 * u, '#dc2626');
+      fr(ctx, sx, y + 3 * u, 2 * u, cs - 6 * u, '#f8fafc');
+    };
+    const drawHazardH = (x, y, toBottom) => {
+      const by = toBottom ? (y + cs - 8 * u) : y;
+      const sy = toBottom ? (by - 4 * u) : (by + 9 * u);
+      fr(ctx, x, by, cs, 8 * u, '#94a3b8');
+      fr(ctx, x, by + u, cs, 6 * u, '#cbd5e1');
+      const gy = toBottom ? (by + 0.5 * u) : (by + 3.5 * u);
+      fr(ctx, x + u, gy, cs - 2 * u, 4 * u, '#0f172a');
+      for (let xx = 2 * u, k = 0; xx < cs - 2 * u; xx += 4 * u, k++) {
+        fr(ctx, x + xx, gy + 0.6 * u, Math.min(3 * u, cs - 2 * u - xx), 2.8 * u, k % 2 === 0 ? '#facc15' : '#1e293b');
+      }
+      fr(ctx, x + 2 * u, gy, 2.5 * u, 4 * u, '#dc2626');
+      fr(ctx, x + cs - 4.5 * u, gy, 2.5 * u, 4 * u, '#dc2626');
+      fr(ctx, x + 3 * u, sy, cs - 6 * u, 2 * u, '#f8fafc');
+    };
+
     for (let r = 0; r < g; r++) {
       for (let c = 0; c < g; c++) {
         const ci = map.cells[r * g + c];
         if (!ci || !ci.oceanEdges) continue;
         const x = c * cs, y = r * cs;
         ci.oceanEdges.forEach(edge => {
-          if (edge === 'top') {
-            fr(ctx, x, y, cs, 4 * u, '#cbd5e1');
-            fr(ctx, x, y + u, cs, 1.5 * u, '#f8fafc');
-            fr(ctx, x + 4 * u, y + 2.5 * u, 1.5 * u, 2 * u, '#64748b');
-            fr(ctx, x + 16 * u, y + 2.5 * u, 1.5 * u, 2 * u, '#64748b');
-          } else if (edge === 'bottom') {
-            fr(ctx, x, y + cs - 4 * u, cs, 4 * u, '#cbd5e1');
-            fr(ctx, x, y + cs - 3 * u, cs, 1.5 * u, '#f8fafc');
-          } else if (edge === 'left') {
-            fr(ctx, x, y, 4 * u, cs, '#cbd5e1');
-            fr(ctx, x + u, y, 1.5 * u, cs, '#f8fafc');
-            if (ci.t === 'road') {
-              fr(ctx, x + 2 * u, y + 4 * u, 2 * u, 4 * u, '#facc15');
-              fr(ctx, x + 2 * u, y + 15 * u, 2 * u, 4 * u, '#facc15');
-            }
-          } else if (edge === 'right') {
-            fr(ctx, x + cs - 4 * u, y, 4 * u, cs, '#cbd5e1');
-            fr(ctx, x + cs - 3 * u, y, 1.5 * u, cs, '#f8fafc');
-            if (ci.t === 'road') {
-              fr(ctx, x + cs - 4 * u, y + 4 * u, 2 * u, 4 * u, '#facc15');
-              fr(ctx, x + cs - 4 * u, y + 15 * u, 2 * u, 4 * u, '#facc15');
-            }
+          if (ci.t === 'road') {
+            if (edge === 'left') drawHazardV(x, y, false);
+            if (edge === 'right') drawHazardV(x, y, true);
+            if (edge === 'top') drawHazardH(x, y, false);
+            if (edge === 'bottom') drawHazardH(x, y, true);
+          } else {
+            if (edge === 'top') { fr(ctx, x, y, cs, 6 * u, '#94a3b8'); fr(ctx, x, y + u, cs, 2.5 * u, '#f8fafc'); }
+            if (edge === 'bottom') { fr(ctx, x, y + cs - 6 * u, cs, 6 * u, '#94a3b8'); fr(ctx, x, y + cs - 3.5 * u, cs, 2.5 * u, '#f8fafc'); }
+            if (edge === 'left') { fr(ctx, x, y, 6 * u, cs, '#94a3b8'); fr(ctx, x + u, y, 2.5 * u, cs, '#f8fafc'); }
+            if (edge === 'right') { fr(ctx, x + cs - 6 * u, y, 6 * u, cs, '#94a3b8'); fr(ctx, x + cs - 3.5 * u, y, 2.5 * u, cs, '#f8fafc'); }
           }
         });
       }
@@ -1757,11 +1944,11 @@
     const u10 = timeMs > 0 ? ((timeMs % 10000) / 10000) : 0;
     const hwPos = (laneIdx) => {
       if (!hb.hasCross) {
-        return (timeMs > 0 ? ((timeMs * 0.0020 * cs + laneIdx * 0.35 * span) % span) : (3.2 * cs + laneIdx * 4.5 * cs)) - 2 * cs;
+        return (timeMs > 0 ? ((timeMs * 0.0042 * cs + laneIdx * 0.42 * span) % span) : (3.2 * cs + laneIdx * 4.5 * cs)) - 2 * cs;
       }
       if (timeMs <= 0) return (3.0 + laneIdx * 4.5) * cs;
       const win = (u10 - laneIdx * 0.12);
-      return (win >= 0 && win <= 0.40) ? (-2 * cs + (win / 0.40) * span) : (-3 * cs);
+      return (win >= 0 && win <= 0.38) ? (-2 * cs + (win / 0.38) * span) : (-3 * cs);
     };
     const p1 = hwPos(0), p2 = hwPos(1);
 
@@ -1822,10 +2009,12 @@
     const g = map.g;
     const u = cs / 24;
     const fd = map.facingDir;
+    const horizSw = (fd === 'top' || fd === 'bottom');
     const roadCells = [];
     const crossRoadCells = [];
+    const poleCoords = [];
     let oceanDeadEnd = false;
-    let lampCount = 0;
+    let oceanEdgeLow = false, oceanEdgeHigh = false;
 
     for (let r = 0; r < g; r++) {
       for (let c = 0; c < g; c++) {
@@ -1846,14 +2035,19 @@
             drawMailboxAt(ctx, x, y, cs, fd);
             continue;
           }
-          if (info.isCrossing || info.oceanEdges || info.sakuraJoin) continue;
-          const hv = rnd(map.seed, 'sw', r, c) % 100;
-          if (hv < 16) {
-            drawTree(ctx, x + cs * 0.5, y + cs * 0.52, 0.36 * cs, hv % 2, info.nearSakura);
-          } else if (hv < 24 && lampCount < 3) {
-            lampCount++;
+          if (info.isCrossing || info.oceanEdges || info.sakuraJoin || info.parkJoin) continue;
+          const pos = info.along;
+          // 街路樹・街灯・電柱をランダムではなく一定ピッチで規則配置
+          if (pos % 4 === 0) {
+            drawTree(ctx, x + cs * 0.5, y + cs * 0.52, 0.36 * cs, (pos >> 2) % 2, info.nearSakura);
+          } else if (pos % 4 === 2) {
             drawLamp(ctx, x + cs * 0.5, y + cs * 0.72, cs);
-          } else if (hv >= 24 && hv < 28) {
+          } else if ((pos - 1) % 6 === 0) {
+            const pcx = horizSw ? (x + cs * 0.5) : (fd === 'left' ? x + 4.5 * u : x + cs - 4.5 * u);
+            const pby = horizSw ? (fd === 'top' ? y + 5 * u : y + cs - 3.5 * u) : (y + cs * 0.7);
+            drawUtilityPole(ctx, pcx, pby, cs, horizSw);
+            poleCoords.push([pcx, pby - 14.5 * u]);
+          } else if (pos % 4 === 3 && (rnd(map.seed, 'bk', r, c) % 4 === 0)) {
             const bx = x + 5 * u, by = y + 9 * u;
             circle(ctx, bx + 2.5 * u, by + 4 * u, 2.4 * u, '#1e293b');
             circle(ctx, bx + 11.5 * u, by + 4 * u, 2.4 * u, '#1e293b');
@@ -1863,19 +2057,96 @@
           }
         } else if (info.t === 'road') {
           roadCells.push({ r, c });
-          if (info.oceanEdges && info.oceanEdges.length) oceanDeadEnd = true;
+          if (info.oceanEdges && info.oceanEdges.length) {
+            oceanDeadEnd = true;
+            if (info.oceanEdges.includes(horizSw ? 'left' : 'top')) oceanEdgeLow = true;
+            if (info.oceanEdges.includes(horizSw ? 'right' : 'bottom')) oceanEdgeHigh = true;
+          }
         }
       }
     }
 
-    // 生活道路の車両走行（4方向一致＋左側通行＋踏切・T字路停止連動＋海辺行き止まり非貫通）
+    // 電柱間の架線（控えめな影線）
+    if (poleCoords.length >= 2) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(15,23,42,0.22)';
+      ctx.lineWidth = Math.max(1, u * 0.6);
+      for (let i = 0; i < poleCoords.length - 1; i++) {
+        ctx.beginPath();
+        ctx.moveTo(poleCoords[i][0], poleCoords[i][1]);
+        ctx.lineTo(poleCoords[i + 1][0], poleCoords[i + 1][1]);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 生活道路の車両走行（速度統一＋4方向一致＋左側通行＋海辺転回/展望停車＋踏切・T字路停止連動）
     const rm = map.roadMeta;
-    if (rm && roadCells.length > 0 && !oceanDeadEnd) {
+    if (rm && roadCells.length > 0) {
       ctx.save();
       ctx.beginPath();
       roadCells.forEach(p => ctx.rect(p.c * cs, p.r * cs, cs, cs));
       crossRoadCells.forEach(p => ctx.rect(p.c * cs, p.r * cs, cs, cs));
       ctx.clip();
+
+      if (oceanDeadEnd) {
+        const minA = Math.min(...roadCells.map(p => rm.horiz ? p.c : p.r));
+        const maxA = Math.max(...roadCells.map(p => rm.horiz ? p.c : p.r));
+        if (rm.k >= 2 && (oceanEdgeLow || oceanEdgeHigh)) {
+          // 幅2マス以上：行き止まりロータリーUターン転回（ワープなし連続走行）
+          const cHigh = (rm.horiz ? maxA + 1 : maxA + 1) * cs;
+          const cLow = minA * cs;
+          const laneA = (rm.innerPos + 0.5) * cs;
+          const laneB = (rm.outerPos + 0.5) * cs;
+          const arcR = Math.abs(laneB - laneA) * 0.5;
+          const midLane = (laneA + laneB) * 0.5;
+          const turnC = oceanEdgeLow ? (cLow + 1.45 * cs + arcR) : (cHigh - 1.45 * cs - arcR);
+          const openEnd = oceanEdgeLow ? ((g + 1.6) * cs) : (-1.6 * cs);
+          const t = timeMs > 0 ? ((timeMs % 8500) / 8500) : 0.45;
+          let px, py, ang;
+          if (t < 0.38) {
+            const p = t / 0.38;
+            const along = openEnd + (turnC - openEnd) * p;
+            px = rm.horiz ? along : laneB;
+            py = rm.horiz ? laneB : along;
+            ang = rm.horiz ? (oceanEdgeLow ? Math.PI : 0) : (oceanEdgeLow ? -Math.PI * 0.5 : Math.PI * 0.5);
+          } else if (t < 0.62) {
+            const p = (t - 0.38) / 0.24;
+            // laneB から laneA へ海前を大きく180°旋回
+            const th = p * Math.PI;
+            const sign = (laneB >= midLane) ? 1 : -1;
+            if (rm.horiz) {
+              const sgnX = oceanEdgeLow ? -1 : 1;
+              px = turnC + sgnX * Math.sin(th) * arcR;
+              py = midLane + sign * Math.cos(th) * arcR;
+              const vx = sgnX * Math.cos(th), vy = -sign * Math.sin(th);
+              ang = Math.atan2(vy, vx);
+            } else {
+              const sgnY = oceanEdgeLow ? -1 : 1;
+              px = midLane + sign * Math.cos(th) * arcR;
+              py = turnC + sgnY * Math.sin(th) * arcR;
+              const vx = -sign * Math.sin(th), vy = sgnY * Math.cos(th);
+              ang = Math.atan2(vy, vx);
+            }
+          } else {
+            const p = (t - 0.62) / 0.38;
+            const along = turnC + (openEnd - turnC) * p;
+            px = rm.horiz ? along : laneA;
+            py = rm.horiz ? laneA : along;
+            ang = rm.horiz ? (oceanEdgeLow ? 0 : Math.PI) : (oceanEdgeLow ? Math.PI * 0.5 : -Math.PI * 0.5);
+          }
+          drawTrafficCarRot(ctx, px, py, cs, ang, 'blue', 0.80);
+        } else {
+          // 1マス細道：海辺の展望スペースに行き止まり手前で静かに停車（壁抜けなし）
+          const stopCell = oceanEdgeLow ? (minA + 1.55) : (maxA - 0.55);
+          const stopPos = stopCell * cs;
+          const lanePos = (rm.innerPos + 0.5) * cs;
+          if (rm.horiz) drawTrafficCar(ctx, stopPos, lanePos, cs, rm.ccw, 'blue');
+          else drawTrafficCar(ctx, lanePos, stopPos, cs, rm.ccw, 'blue');
+        }
+        ctx.restore();
+        return;
+      }
 
       const trackBot = map.hasCrossing ? getTrackMetrics(map, cs).trackBot : 0;
       const hb = map.hwBox;
@@ -1901,7 +2172,6 @@
               ? startA + (endA - startA) * (((t >= 0.68 ? t - 0.68 : t + 0.32) / 0.56))
               : startA;
           } else if (hb && hb.hasCross) {
-            // 幹線道路T字路連動（前半 0..0.52 は停止線待機・幹線優先、後半 0.54..0.94 で安全通過）
             const u10 = (timeMs % 10000) / 10000;
             const stopLineCoord = (rm.horiz
               ? (map.locSide === 'east' ? hb.c0 * cs - 1.05 * cs : (hb.c1 + 1) * cs + 1.05 * cs)
@@ -1919,7 +2189,7 @@
             }
           } else {
             const span = axisLen + 3.4 * cs;
-            const travel = (timeMs * 0.0014 * cs + (color === 'white' ? span * 0.52 : 0)) % span;
+            const travel = (timeMs * 0.0032 * cs + (color === 'white' ? span * 0.52 : 0)) % span;
             alongA = (dir === 'R' || dir === 'D') ? (startA + travel) : (startA - travel);
           }
         }
@@ -1989,6 +2259,7 @@
       else if (rect.type === 'garden') drawGardenPlot(ctx, rect, cs, map);
       else if (rect.type === 'strip') drawStrip(ctx, rect, cs);
     });
+    if (map.landmarks) map.landmarks.forEach(lm => drawLandmarkTree(ctx, lm, cs, map));
 
     drawRoadFurniture(ctx, map, grid, cs, tMs, crossingState);
     if (map.locId === 'station_front') drawCrossingGatesAndSignals(ctx, map, cs, crossingState);
