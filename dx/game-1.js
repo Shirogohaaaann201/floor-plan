@@ -3892,8 +3892,10 @@
     Object.entries(screens).forEach(([k, el]) => {
       if (el) el.classList.toggle('active', k === name);
     });
-    if (name === 'mission' && screens.mission) {
-      screens.mission.scrollTop = 0;
+    if ((name === 'mission' || name === 'missionSelect') && screens[name]) {
+      screens[name].scrollTop = 0;
+      const scroller = screens[name].querySelector('.subscreen-scroll');
+      if (scroller) scroller.scrollTop = 0;
     }
     if (name !== 'home') {
       const propModal = document.getElementById('office-properties-modal');

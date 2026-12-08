@@ -2050,10 +2050,13 @@
     const statRentLabel = statRentEl && statRentEl.previousElementSibling;
     const btnStart = document.getElementById('btn-start');
     const btnBack = document.getElementById('btn-back-to-select');
+    const detailTitle = document.getElementById('mission-detail-title');
+    const detailSub = document.getElementById('mission-detail-subtitle');
     const reqHeader = document.querySelector('#req-list > div');
 
     if (stage && stage.competition) {
       const comp = stage.competition;
+      const compDef = getCompDef(comp.compId);
       const allowGarden = isCompGardenAllowed(stage);
       if (statRentLabel) statRentLabel.textContent = 'モデル予算上限';
       if (statRentEl) {
@@ -2062,8 +2065,14 @@
       if (reqHeader) {
         reqHeader.innerHTML = '<i class="ph-bold ph-trophy"></i> 必須レギュレーション';
       }
+      if (detailTitle) {
+        detailTitle.innerHTML = '<i class="ph-bold ph-trophy"></i><span>コンペ詳細</span>';
+      }
+      if (detailSub) {
+        detailSub.textContent = (compDef && compDef.name) || (stage.client && stage.client.name) || '建築設計コンペ';
+      }
       if (btnBack) {
-        btnBack.innerHTML = '<i class="ph-bold ph-arrow-left"></i> コンペ一覧';
+        btnBack.innerHTML = '<i class="ph-bold ph-arrow-left"></i><span>コンペ</span>';
       }
       if (btnStart) {
         btnStart.innerHTML = `<i class="ph-bold ph-play-circle" style="font-size:17px;"></i> 参加費 ${comp.entryFee}万で開始`;
@@ -2071,7 +2080,6 @@
 
       // テーマ加点一覧と採点ルール目安を #req-list に明示
       const rl = document.getElementById('req-list');
-      const compDef = getCompDef(comp.compId);
       if (rl && compDef && Array.isArray(compDef.bonuses)) {
         const hdr = document.createElement('div');
         hdr.style.cssText = 'font-size:11px; font-weight:bold; color:#fde047; margin:10px 0 4px; display:flex; align-items:center; gap:4px;';

@@ -1865,17 +1865,15 @@
       for (const opt of STAGE.optionalRequests) {
         const isMet = !!(opt.fn && opt.fn(counts, { unreachable: counts.unreachable }, STAGE));
         const item = document.createElement('div');
-        item.className = 'req-item';
+        item.className = 'req-item req-item--optional';
         item.style.marginBottom = '6px';
-        item.style.background = '#fefce8';
-        item.style.borderColor = '#fef08a';
         item.style.display = 'flex';
         item.style.alignItems = 'center';
         item.style.justifyContent = 'space-between';
         item.innerHTML = `
           <div style="display:flex; align-items:center; gap:6px;">
             <i class="ph-bold ${opt.icon}" style="color:${opt.color};font-size:14px;"></i>
-            <span style="font-size:12px;color:#854d0e;">${getOptionalReqText(opt)}</span>
+            <span style="font-size:12px;">${getOptionalReqText(opt)}</span>
           </div>
           <span class="badge ${isMet ? 'badge-amber' : 'badge-slate'}" style="font-size:10px; padding:2px 6px;">
             ${isMet ? '⭐ 達成' : '⏳ 未達'}
@@ -2419,10 +2417,8 @@
       rl.appendChild(optHeader);
       for (const opt of STAGE.optionalRequests) {
         const item = document.createElement('div');
-        item.className = 'req-item';
-        item.style.background = '#fefce8';
-        item.style.borderColor = '#fef08a';
-        item.innerHTML = `<i class="ph-bold ${opt.icon}" style="color:${opt.color};font-size:16px;"></i><span style="color:#854d0e;">${getOptionalReqText(opt)}</span>`;
+        item.className = 'req-item req-item--optional';
+        item.innerHTML = `<i class="ph-bold ${opt.icon}" style="color:${opt.color};font-size:16px;"></i><span>${getOptionalReqText(opt)}</span>`;
         rl.appendChild(item);
       }
     }
@@ -2500,10 +2496,22 @@
     if (typeof DXDeck !== 'undefined' && typeof DXDeck.renderMissionDeckPanel === 'function') {
       DXDeck.renderMissionDeckPanel(STAGE);
     }
+    const detailTitle = document.getElementById('mission-detail-title');
+    const detailSub = document.getElementById('mission-detail-subtitle');
+    if (detailTitle) {
+      detailTitle.innerHTML = isTutMission
+        ? '<i class="ph-bold ph-compass"></i><span>初回ガイド</span>'
+        : '<i class="ph-bold ph-clipboard-text"></i><span>案件詳細</span>';
+    }
+    if (detailSub) {
+      detailSub.textContent = isTutMission
+        ? `${formatYearMonth(GameState.month)} ｜ チュートリアル`
+        : `${formatYearMonth(GameState.month)} ｜ ${STAGE.client.name} 様`;
+    }
     if (btnBackSel) {
       btnBackSel.innerHTML = isTutMission
-        ? '<i class="ph-bold ph-arrow-left"></i> ホーム'
-        : '<i class="ph-bold ph-arrow-left"></i> 一覧へ';
+        ? '<i class="ph-bold ph-arrow-left"></i><span>ホーム</span>'
+        : '<i class="ph-bold ph-arrow-left"></i><span>一覧</span>';
     }
     if (window.DXCompetition && window.DXCompetition.setupPreMissionButtons) {
       window.DXCompetition.setupPreMissionButtons(STAGE);
@@ -2771,6 +2779,8 @@
     }
   });
   document.getElementById('btn-sound-mission').addEventListener('click', toggleSound);
+  document.getElementById('btn-sound-mission-select')?.addEventListener('click', toggleSound);
+  document.getElementById('btn-sound-mission-detail')?.addEventListener('click', toggleSound);
   document.getElementById('btn-sound-game')?.addEventListener('click', toggleSound);
 
   document.getElementById('btn-rotate')?.addEventListener('click', (e) => {
@@ -3206,10 +3216,9 @@
   function renderMissionSelectUI() {
     const container = document.getElementById('mission-pool-cards');
     if (!container) return;
-    const sub = document.getElementById('mission-select-subtitle');
-    if (sub) sub.textContent = `${formatYearMonth(GameState.month)} ｜ 受注する案件を1つ選んでください（全3件）`;
-
     const pool = GameState.availableMissions || [];
+    const sub = document.getElementById('mission-select-subtitle');
+    if (sub) sub.textContent = `${formatYearMonth(GameState.month)} ｜ ${pool.length}件から選択`;
     if (pool.length === 0) {
       container.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:30px;">現在提示可能な案件がありません</div>';
       return;
@@ -3253,7 +3262,7 @@
       `).join('');
 
       html += `
-        <div class="mission-card" style="margin:0; border:1px solid #334155; background:var(--c-surface); border-radius:8px; padding:12px; box-shadow:0 2px 8px rgba(0,0,0,0.25);">
+        <div class="mission-card">
           <!-- Header -->
           <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:4px; gap:8px;">
             <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
@@ -9506,6 +9515,8 @@ function updateHomeUI() {
   }
 
   document.getElementById('btn-help-home')?.addEventListener('click', () => openHelpModal('basic'));
+  document.getElementById('btn-help-mission-select')?.addEventListener('click', () => openHelpModal('basic'));
+  document.getElementById('btn-help-mission-detail')?.addEventListener('click', () => openHelpModal('basic'));
   document.getElementById('btn-open-help-card')?.addEventListener('click', () => openHelpModal('basic'));
   document.getElementById('btn-help-game')?.addEventListener('click', () => openHelpModal('basic'));
   document.getElementById('btn-help-upgrade')?.addEventListener('click', (e) => {

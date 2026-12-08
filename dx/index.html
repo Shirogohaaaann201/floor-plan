@@ -1126,113 +1126,158 @@
     <!-- ==============================
        SCREEN 1.5: MISSION SELECTION BOARD
   ============================== -->
-  <section id="screen-mission-select" class="screen blueprint-bg" style="overflow-y:auto; -webkit-overflow-scrolling:touch; padding-bottom:40px; height:100%;">
-    <div style="padding:16px 12px; width:100%; max-width:480px; margin:0 auto; box-sizing:border-box;">
-      
-      <!-- Top Bar -->
-      <div class="mission-select-topbar" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; background:rgba(30,41,59,0.7); padding:10px 14px; border-radius:8px; border:1px solid #334155; backdrop-filter:blur(4px);">
-        <div>
-          <h2 style="margin:0; font-size:16px; color:var(--c-amber-lt); display:flex; align-items:center; gap:6px;">
-            <i class="ph-bold ph-newspaper" style="font-size:18px;"></i> 今月の依頼案件
+  <section id="screen-mission-select" class="screen blueprint-bg subscreen-shell">
+    <div class="subscreen-head-wrap">
+      <header class="subscreen-topbar">
+        <div class="subscreen-topbar-left">
+          <button id="btn-back-to-home" type="button" class="btn btn-slate subscreen-back-btn">
+            <i class="ph-bold ph-arrow-left"></i>
+            <span>ホーム</span>
+          </button>
+        </div>
+        <div class="subscreen-topbar-center">
+          <h2 class="subscreen-title">
+            <i class="ph-bold ph-newspaper"></i>
+            <span>今月の依頼案件</span>
           </h2>
-          <div style="font-size:11px; color:var(--c-text2); margin-top:2px;" id="mission-select-subtitle">
-            受注する案件を1つ選んでください（全3件）
+          <div id="mission-select-subtitle" class="subscreen-subtitle">
+            3件から選択
           </div>
         </div>
-        <button id="btn-back-to-home" class="btn btn-slate" style="padding:6px 12px; font-size:12px; gap:4px;">
-          <i class="ph-bold ph-arrow-left"></i> ホーム
-        </button>
-      </div>
+        <div class="subscreen-topbar-actions">
+          <button id="btn-help-mission-select" class="btn btn-slate home-icon-btn home-help-pill" type="button" title="遊び方・攻略Wiki">
+            <i class="ph-bold ph-question" style="font-size:15px;"></i>
+            <span class="home-help-pill-label">Wiki</span>
+          </button>
+          <button id="btn-sound-mission-select" class="btn btn-slate home-icon-btn" type="button" title="サウンド ON/OFF">
+            <i id="icon-sound-mission-select" class="ph-bold ph-speaker-high" style="font-size:15px;"></i>
+          </button>
+        </div>
+      </header>
+    </div>
 
-      <!-- Container for 3 cards -->
-      <div id="mission-pool-cards" style="display:flex; flex-direction:column; gap:12px;">
-        <!-- Dynamically populated -->
+    <div class="subscreen-scroll">
+      <div class="subscreen-body subscreen-body--select">
+        <!-- Container for 3 cards -->
+        <div id="mission-pool-cards" style="display:flex; flex-direction:column; gap:12px;">
+          <!-- Dynamically populated -->
+        </div>
       </div>
     </div>
   </section>
 
-  <section id="screen-mission" class="screen blueprint-bg">
-
-    <!-- Client info -->
-    <div class="mission-card">
-      <div class="mission-card-title">
-        <i class="ph-bold ph-user-circle"></i> クライアント
-      </div>
-      <div class="client-block">
-        <canvas id="client-stage-canvas" class="client-stage-canvas" width="60" height="60" title="タップでひとこと"></canvas>
-        <div style="min-width:0; flex:1;">
-          <div class="client-name" id="client-name">田中 健一郎</div>
-          <div style="font-size:10px;color:var(--c-text2);margin-top:2px;">
-            <span class="badge badge-amber" id="client-type-badge">一般クライアント</span>
+  <section id="screen-mission" class="screen blueprint-bg subscreen-shell">
+    <div class="subscreen-head-wrap">
+      <header class="subscreen-topbar">
+        <div class="subscreen-topbar-left">
+          <button id="btn-back-to-select" type="button" class="btn btn-slate subscreen-back-btn">
+            <i class="ph-bold ph-arrow-left"></i>
+            <span>一覧</span>
+          </button>
+        </div>
+        <div class="subscreen-topbar-center">
+          <h2 id="mission-detail-title" class="subscreen-title">
+            <i class="ph-bold ph-clipboard-text"></i>
+            <span>案件詳細</span>
+          </h2>
+          <div id="mission-detail-subtitle" class="subscreen-subtitle">
+            要望・敷地を確認
           </div>
         </div>
-      </div>
-      <div class="client-req client-speech-bubble" id="client-quote">
-        「とにかく広い2LDKが欲しい！風呂とトイレは絶対に別でお願いします。良い間取りを頼みますよ！」
-      </div>
-    </div>
-
-    <!-- Requirements -->
-    <div class="mission-card">
-      <div class="mission-card-title" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <span style="display:inline-flex; align-items:center; gap:6px;"><i class="ph-bold ph-list-checks"></i> 要望</span>
-        <button id="btn-help-mission-req" type="button" class="wiki-jump-pill">
-          <i class="ph-bold ph-book-open-text"></i> 合体・LDK表記の仕様
-        </button>
-      </div>
-      <div class="req-list" id="req-list"></div>
-    </div>
-
-    <!-- Site preview -->
-    <div class="mission-card">
-      <div class="mission-card-title" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <span style="display:inline-flex; align-items:center; gap:6px;"><i class="ph-bold ph-map-pin"></i> 敷地</span>
-        <button id="btn-help-mission-lot" type="button" class="wiki-jump-pill">
-          <i class="ph-bold ph-book-open-text"></i> 敷地・窓・庭の仕様
-        </button>
-      </div>
-      <div class="site-preview-wrap">
-        <canvas id="site-preview-canvas"></canvas>
-      </div>
-      <div id="mission-stage2-info" style="display:none; margin-top:8px;"></div>
-      <div class="stats-grid" style="margin-top:10px;">
-        <div class="stat-item">
-          <div class="stat-label">目標活用</div>
-          <div class="stat-value font-num" id="stat-rent">80<span class="stat-unit">%</span></div>
+        <div class="subscreen-topbar-actions">
+          <button id="btn-help-mission-detail" class="btn btn-slate home-icon-btn home-help-pill" type="button" title="遊び方・攻略Wiki">
+            <i class="ph-bold ph-question" style="font-size:15px;"></i>
+            <span class="home-help-pill-label">Wiki</span>
+          </button>
+          <button id="btn-sound-mission-detail" class="btn btn-slate home-icon-btn" type="button" title="サウンド ON/OFF">
+            <i id="icon-sound-mission-detail" class="ph-bold ph-speaker-high" style="font-size:15px;"></i>
+          </button>
         </div>
-        <div class="stat-item">
-          <div class="stat-label">敷地・玄関</div>
-          <div class="stat-value" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;">
-            <span id="stat-lot-name" style="font-size:12px; font-weight:bold; color:var(--c-text);">スクエアL</span>
-            <span id="stat-entrance-facing" style="font-size:10px; color:#fde047; font-weight:normal;">南向き玄関</span>
+      </header>
+    </div>
+
+    <div class="subscreen-scroll">
+      <div class="subscreen-body">
+        <!-- Client info -->
+        <div class="mission-card">
+          <div class="mission-card-title">
+            <i class="ph-bold ph-user-circle"></i> クライアント
+          </div>
+          <div class="client-block">
+            <canvas id="client-stage-canvas" class="client-stage-canvas" width="60" height="60" title="タップでひとこと"></canvas>
+            <div style="min-width:0; flex:1;">
+              <div class="client-name" id="client-name">田中 健一郎</div>
+              <div style="font-size:10px;color:var(--c-text2);margin-top:2px;">
+                <span class="badge badge-amber" id="client-type-badge">一般クライアント</span>
+              </div>
+            </div>
+          </div>
+          <div class="client-req client-speech-bubble" id="client-quote">
+            「とにかく広い2LDKが欲しい！風呂とトイレは絶対に別でお願いします。良い間取りを頼みますよ！」
           </div>
         </div>
+
+        <!-- Requirements -->
+        <div class="mission-card">
+          <div class="mission-card-title" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span style="display:inline-flex; align-items:center; gap:6px;"><i class="ph-bold ph-list-checks"></i> 要望</span>
+            <button id="btn-help-mission-req" type="button" class="wiki-jump-pill">
+              <i class="ph-bold ph-book-open-text"></i> 合体・LDK表記の仕様
+            </button>
+          </div>
+          <div class="req-list" id="req-list"></div>
+        </div>
+
+        <!-- Site preview -->
+        <div class="mission-card">
+          <div class="mission-card-title" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span style="display:inline-flex; align-items:center; gap:6px;"><i class="ph-bold ph-map-pin"></i> 敷地</span>
+            <button id="btn-help-mission-lot" type="button" class="wiki-jump-pill">
+              <i class="ph-bold ph-book-open-text"></i> 敷地・窓・庭の仕様
+            </button>
+          </div>
+          <div class="site-preview-wrap">
+            <canvas id="site-preview-canvas"></canvas>
+          </div>
+          <div id="mission-stage2-info" style="display:none; margin-top:8px;"></div>
+          <div class="stats-grid" style="margin-top:10px;">
+            <div class="stat-item">
+              <div class="stat-label">目標活用</div>
+              <div class="stat-value font-num" id="stat-rent">80<span class="stat-unit">%</span></div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">敷地・玄関</div>
+              <div class="stat-value" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;">
+                <span id="stat-lot-name" style="font-size:12px; font-weight:bold; color:var(--c-text);">スクエアL</span>
+                <span id="stat-entrance-facing" style="font-size:10px; color:#fde047; font-weight:normal;">南向き玄関</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mission-card" id="mission-deck-panel" style="display:none;"></div>
       </div>
     </div>
 
-    <div class="mission-card" id="mission-deck-panel" style="display:none;"></div>
+    <div class="subscreen-foot-wrap">
+      <aside id="tutorial-mission-banner" class="tutorial-banner tutorial-banner-dark" style="display:none; width:100%; max-width:540px; margin:0 auto 8px;">
+        <div class="tutorial-banner-body">
+          <i class="ph-fill ph-sparkle" style="color:#fbbf24; font-size:16px; flex-shrink:0;"></i>
+          <span id="tutorial-mission-text">初回モデル：固定の1Kで建築費と家賃の目安を体験しよう</span>
+        </div>
+        <button id="btn-skip-tutorial-mission" type="button" class="tutorial-skip-btn">スキップ</button>
+      </aside>
 
-    <aside id="tutorial-mission-banner" class="tutorial-banner tutorial-banner-dark" style="display:none; width:100%; max-width:480px; margin-bottom:8px;">
-      <div class="tutorial-banner-body">
-        <i class="ph-fill ph-sparkle" style="color:#fbbf24; font-size:16px; flex-shrink:0;"></i>
-        <span id="tutorial-mission-text">初回モデル：固定の1Kで建築費と家賃の目安を体験しよう</span>
+      <div class="mission-footer">
+        <button class="btn btn-slate mission-footer-deck" id="btn-mission-deck" type="button">
+          <i class="ph-bold ph-cards" style="color:#38bdf8;"></i>
+          デッキ調整
+        </button>
+        <button class="btn btn-amber mission-footer-start" id="btn-start" type="button">
+          <i class="ph-bold ph-play-circle" style="font-size:17px;"></i>
+          設計開始
+        </button>
       </div>
-      <button id="btn-skip-tutorial-mission" type="button" class="tutorial-skip-btn">スキップ</button>
-    </aside>
-
-    <div class="mission-footer" style="display:flex; gap:8px; width:100%; box-sizing:border-box;">
-      <button class="btn btn-slate" id="btn-back-to-select" style="gap:4px; flex:1; padding:12px 6px; font-size:12px;">
-        <i class="ph-bold ph-arrow-left"></i>
-        一覧へ
-      </button>
-      <button class="btn btn-slate" id="btn-mission-deck" style="gap:4px; flex:1.15; padding:12px 6px; font-size:12px; border:1px solid rgba(56,189,248,0.4); color:#bae6fd;">
-        <i class="ph-bold ph-cards" style="color:#38bdf8;"></i>
-        デッキ調整
-      </button>
-      <button class="btn btn-amber" id="btn-start" style="gap:6px; flex:1.6; padding:12px 12px; font-size:14px; font-weight:bold;">
-        <i class="ph-bold ph-play-circle" style="font-size:17px;"></i>
-        設計開始
-      </button>
     </div>
   </section>
 
