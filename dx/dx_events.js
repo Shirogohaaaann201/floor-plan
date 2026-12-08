@@ -1013,7 +1013,20 @@
     const tone = mDef ? mDef.tone : 'slate';
     banner.className = `home-event-banner home-event-banner--${tone}`;
 
+    const SHORT_EFFECT_PILLS = {
+      spring_rush: '入居+25%・成約+4%',
+      year_end_tax: '12月アワード＆課税',
+      material_sale: '建築費-15%',
+      material_surge: '建築費+15%',
+      quality_boom: '満115%+成約+5%',
+      market_chill: '満100%未満退去×1.6',
+      area_redev: '好立地+15%'
+    };
+
     const pills = [];
+    if (mDef && SHORT_EFFECT_PILLS[mDef.id]) {
+      pills.push(`<span class="heb-chip heb-chip--${tone}">${escHtml(SHORT_EFFECT_PILLS[mDef.id])}</span>`);
+    }
     if (ev && ev.nextBuildDiscount > 0) {
       pills.push(`<span class="heb-chip heb-chip--sky">📦 次建築-${Math.round(ev.nextBuildDiscount * 100)}%</span>`);
     }

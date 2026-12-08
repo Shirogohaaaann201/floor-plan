@@ -48,9 +48,11 @@
       staffSlots: [],
       props: [
         { spr: 'furn_rug_foyer', c: 3.52, r: 5.08, w: 1.0, h: 0.92, isRug: true },
-        { spr: 'off_plant_slim', c: 3, r: 2.94, w: 0.85, h: 0.88, snap: 'west' },
-        { spr: 'off_stand_east', c: 6.1, r: 5.02, w: 0.95, h: 0.95, snap: 'se' }
+        { spr: 'off_plant_slim', c: 3, r: 2.94, w: 0.85, h: 0.88, snap: 'west' }
       ],
+      competition: {
+        spr: 'off_stand_east', c: 6.1, r: 5.02, w: 0.95, h: 0.95, snap: 'se', tagPos: 'bottom'
+      },
       wallDecos: [],
       facadeWindows: [4.75, 5.75]
     },
@@ -93,9 +95,12 @@
         { spr: 'furn_rug_foyer', c: 2.62, r: 6.02, w: 1.0, h: 0.94, isRug: true },
         { spr: 'off_printer_west', c: 2, r: 3.20, w: 1.0, h: 1.0, snap: 'west' },
         { spr: 'off_water_east', c: 7, r: 4.72, w: 1.0, h: 1.0, snap: 'east' },
-        { spr: 'off_meeting_set', c: 5.05, r: 5.88, w: 1.86, h: 0.94, snap: 'south' },
+        { spr: 'off_meeting_set', c: 5.18, r: 5.88, w: 1.78, h: 0.94, snap: 'south' },
         { spr: 'off_plant_slim', c: 7, r: 6.0, w: 0.95, h: 0.95, snap: 'se' }
       ],
+      competition: {
+        spr: 'off_stand', c: 4.02, r: 6.0, w: 0.92, h: 0.92, snap: 'south', tagPos: 'top'
+      },
       wallDecos: [
         { type: 'window', c: 3.60, w: 0.66 },
         { spr: 'wall_clock', c: 5.88, w: 0.56 }
@@ -150,12 +155,14 @@
         { spr: 'off_part_planter_h', c: 5.20, r: 4.76, w: 0.92, h: 0.56 },
         { spr: 'off_part_wood_h', c: 6.12, r: 4.80, w: 1.98, h: 0.52 },
         { spr: 'off_part_planter_h', c: 8.10, r: 4.76, w: 0.85, h: 0.56, snap: 'east' },
-        { spr: 'off_stand', c: 4.30, r: 6.0, w: 0.92, h: 0.92, snap: 'south' },
         { spr: 'furn_sofa_v_west', c: 5.78, r: 5.32, w: 0.90, h: 1.56 },
         { spr: 'off_lounge_table_v', c: 6.25, r: 5.32, w: 0.95, h: 1.56 },
         { spr: 'furn_sofa_v_east', c: 6.76, r: 5.32, w: 0.90, h: 1.56 },
         { spr: 'off_plant_slim', c: 8, r: 6.0, w: 0.92, h: 0.92, snap: 'se' }
       ],
+      competition: {
+        spr: 'off_stand', c: 4.30, r: 6.0, w: 0.92, h: 0.92, snap: 'south', tagPos: 'top'
+      },
       wallDecos: [
         { type: 'window', c: 3.10, w: 0.76 },
         { type: 'window', c: 6.18, w: 0.76 }
@@ -216,12 +223,14 @@
         { spr: 'off_part_planter_h', c: 4.34, r: 5.48, w: 0.92, h: 0.56 },
         { spr: 'off_part_glass_h', c: 5.26, r: 5.52, w: 1.98, h: 0.52 },
         { spr: 'off_part_glass_h', c: 7.22, r: 5.52, w: 1.72, h: 0.52, snap: 'east' },
-        { spr: 'off_stand', c: 3.12, r: 7.0, w: 0.92, h: 0.92, snap: 'south' },
         { spr: 'furn_sofa_v_west', c: 5.52, r: 6.12, w: 0.92, h: 1.70 },
         { spr: 'off_lounge_table_v', c: 6.02, r: 6.12, w: 0.96, h: 1.70 },
         { spr: 'furn_sofa_v_east', c: 6.56, r: 6.12, w: 0.92, h: 1.70 },
         { spr: 'off_plant_slim', c: 8, r: 7.0, w: 0.92, h: 0.92, snap: 'se' }
       ],
+      competition: {
+        spr: 'off_stand', c: 3.12, r: 7.0, w: 0.92, h: 0.92, snap: 'south', tagPos: 'top'
+      },
       wallDecos: [
         { type: 'window_city', c: 2.15, w: 0.88 },
         { spr: 'wall_clock', c: 5.78, w: 0.52 },
@@ -288,12 +297,14 @@
         { spr: 'off_part_planter_h', c: 4.78, r: 5.36, w: 0.94, h: 0.58 },
         { spr: 'off_part_glass_h', c: 5.72, r: 5.40, w: 2.04, h: 0.52 },
         { spr: 'off_part_glass_h', c: 7.74, r: 5.40, w: 2.18, h: 0.52, snap: 'east' },
-        { spr: 'off_stand', c: 3.22, r: 7.0, w: 0.92, h: 0.92, snap: 'south' },
         { spr: 'furn_sofa_v_west', c: 6.24, r: 6.06, w: 0.94, h: 1.76 },
         { spr: 'off_lounge_table_v', c: 6.76, r: 6.06, w: 0.98, h: 1.76 },
         { spr: 'furn_sofa_v_east', c: 7.32, r: 6.06, w: 0.94, h: 1.76 },
         { spr: 'off_plant_slim', c: 9, r: 7.0, w: 0.92, h: 0.92, snap: 'se' }
       ],
+      competition: {
+        spr: 'off_stand', c: 3.22, r: 7.0, w: 0.92, h: 0.92, snap: 'south', tagPos: 'top'
+      },
       wallDecos: [
         { type: 'window_city', c: 2.18, w: 0.78 },
         { spr: 'wall_clock', c: 3.02, w: 0.68 },
@@ -522,11 +533,32 @@
     const rankDef = (typeof UPGRADE_CONFIG !== 'undefined' && UPGRADE_CONFIG.office)
       ? (UPGRADE_CONFIG.office[officeLevel] || null) : null;
 
+    let compHeldNow = false;
+    let compGoldCount = 0;
+    let compTotal = 0;
+    if (global.DXCompetition && Array.isArray(global.DXCompetition.COMPETITIONS)) {
+      const comps = global.DXCompetition.COMPETITIONS;
+      compTotal = comps.length;
+      const compSt = global.DXCompetition.ensureState ? global.DXCompetition.ensureState(gs) : null;
+      compHeldNow = Boolean(
+        global.DXCompetition.isCompetitionMonth &&
+        global.DXCompetition.isCompetitionMonth(curM) &&
+        (!compSt || compSt.lastPlayedMonth !== curM) &&
+        tutorialPhase === 'done'
+      );
+      if (typeof global.DXCompetition.getBestRank === 'function') {
+        compGoldCount = comps.filter(c => global.DXCompetition.getBestRank(c.id, gs) === 'gold').length;
+      } else if (compSt && compSt.medals) {
+        compGoldCount = comps.filter(c => compSt.medals[c.id] && compSt.medals[c.id].bestRank === 'gold').length;
+      }
+    }
+
     return {
       gs, co, officeLevel, layout, deskCount, hiredStaff, hasCleared,
       activeCount, maxCap, isAtCap, vacantCount,
       comboFound, comboTotal, furnFound, furnTotal, curYear, monthInYear,
       tutorialPhase, missionMode, receptionClient, hasSpecialWaiting, rankDef,
+      compHeldNow, compGoldCount, compTotal,
       attempts: gs?.attempts ?? 2
     };
   }
@@ -535,18 +567,45 @@
     canvasEl = document.getElementById('office-canvas');
     if (!canvasEl) return false;
     const wrap = canvasEl.parentElement;
-    const availW = (wrap && wrap.clientWidth > 120) ? wrap.clientWidth : Math.min(window.innerWidth - 48, 520);
-    const cs = Math.max(24, Math.min(46, Math.floor((availW - 4) / COLS)));
-    const wallH = Math.max(10, Math.round(cs * 0.46));
-    const rawT = Math.round(cs * 0.14);
-    const wallThick = Math.max(4, rawT % 2 === 0 ? rawT : rawT + 1);
-    const halfT = wallThick / 2;
-    const topPad = wallH + halfT + Math.max(4, Math.round(cs * 0.08));
-    const botPad = halfT + Math.round(cs * 0.42);
+    const availW = (wrap && wrap.clientWidth > 100) ? wrap.clientWidth : Math.min(window.innerWidth - 24, 620);
+    const availH = (wrap && wrap.clientHeight > 100) ? wrap.clientHeight : Math.max(220, window.innerHeight - 190);
+    const isWide = window.innerWidth >= 769;
+    const maxCs = isWide ? 60 : 46;
+    const minCs = 20;
 
+    const computeDims = (cSize) => {
+      const wH = Math.max(10, Math.round(cSize * 0.46));
+      const rT = Math.round(cSize * 0.14);
+      const wT = Math.max(4, rT % 2 === 0 ? rT : rT + 1);
+      const hT = wT / 2;
+      const tP = wH + hT + Math.max(4, Math.round(cSize * 0.08));
+      const bP = hT + Math.round(cSize * 0.42);
+      return {
+        cs: cSize,
+        wallH: wH,
+        wallThick: wT,
+        halfT: hT,
+        topPad: tP,
+        botPad: bP,
+        lW: COLS * cSize,
+        lH: ROWS * cSize + tP + bP
+      };
+    };
+
+    let cs = Math.max(
+      minCs,
+      Math.min(maxCs, Math.floor((availW - 4) / COLS), Math.floor((availH - 6) / 9.15))
+    );
+    let dims = computeDims(cs);
+    while (dims.lH > availH - 2 && cs > minCs) {
+      cs -= 1;
+      dims = computeDims(cs);
+    }
+
+    const { wallH, wallThick, halfT, topPad, botPad } = dims;
     cellSize = cs;
-    logicalW = COLS * cs;
-    logicalH = ROWS * cs + topPad + botPad;
+    logicalW = dims.lW;
+    logicalH = dims.lH;
 
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     if (canvasEl.width !== Math.round(logicalW * dpr) || canvasEl.height !== Math.round(logicalH * dpr)) {
@@ -955,10 +1014,14 @@
       }
     });
 
+    let trophySpotRect = null;
     if (snap.hasCleared && layout.trophySpot) {
       const tx = layout.trophySpot.c * cs;
       const tw = (layout.trophySpot.w || 0.72) * cs;
-      global.PixelAssets.drawSprite(ctx, 'off_trophy', tx, wallTopY + 2, tw, wallH - 5);
+      const ty = wallTopY + 2;
+      const th = wallH - 5;
+      global.PixelAssets.drawSprite(ctx, 'off_trophy', tx, ty, tw, th);
+      trophySpotRect = { tx, ty, tw, th };
     }
 
     // スナップ基準境界
@@ -1101,6 +1164,30 @@
         draw: () => global.PixelAssets.drawSprite(ctx, pr.spr, pDraw.dx, pDraw.dy, pDraw.dw, pDraw.dh)
       });
     });
+
+    // 5d-2. 建築設計コンペ案内スタンド（ホットスポット）
+    const compCfg = layout.competition || null;
+    let compDraw = null;
+    if (compCfg) {
+      compDraw = computeOfficePlacement(
+        compCfg.spr || 'off_stand',
+        compCfg.c * cs,
+        oy + compCfg.r * cs,
+        (compCfg.w || 0.92) * cs,
+        (compCfg.h || 0.92) * cs,
+        { ...boundsInfo, snap: compCfg.snap || 'south', northReach: 0.20 }
+      );
+      renderQueue.push({
+        sortY: compDraw.vis.y + compDraw.vis.h,
+        draw: () => {
+          global.PixelAssets.drawSprite(ctx, compCfg.spr || 'off_stand', compDraw.dx, compDraw.dy, compDraw.dw, compDraw.dh);
+          if (snap.compHeldNow) {
+            const bob = (fastTick % 2 === 0) ? -2 : 0;
+            drawAlertBadge(ctx, compDraw.vis.x + compDraw.vis.w * 0.5, compDraw.vis.y - 4, '🏆開催', '#d97706', '#fef08a', bob);
+          }
+        }
+      });
+    }
 
     // 5e. 社長＋社長デスク＋足元ラグ（司令塔演出）
     const bossDraw = computeOfficePlacement(
@@ -1330,8 +1417,8 @@
         y: Math.round(bsDraw.vis.y - 2),
         w: Math.round(bsDraw.vis.w + 4),
         h: Math.round(bsDraw.vis.h + 4),
-        tagX: bsDraw.vis.x + bsDraw.vis.w * 0.5,
-        tagY: bsDraw.vis.y + bsDraw.vis.h + 6,
+        tagX: bsDraw.vis.x + bsDraw.vis.w * 0.48,
+        tagY: bsDraw.vis.y + bsDraw.vis.h + 7,
         tagText: snap.furnTotal > 0
           ? `図鑑 ${snap.comboFound + snap.furnFound}/${snap.comboTotal + snap.furnTotal}`
           : `記録帳 ${snap.comboFound}/${snap.comboTotal}`,
@@ -1345,7 +1432,7 @@
         w: Math.round(calDraw.vis.w + 6),
         h: Math.round(calDraw.vis.h + 5),
         tagX: calDraw.vis.x + calDraw.vis.w * 0.5,
-        tagY: calDraw.vis.y + calDraw.vis.h + 7,
+        tagY: calDraw.vis.y + calDraw.vis.h + (calCfg.isWallPanel ? 3 : 7),
         tagText: '月を進める',
         tagColor: isTutAdvance ? '#f59e0b' : '#f472b6',
         tagUrgent: isTutAdvance
@@ -1389,6 +1476,36 @@
         tagUrgent: snap.missionMode === 'result' || isTutStart
       }
     ];
+
+    if (compDraw && compCfg) {
+      rawHotspots.push({
+        id: 'competition',
+        x: Math.round(compDraw.vis.x - 3),
+        y: Math.round(compDraw.vis.y - 3),
+        w: Math.round(compDraw.vis.w + 6),
+        h: Math.round(compDraw.vis.h + 6),
+        tagX: compDraw.vis.x + compDraw.vis.w * 0.5,
+        tagY: Math.min(logicalH - 17, compDraw.vis.y + compDraw.vis.h + 4),
+        tagText: snap.compGoldCount > 0 ? `コンペ ${snap.compGoldCount}/${snap.compTotal}` : 'コンペ',
+        tagColor: snap.compHeldNow ? '#fde047' : '#fbbf24',
+        tagUrgent: snap.compHeldNow
+      });
+    }
+
+    if (trophySpotRect) {
+      rawHotspots.push({
+        id: 'trophy',
+        x: Math.round(trophySpotRect.tx - 6),
+        y: Math.round(wallTopY - 2),
+        w: Math.round(Math.max(28, trophySpotRect.tw + 12)),
+        h: Math.round(Math.max(24, wallH + 4)),
+        tagX: trophySpotRect.tx + trophySpotRect.tw * 0.5,
+        tagY: Math.max(2, wallTopY - 14),
+        tagText: '🏆表彰状',
+        tagColor: '#f59e0b',
+        tagUrgent: false
+      });
+    }
 
     // 8. チュートリアルスポットライト＆ホバーハイライト
     if (tutTargetId) {
@@ -1587,6 +1704,16 @@
     }
     if (id === 'calendar') {
       if (typeof openSkipModal === 'function') openSkipModal();
+      return;
+    }
+    if (id === 'competition') {
+      if (global.DXCompetition && typeof global.DXCompetition.openModal === 'function') {
+        global.DXCompetition.openModal();
+      }
+      return;
+    }
+    if (id === 'trophy') {
+      if (typeof openEndingModal === 'function') openEndingModal(false);
     }
   }
 

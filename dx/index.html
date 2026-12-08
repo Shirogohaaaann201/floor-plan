@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
   <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js"></script>
-  <link rel="stylesheet" href="style.css?v=c1b">
+  <link rel="stylesheet" href="style.css?v=d3">
 
 </head>
 
@@ -24,47 +24,62 @@
     <!-- ==============================
        SCREEN 0: HOME
   ============================== -->
-  <section id="screen-home" class="screen active blueprint-bg" style="display: block !important; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 40px; height: 100%;">
-    <div class="home-top-actions" style="position:absolute; top:10px; right:16px; z-index:10; display:flex; align-items:center; gap:8px;">
-      <button id="btn-help-home" class="btn btn-slate" type="button" title="遊び方" style="padding:0; border-radius:50%; box-shadow:0 2px 5px rgba(0,0,0,0.1); width:34px; height:34px; display:flex; align-items:center; justify-content:center;">
-        <i class="ph-bold ph-question" style="font-size:18px;"></i>
-      </button>
-      <button id="btn-sound-mission" class="btn btn-slate" style="padding:0; border-radius:50%; box-shadow:0 2px 5px rgba(0,0,0,0.1); width:34px; height:34px; display:flex; align-items:center; justify-content:center;">
-        <i id="icon-sound-mission" class="ph-bold ph-speaker-high" style="font-size:18px;"></i>
-      </button>
-    </div>
-    <div class="mission-container home-studio-shell">
+  <section id="screen-home" class="screen active blueprint-bg">
+    <header class="home-panel-header">
       <div class="home-co-header">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-          <button id="btn-edit-co-name" type="button" style="background:none; border:none; padding:2px 4px; margin:-2px -4px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; cursor:pointer; text-align:left;" title="会社名を変更する">
-            <i class="ph-bold ph-buildings" style="font-size:17px; color:#38bdf8;"></i>
-            <span id="home-co-name" style="font-size:15.5px; font-weight:900; color:#f8fafc; letter-spacing:0.2px;">焼飯不動産</span>
-            <i class="ph-bold ph-pencil-simple" style="font-size:12px; color:#94a3b8;"></i>
+        <div class="home-co-top-row">
+          <button id="btn-edit-co-name" type="button" class="home-co-name-btn" title="会社名を変更する">
+            <i class="ph-bold ph-buildings" style="font-size:16px; color:#38bdf8; flex-shrink:0;"></i>
+            <span id="home-co-name" class="home-co-name-text">焼飯不動産</span>
+            <i class="ph-bold ph-pencil-simple" style="font-size:11px; color:#94a3b8; flex-shrink:0;"></i>
           </button>
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <div style="display:inline-flex; align-items:center; gap:4px; background:rgba(15,23,42,0.7); border:1px solid #334155; padding:3px 8px; border-radius:6px; color:#e2e8f0; font-weight:800; font-size:12px;">
-              <i class="ph-bold ph-calendar-blank" style="color:#38bdf8; font-size:13px;"></i>
-              <span id="home-co-calendar">1年目 1月</span>
-            </div>
-            <div id="home-co-badges" style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;"></div>
+          <div class="home-top-actions">
+            <button id="btn-sandbox-tools-home" class="btn btn-slate home-icon-btn home-icon-btn--dev" type="button" title="検証ツールを開く">
+              <span style="font-size:13px; line-height:1;">🧪</span>
+            </button>
+            <button id="btn-help-home" class="btn btn-slate home-icon-btn home-help-pill" type="button" title="遊び方・攻略Wiki・設定">
+              <i class="ph-bold ph-question" style="font-size:15px;"></i>
+              <span class="home-help-pill-label">Wiki</span>
+            </button>
+            <button id="btn-sound-mission" class="btn btn-slate home-icon-btn" type="button" title="サウンド ON/OFF">
+              <i id="icon-sound-mission" class="ph-bold ph-speaker-high" style="font-size:15px;"></i>
+            </button>
           </div>
+        </div>
+        <div class="home-meta-row">
+          <div class="home-meta-chip">
+            <i class="ph-bold ph-calendar-blank" style="color:#38bdf8; font-size:12px;"></i>
+            <span id="home-co-calendar">1年目 1月</span>
+          </div>
+          <div id="home-co-badges" class="home-co-badges-wrap"></div>
+          <span id="office-staff-count-badge" class="home-meta-chip home-meta-chip--staff">社員 0/0人</span>
         </div>
       </div>
 
       <div class="home-hud-grid">
-        <div class="home-hud-card">
-          <div class="home-hud-label"><i class="ph-fill ph-coins" style="color:#facc15; font-size:12px;"></i>総資産</div>
+        <button id="btn-home-funds-card" type="button" class="home-hud-card" title="タップで資産・収支の内訳を確認">
+          <div class="home-hud-label">
+            <span><i class="ph-fill ph-coins" style="color:#facc15; font-size:11px;"></i> 総資産</span>
+            <span id="home-funds-debt-pill" class="home-hud-inline-tag" style="display:none;"></span>
+          </div>
           <div id="home-co-funds" class="home-hud-val home-hud-val--funds">100.0<span class="stat-unit">万</span></div>
-        </div>
-        <div class="home-hud-card home-hud-card--income">
-          <div class="home-hud-label"><i class="ph-bold ph-trend-up" style="color:#34d399; font-size:12px;"></i>月間収支</div>
+          <div id="home-co-funds-sub" class="home-hud-sub" style="display:none;"></div>
+        </button>
+        <button id="btn-home-income-card" type="button" class="home-hud-card home-hud-card--income" title="タップで資産・収支の内訳を確認">
+          <div class="home-hud-label">
+            <span><i class="ph-bold ph-trend-up" style="color:#34d399; font-size:11px;"></i> 月間収支</span>
+            <span class="home-hud-info-icon"><i class="ph-bold ph-info"></i> 内訳</span>
+          </div>
           <div id="home-co-income" class="home-hud-val" style="color:var(--c-emerald);">+0.0<span class="stat-unit">万/月</span></div>
-        </div>
+          <div id="home-co-income-sub" class="home-hud-sub" style="display:none;"></div>
+        </button>
       </div>
+    </header>
 
+    <div class="home-side-notices">
       <div id="home-event-banner" class="home-event-banner" style="display:none;"></div>
 
-      <div id="tutorial-home-banner" class="tutorial-banner tutorial-banner-dark" style="display:none; margin-bottom:10px;">
+      <div id="tutorial-home-banner" class="tutorial-banner tutorial-banner-dark" style="display:none;">
         <div class="tutorial-banner-body">
           <i class="ph-fill ph-sparkle" style="color:#fbbf24; font-size:16px; flex-shrink:0;"></i>
           <span id="tutorial-home-text"></span>
@@ -72,54 +87,27 @@
         <button id="btn-skip-tutorial-home" type="button" class="tutorial-skip-btn">スキップ</button>
       </div>
 
-      <!-- インタラクティブ・ジオラマオフィス（Step B） -->
-      <div id="office-diorama-panel" class="office-viewport">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;">
-            <span id="office-rank-subtitle" style="font-size:11px; font-weight:800; color:#e2e8f0;">自宅兼事務所 (4×4)</span>
-            <span id="office-staff-count-badge" style="font-size:10px; font-weight:800; padding:1.5px 6px; border-radius:10px; background:rgba(15,23,42,0.75); border:1px solid #475569; color:#7dd3fc;">社員 0/0人</span>
-          </div>
-          <div style="display:flex; align-items:center; gap:5px;">
-            <button id="btn-toggle-office-guides" type="button" class="office-tool-btn is-on" title="オブジェクト名ガイドを切替">
-              <i class="ph-bold ph-tag"></i> ガイド: ON
-            </button>
-            <button id="btn-open-records" type="button" class="office-tool-btn" title="コンボ・家具図鑑を開く">
-              <i class="ph-bold ph-trophy" style="color:#fbbf24;"></i> 図鑑
-            </button>
-            <button id="btn-open-competition" type="button" class="office-tool-btn" title="建築設計コンペ会場を開く">
-              <i class="ph-bold ph-trophy" style="color:#fbbf24;"></i> コンペ
-            </button>
-            <button id="btn-sandbox-tools-home" type="button" class="office-tool-btn" title="検証ツールを開く" style="background:#312e81; border-color:#6366f1; color:#e0e7ff;">
-              🧪 検証
-            </button>
-          </div>
-        </div>
-        <div id="office-canvas-wrap" class="office-canvas-frame">
-          <canvas id="office-canvas" style="display:block;"></canvas>
-        </div>
-        <div style="margin-top:7px; text-align:center; font-size:10.5px; color:#94a3b8; font-weight:700; line-height:1.4;">
-          受付・社長机・書庫・物件棚・壁のカレンダー／ボードをタップ！ 社員タップでお喋り
-        </div>
-      </div>
-
-      <button id="btn-open-help-card" type="button" class="btn home-wiki-btn">
-        <i class="ph-bold ph-book-open-text" style="font-size:15px; color:#38bdf8;"></i>
-        <span>遊び方・攻略Wiki</span>
-        <span style="font-size:10px; background:rgba(56,189,248,0.16); color:#7dd3fc; border:1px solid rgba(56,189,248,0.38); padding:1px 6px; border-radius:10px; font-weight:800;">ルール・仕様</span>
-      </button>
-
-      <div style="margin-top:11px; display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; font-size:11px; color:#64748b; font-weight:bold;">
-        <span>マドリビルダー DX v1.22</span>
-        <span id="home-footer-tut-sep" aria-hidden="true">｜</span>
-        <button id="btn-replay-tutorial-footer" type="button" style="background:none; border:none; padding:4px 6px; color:#38bdf8; font-size:11px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:3px; text-decoration:underline; text-underline-offset:2px;">
-          <i class="ph-bold ph-graduation-cap"></i> チュートリアル
-        </button>
-        <span aria-hidden="true">｜</span>
-        <button id="btn-open-reset-confirm" type="button" style="background:none; border:none; padding:4px 6px; color:#94a3b8; font-size:11px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:3px; text-decoration:underline; text-underline-offset:2px;">
-          <i class="ph-bold ph-trash"></i> データ初期化
-        </button>
+      <div class="home-pc-guide-card">
+        <div class="home-pc-guide-title"><i class="ph-bold ph-buildings" style="color:#38bdf8;"></i> オフィス内のメニュー</div>
+        <ul class="home-pc-guide-list">
+          <li><strong>受付・来客</strong>：案件探し / 設計再開 / 引渡</li>
+          <li><strong>社長机</strong>：会社強化・デッキ・人事・銀行</li>
+          <li><strong>書庫 / 物件棚</strong>：図鑑・所有物件一覧</li>
+          <li><strong>カレンダー / スタンド</strong>：月進行・コンペ</li>
+          <li><strong>社員 / 壁トロフィー</strong>：お喋り・表彰状</li>
+        </ul>
       </div>
     </div>
+
+    <!-- インタラクティブ・ジオラマオフィス（メイン画面） -->
+    <main id="office-diorama-panel" class="office-viewport">
+      <div id="office-canvas-wrap" class="office-canvas-frame">
+        <canvas id="office-canvas" style="display:block;"></canvas>
+        <button id="btn-toggle-office-guides" type="button" class="office-tool-btn office-float-guide-btn is-on" title="オブジェクト名ガイドを切替">
+          <i class="ph-bold ph-tag"></i> ガイド: ON
+        </button>
+      </div>
+    </main>
   </section>
 
     <!-- 物件詳細モーダル -->
@@ -609,7 +597,7 @@
     </div>
 
     <!-- データ初期化確認モーダル -->
-    <div id="reset-confirm-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.9); z-index:310; align-items:center; justify-content:center; padding:16px;">
+    <div id="reset-confirm-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.9); z-index:330; align-items:center; justify-content:center; padding:16px;">
       <div class="mission-card" style="position:relative; width:100%; max-width:340px; text-align:left; border:1.5px solid rgba(244,63,94,0.45); box-shadow:0 12px 35px rgba(0,0,0,0.5);">
         <button id="btn-close-reset-confirm" type="button" style="position:absolute; top:12px; right:12px; padding:8px; background:none; border:none; color:var(--c-text2); font-size:20px; cursor:pointer;"><i class="ph-bold ph-x"></i></button>
         <div class="mission-card-title" style="color:var(--c-rose); margin-bottom:10px; display:flex; align-items:center; gap:6px;">
@@ -788,6 +776,19 @@
               <i class="ph-bold ph-graduation-cap" style="font-size:15px;"></i>
               <span>チュートリアルをもう一度プレイ（練習モード）</span>
             </button>
+
+            <div id="wiki-card-office-map" class="help-wiki-card highlight-amber">
+              <div class="help-wiki-title" style="color:#fbbf24;">
+                <i class="ph-bold ph-buildings"></i> オフィス画面（ホーム）のタップ先
+              </div>
+              <div class="help-wiki-body">
+                ・<strong>受付・来客</strong>：新規案件探し／設計再開／引渡確認<br>
+                ・<strong>社長机</strong>：オフィス強化・デッキ編成・人事・銀行融資<br>
+                ・<strong>書庫</strong>：コンボ＆家具図鑑／<strong>物件棚</strong>：所有物件・売却<br>
+                ・<strong>カレンダー</strong>：月を進める／<strong>案内スタンド</strong>：建築設計コンペ<br>
+                ・<strong>社員</strong>：タップでお喋り／<strong>壁トロフィー（クリア後）</strong>：表彰状
+              </div>
+            </div>
 
             <div id="wiki-card-step" class="help-wiki-card highlight-sky">
               <div class="help-wiki-title" style="color:#38bdf8;">
@@ -1041,7 +1042,18 @@
 
         </div>
 
-        <div style="flex-shrink:0; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.1);">
+        <div style="flex-shrink:0; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:10.5px; color:#64748b; font-weight:bold;">
+            <span>マドリビルダー DX v1.22</span>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button id="btn-replay-tutorial-footer" type="button" style="background:none; border:none; padding:3px 2px; color:#38bdf8; font-size:10.5px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:3px; text-decoration:underline; text-underline-offset:2px;">
+                <i class="ph-bold ph-graduation-cap"></i> チュートリアル
+              </button>
+              <button id="btn-open-reset-confirm" type="button" style="background:none; border:none; padding:3px 2px; color:#94a3b8; font-size:10.5px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:3px; text-decoration:underline; text-underline-offset:2px;">
+                <i class="ph-bold ph-trash"></i> データ初期化
+              </button>
+            </div>
+          </div>
           <button id="btn-close-help-bottom" type="button" class="btn btn-slate" style="width:100%; padding:10px; font-size:13px; cursor:pointer; justify-content:center;">閉じる</button>
         </div>
       </div>
@@ -1660,6 +1672,25 @@
   </div>
 
   <!-- ==============================
+       HOME FINANCE BREAKDOWN MODAL (資産・収支内訳)
+  ============================== -->
+  <div id="home-finance-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.86); z-index:215; align-items:center; justify-content:center; padding:14px;">
+    <div class="mission-card" style="position:relative; width:100%; max-width:360px; max-height:86vh; display:flex; flex-direction:column; text-align:left; padding:16px; border:1px solid rgba(56,189,248,0.35);">
+      <button id="btn-close-home-finance" type="button" style="position:absolute; top:10px; right:10px; padding:6px; background:none; border:none; color:var(--c-text2); font-size:20px; cursor:pointer;"><i class="ph-bold ph-x"></i></button>
+      <div class="mission-card-title" style="margin-bottom:10px; padding-right:28px; color:#7dd3fc;">
+        <i class="ph-fill ph-coins" style="color:#facc15;"></i> 財務・月間収支の内訳
+      </div>
+      <div id="home-finance-body" style="overflow-y:auto; flex:1; min-height:0;"></div>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button id="btn-home-finance-bank" type="button" class="btn btn-primary" style="flex:1.25; padding:10px; font-size:12px; justify-content:center;">
+          <i class="ph-bold ph-bank"></i> 銀行・会社経営
+        </button>
+        <button id="btn-close-home-finance-bottom" type="button" class="btn btn-slate" style="flex:0.85; padding:10px; font-size:12px; justify-content:center;">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==============================
        PRE-PUZZLE DECK ADJUSTMENT MODAL
   ============================== -->
   <div id="pre-puzzle-deck-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:260; align-items:center; justify-content:center; padding:12px;">
@@ -1827,12 +1858,12 @@
   <script src="dx_stage3.js?v=d1"></script>
   <script src="dx_deck.js?v=d1"></script>
   <script src="dx_staff.js?v=b2b"></script>
-  <script src="dx_events.js?v=d1"></script>
-  <script src="dx_competition.js?v=d2"></script>
+  <script src="dx_events.js?v=d3"></script>
+  <script src="dx_competition.js?v=d3"></script>
   <script src="pixel_env.js?v=env10"></script>
   <script src="pixel_renderer.js?v=env7"></script>
-  <script src="pixel_office.js?v=b2a"></script>
-  <script src="game-1.js?v=d2"></script>
-  <script src="game-2.js?v=d2"></script>
+  <script src="pixel_office.js?v=d3"></script>
+  <script src="game-1.js?v=d3"></script>
+  <script src="game-2.js?v=d3"></script>
 </body>
 </html>

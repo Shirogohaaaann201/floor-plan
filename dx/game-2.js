@@ -8332,6 +8332,95 @@
     if (e.target && e.target.id === 'reset-confirm-modal') closeResetConfirmModal();
   });
 
+  let latestHomeFinance = null;
+
+  function renderHomeFinanceModal() {
+    const bodyEl = document.getElementById('home-finance-body');
+    const bankBtn = document.getElementById('btn-home-finance-bank');
+    if (!bodyEl) return;
+    const f = latestHomeFinance || {
+      funds: GameState.funds || 0,
+      debt: GameState.company?.debt || 0,
+      emergDebt: GameState.company?.emergencyDebt || 0,
+      totalRent: 0,
+      totalMaint: 0,
+      officeCost: 0,
+      totalSalaries: 0,
+      recMaint: 0,
+      bankLoanPay: 0,
+      emergLoanPay: 0,
+      netIncome: 0
+    };
+    const netColor = f.netIncome >= 0 ? '#34d399' : '#fb7185';
+    const netSign = f.netIncome >= 0 ? '+' : '';
+    const rows = [
+      { label: '家賃収入', val: `+${f.totalRent.toFixed(1)}万`, color: '#34d399' },
+      { label: '物件維持費', val: `-${f.totalMaint.toFixed(1)}万`, color: f.totalMaint > 0 ? '#fb7185' : '#64748b' },
+      { label: '事務所固定費', val: `-${f.officeCost.toFixed(1)}万`, color: f.officeCost > 0 ? '#fb7185' : '#64748b' },
+      { label: '社員人件費', val: `-${f.totalSalaries.toFixed(1)}万`, color: f.totalSalaries > 0 ? '#fb7185' : '#64748b' },
+      { label: '求人広告費', val: `-${f.recMaint.toFixed(1)}万`, color: f.recMaint > 0 ? '#fb7185' : '#64748b' },
+      { label: '借入返済（元利）', val: `-${(f.bankLoanPay + f.emergLoanPay).toFixed(1)}万`, color: (f.bankLoanPay + f.emergLoanPay) > 0 ? '#fb7185' : '#64748b' }
+    ];
+    bodyEl.innerHTML = `
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+        <div style="background:rgba(15,23,42,0.65); border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+          <div style="font-size:10.5px; color:#94a3b8;">所持資金</div>
+          <div class="font-num" style="font-size:18px; font-weight:800; color:#7dd3fc;">${f.funds.toFixed(1)}万</div>
+          ${f.debt > 0 ? `<div style="font-size:10px; color:#fb7185;">銀行借入: -${f.debt.toFixed(1)}万</div>` : ''}
+          ${f.emergDebt > 0 ? `<div style="font-size:10px; color:#fda4af;">街金: -${f.emergDebt.toFixed(1)}万 (月利10%)</div>` : ''}
+        </div>
+        <div style="background:rgba(15,23,42,0.65); border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+          <div style="font-size:10.5px; color:#94a3b8;">月間純収支</div>
+          <div class="font-num" style="font-size:18px; font-weight:800; color:${netColor};">${netSign}${f.netIncome.toFixed(1)}万/月</div>
+        </div>
+      </div>
+      <div style="background:var(--c-surface2); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:9px 11px; display:flex; flex-direction:column; gap:5px; font-size:12px;">
+        ${rows.map(r => `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="color:#cbd5e1;">${r.label}</span>
+            <strong class="font-num" style="color:${r.color};">${r.val}</strong>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    if (bankBtn) {
+      bankBtn.style.display = isTutorialPhaseActive() ? 'none' : 'inline-flex';
+    }
+  }
+
+  function openHomeFinanceModal() {
+    initAudio();
+    playSound('tap');
+    renderHomeFinanceModal();
+    const modal = document.getElementById('home-finance-modal');
+    if (modal) modal.style.display = 'flex';
+  }
+
+  function closeHomeFinanceModal() {
+    const modal = document.getElementById('home-finance-modal');
+    if (modal) modal.style.display = 'none';
+  }
+
+  document.getElementById('btn-home-funds-card')?.addEventListener('click', openHomeFinanceModal);
+  document.getElementById('btn-home-income-card')?.addEventListener('click', openHomeFinanceModal);
+  document.getElementById('btn-close-home-finance')?.addEventListener('click', () => {
+    initAudio(); playSound('tap'); closeHomeFinanceModal();
+  });
+  document.getElementById('btn-close-home-finance-bottom')?.addEventListener('click', () => {
+    initAudio(); playSound('tap'); closeHomeFinanceModal();
+  });
+  document.getElementById('btn-home-finance-bank')?.addEventListener('click', () => {
+    initAudio();
+    playSound('tap');
+    closeHomeFinanceModal();
+    if (!isTutorialPhaseActive()) {
+      openCompanyUpgradeModal('bank');
+    }
+  });
+  document.getElementById('home-finance-modal')?.addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'home-finance-modal') closeHomeFinanceModal();
+  });
+
 function updateHomeUI() {
     ensureDeckState();
     const debt = GameState.company.debt || 0;
@@ -8343,12 +8432,36 @@ function updateHomeUI() {
     const curYear = Math.floor((curM - 1) / 12) + 1;
     const calEl = document.getElementById('home-co-calendar');
     if (calEl) calEl.textContent = `${curYear}年目 ${monthInYear}月`;
-    let debtHtml = '';
-    if (debt > 0) debtHtml += `<div style="font-size:10px; color:var(--c-rose); font-weight:bold; margin-top:2px;">(銀行借入: -${debt.toFixed(1)}万)</div>`;
-    if (emergDebt > 0) debtHtml += `<div style="font-size:10px; color:#fb7185; font-weight:bold; margin-top:1px;">(街金: -${emergDebt.toFixed(1)}万 / 月利10%)</div>`;
-    document.getElementById('home-co-funds').innerHTML = `${GameState.funds.toFixed(1)}<span class="stat-unit">万</span>` + debtHtml;
-    
-    // Company Badges (Rankのみシンプルに表示)
+
+    const fundsEl = document.getElementById('home-co-funds');
+    if (fundsEl) {
+      fundsEl.innerHTML = `${GameState.funds.toFixed(1)}<span class="stat-unit">万</span>`;
+    }
+    const debtPillEl = document.getElementById('home-funds-debt-pill');
+    if (debtPillEl) {
+      const totalDebt = debt + emergDebt;
+      if (totalDebt > 0) {
+        debtPillEl.textContent = `借-${totalDebt.toFixed(1)}万`;
+        debtPillEl.style.display = 'inline-block';
+      } else {
+        debtPillEl.style.display = 'none';
+      }
+    }
+    const fundsSubEl = document.getElementById('home-co-funds-sub');
+    if (fundsSubEl) {
+      const debtLines = [];
+      if (debt > 0) debtLines.push(`<div style="color:var(--c-rose); font-weight:700;">(銀行借入: -${debt.toFixed(1)}万)</div>`);
+      if (emergDebt > 0) debtLines.push(`<div style="color:#fb7185; font-weight:700;">(街金: -${emergDebt.toFixed(1)}万 / 月利10%)</div>`);
+      if (debtLines.length > 0) {
+        fundsSubEl.innerHTML = debtLines.join('');
+        fundsSubEl.style.display = '';
+      } else {
+        fundsSubEl.innerHTML = '';
+        fundsSubEl.style.display = 'none';
+      }
+    }
+
+    // Company Badges (Rankのみシンプルに表示。クリア表彰状は壁トロフィーへ集約)
     const activeCount = getActivePropertyCount();
     const maxCap = getMaxPropertyCapacity();
     const isAtCap = activeCount >= maxCap;
@@ -8357,34 +8470,19 @@ function updateHomeUI() {
     if (badgesEl) {
       const curOfficeLv = GameState.company.officeLevel || 0;
       const curOfficeDef = UPGRADE_CONFIG.office[curOfficeLv] || UPGRADE_CONFIG.office[0];
-      let badgeHtml = `
-        <button id="btn-home-office-badge" type="button" class="btn" title="タップで会社強化を開く" style="font-size:11.5px; background:#fef3c7; color:#b45309; border:1px solid #fde68a; padding:4px 10px; border-radius:12px; font-weight:bold; display:inline-flex; align-items:center; gap:4px; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,0.06); line-height:1.2;">
+      badgesEl.innerHTML = `
+        <button id="btn-home-office-badge" type="button" class="btn" title="タップで会社強化を開く" style="font-size:11px; background:#fef3c7; color:#b45309; border:1px solid #fde68a; padding:2.5px 8px; border-radius:10px; font-weight:800; display:inline-flex; align-items:center; gap:3.5px; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,0.06); line-height:1.25;">
           <i class="ph-bold ph-buildings"></i>Rank ${curOfficeLv + 1} ${curOfficeDef.name}
         </button>
       `;
-      if (GameState.hasCleared) {
-        badgeHtml += `
-          <button id="btn-home-ending-badge" type="button" class="btn" title="タップで表彰状を見る" style="font-size:11.5px; background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff; border:1px solid #fbbf24; padding:4px 10px; border-radius:12px; font-weight:bold; display:inline-flex; align-items:center; gap:4px; cursor:pointer; box-shadow:0 1px 3px rgba(245,158,11,0.35); line-height:1.2; animation: badgePulse 2s infinite;">
-            🏆 表彰状
-          </button>
-        `;
-      }
-      badgesEl.innerHTML = badgeHtml;
 
       const officeBtn = document.getElementById('btn-home-office-badge');
       if (officeBtn) {
         officeBtn.onclick = (e) => {
           e.stopPropagation();
+          if (isTutorialPhaseActive()) return;
           initAudio();
           openCompanyUpgradeModal('company');
-        };
-      }
-      const endingBtn = document.getElementById('btn-home-ending-badge');
-      if (endingBtn) {
-        endingBtn.onclick = (e) => {
-          e.stopPropagation();
-          initAudio();
-          openEndingModal(false);
         };
       }
     }
@@ -8504,10 +8602,27 @@ function updateHomeUI() {
       : { total: 0 };
     const totalLoanPay = Math.round((loanPay.total + emergPay.total) * 10) / 10;
     const netIncome = Math.round((totalRent - totalMaint - officeCost - totalSalaries - recMaint - totalLoanPay) * 10) / 10;
+    latestHomeFinance = {
+      funds: GameState.funds || 0,
+      debt,
+      emergDebt,
+      totalRent,
+      totalMaint,
+      officeCost,
+      totalSalaries,
+      recMaint,
+      bankLoanPay: loanPay.total || 0,
+      emergLoanPay: emergPay.total || 0,
+      netIncome
+    };
     const incomeEl = document.getElementById('home-co-income');
+    const incomeSubEl = document.getElementById('home-co-income-sub');
     if (incomeEl) {
       const sign = netIncome >= 0 ? '+' : '';
       incomeEl.style.color = netIncome >= 0 ? 'var(--c-emerald)' : 'var(--c-rose)';
+      incomeEl.innerHTML = `${sign}${netIncome.toFixed(1)}<span class="stat-unit">万/月</span>`;
+    }
+    if (incomeSubEl) {
       if (totalMaint > 0 || officeCost > 0 || totalSalaries > 0 || recMaint > 0 || totalLoanPay > 0) {
         const parts = [`家賃 ${totalRent.toFixed(1)}`];
         if (totalMaint > 0) parts.push(`維持費 -${totalMaint.toFixed(1)}`);
@@ -8515,12 +8630,11 @@ function updateHomeUI() {
         if (totalSalaries > 0) parts.push(`人件費 -${totalSalaries.toFixed(1)}`);
         if (recMaint > 0) parts.push(`求人 -${recMaint.toFixed(1)}`);
         if (totalLoanPay > 0) parts.push(`返済 -${totalLoanPay.toFixed(1)}`);
-        incomeEl.innerHTML = `${sign}${netIncome.toFixed(1)}<span class="stat-unit">万/月</span>
-          <div style="font-size:10px; color:var(--c-text2); font-weight:normal; margin-top:2px;">
-            (${parts.join(' / ')})
-          </div>`;
+        incomeSubEl.textContent = `(${parts.join(' / ')})`;
+        incomeSubEl.style.display = '';
       } else {
-        incomeEl.innerHTML = `+${totalRent.toFixed(1)}<span class="stat-unit">万/月</span>`;
+        incomeSubEl.textContent = '';
+        incomeSubEl.style.display = 'none';
       }
     }
     
@@ -8560,8 +8674,9 @@ function updateHomeUI() {
     const sepReplayFooter = document.getElementById('home-footer-tut-sep');
     const btnEditCoName = document.getElementById('btn-edit-co-name');
     const btnResetFooter = document.getElementById('btn-open-reset-confirm');
+    const btnHomeOfficeBadge = document.getElementById('btn-home-office-badge');
 
-    [btnGo, btnSkipMonth, btnOpenUpgrade, btnOpenRecords, btnEditCoName, btnResetFooter].forEach(el => {
+    [btnGo, btnSkipMonth, btnOpenUpgrade, btnOpenRecords, btnEditCoName, btnResetFooter, btnHomeOfficeBadge].forEach(el => {
       if (el) {
         el.classList.remove('tutorial-spotlight', 'tutorial-locked');
         el.disabled = false;
@@ -8590,7 +8705,7 @@ function updateHomeUI() {
       }
       if (btnSkipTutHome) btnSkipTutHome.textContent = isTutorialPracticeMode ? '練習終了' : 'スキップ';
       if (btnGo) btnGo.classList.add('tutorial-spotlight');
-      [btnSkipMonth, btnOpenUpgrade, btnOpenRecords].forEach(el => {
+      [btnSkipMonth, btnOpenUpgrade, btnOpenRecords, btnHomeOfficeBadge].forEach(el => {
         if (el) {
           el.classList.add('tutorial-locked');
           el.disabled = true;
@@ -8604,7 +8719,7 @@ function updateHomeUI() {
       }
       if (btnSkipTutHome) btnSkipTutHome.textContent = isTutorialPracticeMode ? '練習終了' : '終了';
       if (btnSkipMonth) btnSkipMonth.classList.add('tutorial-spotlight');
-      [btnGo, btnOpenUpgrade, btnOpenRecords].forEach(el => {
+      [btnGo, btnOpenUpgrade, btnOpenRecords, btnHomeOfficeBadge].forEach(el => {
         if (el) {
           el.classList.add('tutorial-locked');
           el.disabled = true;

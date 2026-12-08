@@ -2774,6 +2774,7 @@
     COMPETITIONS,
     init,
     ensureState,
+    getBestRank,
     isCompetitionMonth,
     getNextCompetitionMonth,
     getOfficeUpgradeGate,

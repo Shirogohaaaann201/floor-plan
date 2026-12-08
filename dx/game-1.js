@@ -3909,8 +3909,15 @@
       }
     }
     if (window.PixelOffice) {
-      if (name === 'home') window.PixelOffice.refresh();
-      else window.PixelOffice.stopLoop();
+      if (name === 'home') {
+        window.PixelOffice.refresh();
+        requestAnimationFrame(() => {
+          syncAppViewport();
+          if (window.PixelOffice) window.PixelOffice.refresh();
+        });
+      } else {
+        window.PixelOffice.stopLoop();
+      }
     }
     if (window.PixelRenderer) {
       if (name === 'mission' && typeof window.PixelRenderer.startMissionIdle === 'function') {
@@ -3932,6 +3939,9 @@
       syncAppViewport();
       if (screens.game && screens.game.classList.contains('active') && typeof resizeCanvas === 'function') {
         requestAnimationFrame(() => resizeCanvas());
+      }
+      if (screens.home && screens.home.classList.contains('active') && window.PixelOffice) {
+        requestAnimationFrame(() => window.PixelOffice.refresh());
       }
     };
     if (window.visualViewport) {
