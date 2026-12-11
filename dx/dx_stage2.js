@@ -142,30 +142,98 @@
     return false;
   }
 
+  function getEntranceFacingDir(stageObj, targetGrid) {
+    if (stageObj && stageObj.entranceFacing) {
+      const f = stageObj.entranceFacing;
+      if (f === 'bottom' || f === 'top' || f === 'left' || f === 'right') return f;
+    }
+    if (typeof getEntranceFacing === 'function') {
+      return getEntranceFacing(stageObj, targetGrid).dir || 'bottom';
+    }
+    return 'bottom';
+  }
+
+  function isCellInFrontRoadBand(stageObj, r, c, targetGrid) {
+    if (!stageObj) return false;
+    const bounds = getLotBounds(stageObj, targetGrid);
+    if (!bounds) return false;
+    const dir = getEntranceFacingDir(stageObj, targetGrid);
+    if (dir === 'bottom' && r > bounds.maxR) return true;
+    if (dir === 'top' && r < bounds.minR) return true;
+    if (dir === 'left' && c < bounds.minC) return true;
+    if (dir === 'right' && c > bounds.maxC) return true;
+
+    // 玄関が敷地枠の内側に凹んでいる特例でも、玄関の真正面に連続する障害物マスは塞がない
+    const entCells = (Array.isArray(stageObj.entranceCells) && stageObj.entranceCells.length > 0)
+      ? stageObj.entranceCells
+      : ((stageObj.entranceRow !== undefined && stageObj.entranceCol !== undefined)
+        ? [{ r: stageObj.entranceRow, c: stageObj.entranceCol }]
+        : []);
+    if (entCells.length > 0) {
+      const obsT = typeof T !== 'undefined' ? T.OBSTACLE : 'obstacle';
+      const gSize = (targetGrid && targetGrid.length) || (typeof GRID !== 'undefined' ? GRID : DEFAULT_GRID);
+      const isObsAt = (rr, cc) => {
+        if (targetGrid && targetGrid[rr]?.[cc]) return targetGrid[rr][cc].type === obsT;
+        if (Array.isArray(stageObj.obstacles)) {
+          return stageObj.obstacles.some(o => rr >= o.r && rr < o.r + (o.h || 1) && cc >= o.c && cc < o.c + (o.w || 1));
+        }
+        return false;
+      };
+      const step = dir === 'bottom' ? { dr: 1, dc: 0 }
+        : (dir === 'top' ? { dr: -1, dc: 0 }
+        : (dir === 'left' ? { dr: 0, dc: -1 } : { dr: 0, dc: 1 }));
+      for (const ec of entCells) {
+        let cr = ec.r + step.dr, cc = ec.c + step.dc;
+        while (cr >= 0 && cr < gSize && cc >= 0 && cc < gSize) {
+          if (!isObsAt(cr, cc)) break;
+          if (cr === r && cc === c) return true;
+          cr += step.dr;
+          cc += step.dc;
+        }
+      }
+    }
+    return false;
+  }
+
   function isNonEncroachableObstacle(stageObj, r, c, targetGrid) {
     const loc = stageObj && stageObj.location;
-    if (!loc || !loc.noEncroach) return { blocked: false };
     const bounds = getLotBounds(stageObj, targetGrid);
-    if (!isCellInLocationBand(r, c, loc, bounds)) return { blocked: false };
-    if (loc.id === 'ocean_view') {
+    if (loc && loc.noEncroach && isCellInLocationBand(r, c, loc, bounds)) {
+      if (loc.id === 'ocean_view') {
+        return {
+          blocked: true,
+          shortLabel: '海には建築不可',
+          detailText: `${getSideLabel(loc.side)}の海エリアには造成・建築できません`
+        };
+      }
+      if (loc.id === 'highway_road') {
+        return {
+          blocked: true,
+          shortLabel: '道路には建築不可',
+          detailText: `${getSideLabel(loc.side)}の幹線道路にはみ出して建築できません`
+        };
+      }
       return {
         blocked: true,
-        shortLabel: '海には建築不可',
-        detailText: `${getSideLabel(loc.side)}の海エリアには造成・建築できません`
+        shortLabel: '環境保護エリア',
+        detailText: `${loc.name}エリアには建築できません`
       };
     }
-    if (loc.id === 'highway_road') {
+    if (isCellInFrontRoadBand(stageObj, r, c, targetGrid)) {
+      if (loc && loc.id === 'park_south' && isCellInLocationBand(r, c, loc, bounds)) {
+        return {
+          blocked: true,
+          shortLabel: '公園・道路側不可',
+          detailText: '玄関の前面（公園アプローチ・道路側）には造成・建築できません'
+        };
+      }
       return {
         blocked: true,
         shortLabel: '道路には建築不可',
-        detailText: `${getSideLabel(loc.side)}の幹線道路にはみ出して建築できません`
+        detailText: '玄関の前面道路・歩道にはみ出して建築できません'
       };
     }
-    return {
-      blocked: true,
-      shortLabel: '環境保護エリア',
-      detailText: `${loc.name}エリアには建築できません`
-    };
+    return { blocked: false };
   }
 
   function buildLocationPayload(locId, side) {
@@ -357,22 +425,26 @@
     let bathView = false;
     let hasLiving = false;
 
+    const isHighwayLoc = loc.id === 'highway_road';
     for (let r = 0; r < gSize; r++) {
       for (let c = 0; c < gSize; c++) {
         const cell = targetGrid[r]?.[c];
         if (!cell) continue;
         if (cell.type === ldkT || cell.type === roomT) hasLiving = true;
         if (loc.side === 'all') continue;
+        const isCellReachable = !visited || typeof visited.has !== 'function' || visited.has(`${r},${c}`);
 
         if (cell.type === ldkT && cellHasSightlineToSide(targetGrid, r, c, loc.side, edgeTypeFn, hasSolidWallFn, true)) {
-          ldkView = true;
+          if (isHighwayLoc || isCellReachable) ldkView = true;
         } else if (cell.type === roomT && cellHasSightlineToSide(targetGrid, r, c, loc.side, edgeTypeFn, hasSolidWallFn, true)) {
-          roomView = true;
-          if (cell.label === '和室' || cell.pieceLibId === 'room-wa' || cell.pieceLibId === 'room-wa2') {
-            washitsuView = true;
+          if (isHighwayLoc || isCellReachable) {
+            roomView = true;
+            if (cell.label === '和室' || cell.pieceLibId === 'room-wa' || cell.pieceLibId === 'room-wa2') {
+              washitsuView = true;
+            }
           }
         } else if (cell.type === bathT && cell.pieceLibId !== 'unit-bath' && cell.label !== 'UB') {
-          if (cellHasSightlineToSide(targetGrid, r, c, loc.side, edgeTypeFn, hasSolidWallFn, false)) {
+          if (isCellReachable && cellHasSightlineToSide(targetGrid, r, c, loc.side, edgeTypeFn, hasSolidWallFn, false)) {
             bathView = true;
           }
         }
@@ -390,16 +462,36 @@
           text: `【立地】パークビュー — ${ldkView ? 'LDK' : '居室'}から南側の公園を一望 (+${b.toFixed(1)}万)`
         });
       }
-      // 専用庭（bbox内のEMPTY/GARDENで最大連結3マス以上）が南へ開けているか
+      // 専用庭（bbox内のEMPTY/GARDENの3マス以上連結塊そのものが南へ遮蔽なく開けているか）
       if (counts && (counts.maxGardenCluster || 0) >= 3 && typeof calcFootprintStats === 'function') {
         const fp = calcFootprintStats(targetGrid);
         const bbox = fp && fp.bbox;
         if (bbox && fp.hasPlacedPiece) {
           let gardenOpenSouth = false;
+          const gSeen = new Set();
           for (let r = bbox.minR; r <= bbox.maxR; r++) {
             for (let c = bbox.minC; c <= bbox.maxC; c++) {
+              const sk = `${r},${c}`;
               const cell = targetGrid[r]?.[c];
-              if (cell && (cell.type === emptyT || cell.type === gardenT) && cellHasSightlineWithoutBuilding(targetGrid, r, c, 'south')) {
+              if (gSeen.has(sk) || !cell || (cell.type !== emptyT && cell.type !== gardenT)) continue;
+              const cluster = [];
+              const q = [{ r, c }];
+              gSeen.add(sk);
+              while (q.length > 0) {
+                const cur = q.shift();
+                cluster.push(cur);
+                for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+                  const nr = cur.r + dr, nc = cur.c + dc;
+                  if (nr < bbox.minR || nr > bbox.maxR || nc < bbox.minC || nc > bbox.maxC) continue;
+                  const nk = `${nr},${nc}`;
+                  const nb = targetGrid[nr]?.[nc];
+                  if (!gSeen.has(nk) && nb && (nb.type === emptyT || nb.type === gardenT)) {
+                    gSeen.add(nk);
+                    q.push({ r: nr, c: nc });
+                  }
+                }
+              }
+              if (cluster.length >= 3 && cluster.some(pt => cellHasSightlineWithoutBuilding(targetGrid, pt.r, pt.c, 'south'))) {
                 gardenOpenSouth = true;
                 break;
               }
@@ -922,49 +1014,119 @@
      5. 図面・敷地プレビュー補助描画
   ============================================================ */
   function drawBlueprintLocationOverlay(ctx, targetGrid, stageObj, cs, isCompact = false) {
-    const loc = stageObj && stageObj.location;
-    if (!loc || !ctx || !targetGrid) return;
+    if (!ctx || !targetGrid || !stageObj) return;
+    const loc = stageObj.location || null;
     const gSize = targetGrid.length;
     const bounds = getLotBounds(stageObj, targetGrid);
     const obsT = typeof T !== 'undefined' ? T.OBSTACLE : 'obstacle';
+    const facingDir = getEntranceFacingDir(stageObj, targetGrid);
+    const facingSide = { bottom: 'south', top: 'north', left: 'west', right: 'east' }[facingDir] || 'south';
 
     ctx.save();
+    let locBadgeBox = null;
+
+    if (loc) {
+      for (let r = 0; r < gSize; r++) {
+        for (let c = 0; c < gSize; c++) {
+          const cell = targetGrid[r]?.[c];
+          if (!cell || cell.type !== obsT) continue;
+          if (!isCellInLocationBand(r, c, loc, bounds)) continue;
+
+          const x = c * cs, y = r * cs;
+          if (loc.id === 'park_south') {
+            ctx.fillStyle = 'rgba(34, 197, 94, 0.24)';
+            ctx.fillRect(x, y, cs, cs);
+            if (!isCompact && ((r + c) % 2 === 0)) {
+              ctx.fillStyle = 'rgba(21, 128, 61, 0.42)';
+              ctx.beginPath();
+              ctx.arc(x + cs * 0.5, y + cs * 0.5, Math.max(2, cs * 0.16), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (loc.id === 'ocean_view') {
+            ctx.fillStyle = 'rgba(14, 165, 233, 0.28)';
+            ctx.fillRect(x, y, cs, cs);
+            if (!isCompact) {
+              ctx.strokeStyle = 'rgba(2, 132, 199, 0.52)';
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(x + cs * 0.15, y + cs * 0.45);
+              ctx.quadraticCurveTo(x + cs * 0.5, y + cs * 0.3, x + cs * 0.85, y + cs * 0.45);
+              ctx.stroke();
+            }
+          } else if (loc.id === 'highway_road') {
+            ctx.fillStyle = 'rgba(51, 65, 85, 0.36)';
+            ctx.fillRect(x, y, cs, cs);
+            if (!isCompact) {
+              ctx.strokeStyle = 'rgba(248, 250, 252, 0.65)';
+              ctx.lineWidth = 1.3;
+              ctx.setLineDash([4, 3]);
+              ctx.beginPath();
+              if (loc.side === 'north' || loc.side === 'south') {
+                ctx.moveTo(x, y + cs * 0.5); ctx.lineTo(x + cs, y + cs * 0.5);
+              } else {
+                ctx.moveTo(x + cs * 0.5, y); ctx.lineTo(x + cs * 0.5, y + cs);
+              }
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+          } else if (loc.id === 'sakura_alley') {
+            ctx.fillStyle = 'rgba(244, 114, 182, 0.24)';
+            ctx.fillRect(x, y, cs, cs);
+            if (!isCompact && ((r + c) % 2 === 0)) {
+              ctx.fillStyle = 'rgba(219, 39, 119, 0.45)';
+              ctx.beginPath();
+              ctx.arc(x + cs * 0.5, y + cs * 0.5, Math.max(2, cs * 0.16), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (loc.id === 'station_front') {
+            ctx.fillStyle = 'rgba(99, 102, 241, 0.18)';
+            ctx.fillRect(x, y, cs, cs);
+          }
+        }
+      }
+    }
+
+    // 玄関側の前面道路（公道・歩道・造成不可）オーバーレイ
+    const frontRoadCells = [];
+    const frontDist = (r, c) => {
+      if (facingDir === 'bottom') return r - bounds.maxR;
+      if (facingDir === 'top') return bounds.minR - r;
+      if (facingDir === 'left') return bounds.minC - c;
+      if (facingDir === 'right') return c - bounds.maxC;
+      return 0;
+    };
+    const isHorizRoad = (facingDir === 'bottom' || facingDir === 'top');
+
     for (let r = 0; r < gSize; r++) {
       for (let c = 0; c < gSize; c++) {
         const cell = targetGrid[r]?.[c];
         if (!cell || cell.type !== obsT) continue;
-        if (!isCellInLocationBand(r, c, loc, bounds)) continue;
+        if (!isCellInFrontRoadBand(stageObj, r, c, targetGrid)) continue;
+        // 駅前(all)以外の立地専用帯域（海・幹線道路・公園・桜）と重なる場合はそちらの専用表現に譲る
+        if (loc && loc.id !== 'station_front' && isCellInLocationBand(r, c, loc, bounds)) continue;
 
+        frontRoadCells.push({ r, c });
+        const dist = frontDist(r, c);
         const x = c * cs, y = r * cs;
-        if (loc.id === 'park_south') {
-          ctx.fillStyle = 'rgba(34, 197, 94, 0.24)';
+        if (dist <= 1) {
+          // 敷地に接する歩道・アプローチ帯
+          ctx.fillStyle = 'rgba(100, 116, 139, 0.18)';
           ctx.fillRect(x, y, cs, cs);
-          if (!isCompact && ((r + c) % 2 === 0)) {
-            ctx.fillStyle = 'rgba(21, 128, 61, 0.42)';
-            ctx.beginPath();
-            ctx.arc(x + cs * 0.5, y + cs * 0.5, Math.max(2, cs * 0.16), 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else if (loc.id === 'ocean_view') {
-          ctx.fillStyle = 'rgba(14, 165, 233, 0.28)';
+          ctx.fillStyle = 'rgba(71, 85, 105, 0.48)';
+          if (facingDir === 'bottom') ctx.fillRect(x, y, cs, Math.max(1.5, cs * 0.08));
+          else if (facingDir === 'top') ctx.fillRect(x, y + cs - Math.max(1.5, cs * 0.08), cs, Math.max(1.5, cs * 0.08));
+          else if (facingDir === 'left') ctx.fillRect(x + cs - Math.max(1.5, cs * 0.08), y, Math.max(1.5, cs * 0.08), cs);
+          else if (facingDir === 'right') ctx.fillRect(x, y, Math.max(1.5, cs * 0.08), cs);
+        } else {
+          // 車道帯
+          ctx.fillStyle = 'rgba(51, 65, 85, 0.28)';
           ctx.fillRect(x, y, cs, cs);
           if (!isCompact) {
-            ctx.strokeStyle = 'rgba(2, 132, 199, 0.52)';
+            ctx.strokeStyle = 'rgba(248, 250, 252, 0.55)';
             ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.moveTo(x + cs * 0.15, y + cs * 0.45);
-            ctx.quadraticCurveTo(x + cs * 0.5, y + cs * 0.3, x + cs * 0.85, y + cs * 0.45);
-            ctx.stroke();
-          }
-        } else if (loc.id === 'highway_road') {
-          ctx.fillStyle = 'rgba(51, 65, 85, 0.36)';
-          ctx.fillRect(x, y, cs, cs);
-          if (!isCompact) {
-            ctx.strokeStyle = 'rgba(248, 250, 252, 0.65)';
-            ctx.lineWidth = 1.3;
             ctx.setLineDash([4, 3]);
             ctx.beginPath();
-            if (loc.side === 'north' || loc.side === 'south') {
+            if (isHorizRoad) {
               ctx.moveTo(x, y + cs * 0.5); ctx.lineTo(x + cs, y + cs * 0.5);
             } else {
               ctx.moveTo(x + cs * 0.5, y); ctx.lineTo(x + cs * 0.5, y + cs);
@@ -972,23 +1134,11 @@
             ctx.stroke();
             ctx.setLineDash([]);
           }
-        } else if (loc.id === 'sakura_alley') {
-          ctx.fillStyle = 'rgba(244, 114, 182, 0.24)';
-          ctx.fillRect(x, y, cs, cs);
-          if (!isCompact && ((r + c) % 2 === 0)) {
-            ctx.fillStyle = 'rgba(219, 39, 119, 0.45)';
-            ctx.beginPath();
-            ctx.arc(x + cs * 0.5, y + cs * 0.5, Math.max(2, cs * 0.16), 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else if (loc.id === 'station_front') {
-          ctx.fillStyle = 'rgba(99, 102, 241, 0.18)';
-          ctx.fillRect(x, y, cs, cs);
         }
       }
     }
 
-    if (!isCompact) {
+    if (!isCompact && loc) {
       const label = loc.shortTag || loc.name;
       const fontSize = Math.max(9, Math.min(11, Math.round(cs * 0.34)));
       ctx.font = `bold ${fontSize}px "Zen Kaku Gothic New", sans-serif`;
@@ -1021,6 +1171,67 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(label, px + tw / 2, py + ph / 2 + 0.5);
+      locBadgeBox = { left: px, top: py, right: px + tw, bottom: py + ph };
+    }
+
+    // 前面道路（造成不可）バッジ表示
+    const skipFrontBadgeForHighway = Boolean(loc && loc.id === 'highway_road' && loc.side === facingSide);
+    if (!isCompact && frontRoadCells.length > 0 && !skipFrontBadgeForHighway) {
+      const frMinR = Math.min(...frontRoadCells.map(p => p.r));
+      const frMaxR = Math.max(...frontRoadCells.map(p => p.r));
+      const frMinC = Math.min(...frontRoadCells.map(p => p.c));
+      const frMaxC = Math.max(...frontRoadCells.map(p => p.c));
+      const narrowSideBand = !isHorizRoad && ((frMaxC - frMinC + 1) * cs < 56);
+      const roadLabel = narrowSideBand ? '🛣️道路' : '🛣️ 前面道路';
+      const fontSize = Math.max(8, Math.min(10.5, Math.round(cs * (narrowSideBand ? 0.25 : 0.30))));
+      ctx.font = `bold ${fontSize}px "Zen Kaku Gothic New", sans-serif`;
+      const tw = ctx.measureText(roadLabel).width + (narrowSideBand ? 6 : 10);
+      const ph = fontSize + 6;
+
+      let px = ((frMinC + frMaxC + 1) * cs - tw) / 2;
+      let py = ((frMinR + frMaxR + 1) * cs - ph) / 2;
+      if (facingDir === 'bottom') py = Math.min(gSize * cs - ph - 3, Math.max(frMinR * cs + 2, py));
+      else if (facingDir === 'top') py = Math.max(3, Math.min((frMaxR + 1) * cs - ph - 2, py));
+      else if (facingDir === 'left') px = Math.max(2, Math.min((frMaxC + 1) * cs - tw - 1, px));
+      else if (facingDir === 'right') px = Math.min(gSize * cs - tw - 2, Math.max(frMinC * cs + 1, px));
+
+      px = Math.max(3, Math.min(gSize * cs - tw - 3, px));
+      py = Math.max(3, Math.min(gSize * cs - ph - 3, py));
+
+      const overlapsLoc = (bx, by) => {
+        if (!locBadgeBox) return false;
+        return !(bx + tw + 4 <= locBadgeBox.left || bx >= locBadgeBox.right + 4 || by + ph + 4 <= locBadgeBox.top || by >= locBadgeBox.bottom + 4);
+      };
+
+      if (overlapsLoc(px, py)) {
+        if (isHorizRoad) {
+          const altRight = Math.min(gSize * cs - tw - 4, locBadgeBox.right + 8);
+          const altLeft = Math.max(4, locBadgeBox.left - tw - 8);
+          if (!overlapsLoc(altRight, py)) px = altRight;
+          else if (!overlapsLoc(altLeft, py)) px = altLeft;
+        } else {
+          const altDown = Math.min(gSize * cs - ph - 4, locBadgeBox.bottom + 8);
+          const altUp = Math.max(4, locBadgeBox.top - ph - 8);
+          if (!overlapsLoc(px, altDown)) py = altDown;
+          else if (!overlapsLoc(px, altUp)) py = altUp;
+        }
+      }
+
+      if (!overlapsLoc(px, py)) {
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.80)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(px, py, tw, ph, 5);
+        else ctx.rect(px, py, tw, ph);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.72)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(roadLabel, px + tw / 2, py + ph / 2 + 0.5);
+      }
     }
     ctx.restore();
   }
@@ -1123,9 +1334,7 @@
         }
       }
     }
-    if (stageObj.location) {
-      drawBlueprintLocationOverlay(ctx, tempGrid, stageObj, pcs, false);
-    }
+    drawBlueprintLocationOverlay(ctx, tempGrid, stageObj, pcs, false);
 
     if (stageObj.renovation && Array.isArray(stageObj.renovation.pieces)) {
       const styleMap = typeof CELL_STYLE !== 'undefined' ? CELL_STYLE : {};
@@ -1168,11 +1377,14 @@
     RENOVATION_TEMPLATES,
     getSideLabel,
     getLotBounds,
+    getEntranceFacingDir,
     isCellInLocationBand,
+    isCellInFrontRoadBand,
     isNonEncroachableObstacle,
     buildLocationPayload,
     pickLocationForLot,
     cellHasSightlineToSide,
+    cellHasSightlineWithoutBuilding,
     detectLocationCombos,
     buildRenovationStage,
     generateRenovationMission,

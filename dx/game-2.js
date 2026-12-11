@@ -121,19 +121,22 @@
     return false;
   }
 
-  // 洗面所がLDKと廊下/玄関の2方向へ通り抜け可能な「家事回遊動線」かを判定
-  function hasCirculationRoute(grid) {
+  // 洗面所がLDKと廊下の2方向へ通り抜け可能な「家事回遊動線」かを判定
+  function hasCirculationRoute(grid, visited = null) {
     if (!grid) return false;
-    const visited = new Set();
+    const vSet = (visited && typeof visited.has === 'function')
+      ? visited
+      : ((typeof runBFS === 'function') ? runBFS() : null);
+    const seen = new Set();
     const dirs = [{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}];
 
     for (let r = 0; r < GRID; r++) {
       for (let c = 0; c < GRID; c++) {
-        if (grid[r] && grid[r][c] && grid[r][c].type === T.WASHROOM && !visited.has(`${r},${c}`)) {
+        if (grid[r] && grid[r][c] && grid[r][c].type === T.WASHROOM && !seen.has(`${r},${c}`) && (!vSet || vSet.has(`${r},${c}`))) {
           // 洗面所の連結成分を探索
           const comp = [];
           const queue = [{ r, c }];
-          visited.add(`${r},${c}`);
+          seen.add(`${r},${c}`);
 
           while (queue.length > 0) {
             const cur = queue.shift();
@@ -141,10 +144,10 @@
             for (const {dr,dc} of dirs) {
               const nr = cur.r + dr, nc = cur.c + dc;
               if (nr >= 0 && nr < GRID && nc >= 0 && nc < GRID) {
-                if (grid[nr] && grid[nr][nc] && grid[nr][nc].type === T.WASHROOM && !visited.has(`${nr},${nc}`)) {
+                if (grid[nr] && grid[nr][nc] && grid[nr][nc].type === T.WASHROOM && !seen.has(`${nr},${nc}`) && (!vSet || vSet.has(`${nr},${nc}`))) {
                   const et = edgeType(cur.r, cur.c, nr, nc);
                   if (et === E.NONE || et === E.DOOR) {
-                    visited.add(`${nr},${nc}`);
+                    seen.add(`${nr},${nc}`);
                     queue.push({ r: nr, c: nc });
                   }
                 }
@@ -152,20 +155,20 @@
             }
           }
 
-          // この洗面所連結成分がLDKと廊下/玄関の両方に接続（扉または壁なし）しているか判定
+          // この洗面所連結成分がLDKと廊下の両方に接続（扉または壁なし）しているか判定
           let connectsToLDK = false;
           let connectsToCorridor = false;
 
           for (const cell of comp) {
             for (const {dr,dc} of dirs) {
               const nr = cell.r + dr, nc = cell.c + dc;
-              if (nr >= 0 && nr < GRID && nc >= 0 && nc < GRID && grid[nr] && grid[nr][nc]) {
+              if (nr >= 0 && nr < GRID && nc >= 0 && nc < GRID && grid[nr] && grid[nr][nc] && (!vSet || vSet.has(`${nr},${nc}`))) {
                 const targetType = grid[nr][nc].type;
                 const et = edgeType(cell.r, cell.c, nr, nc);
                 if (et === E.NONE || et === E.DOOR) {
                   if (targetType === T.LDK) {
                     connectsToLDK = true;
-                  } else if (targetType === T.CORRIDOR || targetType === T.ENTRANCE) {
+                  } else if (targetType === T.CORRIDOR) {
                     connectsToCorridor = true;
                   }
                 }
@@ -361,7 +364,7 @@
     { id: 26, name: 'ロングコリドー',   category: '珍間取り', bonus: '+2.5万', icon: 'ph-arrows-left-right', hint: '縦または横に、一直線に伸びる長い廊下（7マス以上）を作ると…？',             desc: '視線がすっと抜ける一本の長廊下（直線7マス以上の連続廊下）' },
     { id: 27, name: '箱庭のある暮らし', category: '王道',     bonus: '+0.3万', icon: 'ph-plant',            hint: '建物に囲まれた憩いのプライベートガーデン（4マス以上連結）を設けると…？', desc: '占有枠内に4マス以上連結した庭' },
     { id: 28, name: '広大なる庭園',     category: '王道',     bonus: '+0.6万', icon: 'ph-tree',             hint: '四季を愛でる贅沢なガーデンスペース（8マス以上連結）を確保すると…？',     desc: '占有枠内に8マス以上連結した庭' },
-    { id: 29, name: 'もはや公園',       category: '珍間取り', bonus: '+1.2万', icon: 'ph-tree',             hint: '家よりも広大な敷地を庭にしてしまうと…？',                                 desc: '占有枠内の庭が12マス以上連結、または延床面積以上' },
+    { id: 29, name: 'もはや公園',       category: '珍間取り', bonus: '+1.2万', icon: 'ph-tree',             hint: '家よりも広大な敷地を庭にしてしまうと…？',                                 desc: '占有枠内の庭が12マス以上連結、または合計12マス以上で延床面積以上' },
     { id: 30, name: '要塞化',           category: '珍間取り', bonus: '+2.0万', icon: 'ph-shield-check',     hint: '外界の視線と光を完全に遮断した空間を作ると…？',                         desc: '居室・LDKがあるのに外壁窓が0箇所（完全遮光）' },
     { id: 31, name: 'パークビュー',     category: '立地',     bonus: '+1〜1.5万', icon: 'ph-tree',           hint: '南側公園立地の物件で、南向きに遮蔽なしの窓を向けると…？',               desc: '公園側へ遮られず面する窓付きLDK(+1.5万)または居室(+1.0万)' },
     { id: 32, name: '公園つづきの庭',   category: '立地',     bonus: '+0.8万', icon: 'ph-plant',            hint: '南側公園立地の物件で、南へ開けた専用庭を作ると…？',                     desc: '公園側へ遮蔽なく繋がる3マス以上の専用庭' },
@@ -552,28 +555,29 @@
         text:'【王道】古き良き日本家屋 — 和室4部屋が田の字に直結する伝統的構造 (+5.0万)' });
     }
 
-    // 新コンボ2: 究極のオープン（全室オープン構造）
+    // 新コンボ2: 究極のオープン（全室オープン構造：廊下ゼロかつ全室到達）
     const livingRooms = counts.ldkRooms + counts.bedRooms;
-    if (counts.corridor === 0 && livingRooms >= 4) {
+    if (counts.corridor === 0 && livingRooms >= 4 && counts.unreachable === 0) {
       combos.push({ name:'究極のオープン', bonus:3.5, icon:'ph-door text-teal-600', type:'funny',
         text:'【珍間取り】究極のオープン — 廊下ゼロで居室が直結 (+3.5万)' });
     }
-    // 新コンボ2: 封印されし闇（到達不能かつ窓なしの部屋）
+    // 新コンボ2: 封印されし闇（到達不能かつ実窓なしの部屋）
     if (counts.unreachable > 0) {
       const unreachRooms = new Map();
+      const dirs = [{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}];
       for (let r=0; r<GRID; r++) {
         for (let c=0; c<GRID; c++) {
           const cell = grid[r][c];
-          if (cell.type === T.EMPTY || cell.type === T.GARDEN || cell.type === T.OBSTACLE || cell.type === T.ENTRANCE) continue;
+          if (cell.type === T.EMPTY || cell.type === T.GARDEN || cell.type === T.OBSTACLE || cell.type === T.ENTRANCE || cell.type === T.CORRIDOR) continue;
           if (!visited.has(`${r},${c}`)) {
             const rid = cell.roomId || `${r},${c}`;
             if (!unreachRooms.has(rid)) unreachRooms.set(rid, false);
-            const dirs=[{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}];
             for (const {dr,dc} of dirs) {
               const nr=r+dr, nc=c+dc;
-              if (nr<0||nr>=GRID||nc<0||nc>=GRID) { unreachRooms.set(rid, true); break; }
-              const nb = grid[nr][nc];
-              if (nb.type===T.GARDEN||nb.type===T.EMPTY||nb.type===T.OBSTACLE) { unreachRooms.set(rid, true); break; }
+              if (edgeType(r, c, nr, nc) === E.WINDOW && !hasSolidWall(r, c, nr, nc)) {
+                unreachRooms.set(rid, true);
+                break;
+              }
             }
           }
         }
@@ -610,32 +614,33 @@
       combos.push({ name:'水門', bonus:1.5, icon:'ph-waves text-blue-600', type:'funny',
         text:'【珍間取り】水門 — 玄関から水回りしか行けない (+1.5万)' });
     }
-    // 新コンボ4: 秘密のトイレ（収納からしか行けないトイレ）
-    let hasAccessibleToilet = false;
-    let connectedToNonCloset = false;
-    let connectedToCloset = false;
+    // 新コンボ4: 秘密のトイレ（トイレ部屋単位で、収納からのみ入れるトイレがあるか）
+    const toiletStats = new Map();
     for (let r=0; r<GRID; r++) {
       for (let c=0; c<GRID; c++) {
-        if (grid[r][c].type === T.TOILET && visited.has(`${r},${c}`)) {
-          hasAccessibleToilet = true;
-          const dirs = [{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}];
+        const cell = grid[r][c];
+        if (cell.type === T.TOILET && visited.has(`${r},${c}`)) {
+          const rid = cell.roomId ? `id_${cell.roomId}` : `${r},${c}`;
+          if (!toiletStats.has(rid)) toiletStats.set(rid, { closet: false, nonCloset: false });
+          const st = toiletStats.get(rid);
           for (const {dr,dc} of dirs) {
             const nr = r+dr, nc = c+dc;
             if (nr>=0&&nr<GRID&&nc>=0&&nc<GRID) {
               const et = edgeType(r, c, nr, nc);
               if (et === E.NONE || et === E.DOOR) {
-                const nType = grid[nr][nc].type;
-                if (nType !== T.TOILET) {
-                  if (nType === T.CLOSET && !(typeof DXStage3 !== 'undefined' && DXStage3.isGarageCell(grid[nr][nc]))) connectedToCloset = true;
-                  else connectedToNonCloset = true;
-                }
+                const nb = grid[nr][nc];
+                if (!nb || nb.type === T.EMPTY || nb.type === T.GARDEN || nb.type === T.OBSTACLE) continue;
+                const nbRid = nb.roomId ? `id_${nb.roomId}` : `${nr},${nc}`;
+                if (nbRid === rid) continue;
+                if (nb.type === T.CLOSET && !(typeof DXStage3 !== 'undefined' && DXStage3.isGarageCell(nb))) st.closet = true;
+                else st.nonCloset = true;
               }
             }
           }
         }
       }
     }
-    if (hasAccessibleToilet && connectedToCloset && !connectedToNonCloset) {
+    if (Array.from(toiletStats.values()).some(st => st.closet && !st.nonCloset)) {
       combos.push({ name:'秘密のトイレ', bonus:1.0, icon:'ph-lock-key text-slate-600', type:'funny',
         text:'【珍間取り】秘密のトイレ — 収納の奥に潜む便器 (+1.0万)' });
     }
@@ -647,7 +652,7 @@
     }
 
     // 1. 水回り集約: 風呂・トイレ・洗面が相互に隣接（全集約: +2.0万 / 部分集約: +0.8万）
-    const wetTier = wetAdjacencyCluster();
+    const wetTier = wetAdjacencyCluster(visited);
     if (wetTier >= 2) {
       const plumbLv = getStaffSkillLevel('plumber');
       const extraBonus = plumbLv > 0 ? ([0, 0.3, 0.6, 1.0][plumbLv] || 0.3) : 0;
@@ -673,13 +678,13 @@
       combos.push({ name:'日当たり良好', bonus:1.5, icon:'ph-sun text-amber-500', type:'good',
         text:'【王道】日当たり良好 — 南向きLDK (+1.5万)' });
     }
-    // 4. 完全防音: トイレが廊下を挟んで居室に繋がる
-    if (toiletHasCorridor()) {
+    // 4. 完全防音: トイレが廊下から入れ、居室/LDKに直結しない
+    if (toiletHasCorridor(visited)) {
       combos.push({ name:'完全防音', bonus:1.0, icon:'ph-ear-slash text-slate-600', type:'good',
         text:'【王道】完全防音 — トイレ廊下隔離でプライバシー保護 (+1.0万)' });
     }
     // 5. トイレビュッフェ: 1廊下に3トイレ以上
-    if (toiletBuffet()) {
+    if (toiletBuffet(visited)) {
       combos.push({ name:'トイレビュッフェ', bonus:-1.5, icon:'ph-toilet text-purple-600', type:'funny',
         text:'【NG】トイレビュッフェ — 廊下に便器が並ぶ異常事態 (-1.5万)' });
     }
@@ -699,7 +704,7 @@
         text:'【NG】マトリョーシカ — 部屋の中に部屋がある迷宮 (-1.0万)' });
     }
     // 9. プライバシーゼロ: トイレ・風呂の通り抜け
-    if (walkthroughWater()) {
+    if (walkthroughWater(visited)) {
       combos.push({ name:'プライバシーゼロ', bonus:-1.5, icon:'ph-eye text-red-600', type:'funny',
         text:'【NG】プライバシーゼロ — トイレ・風呂が通り抜け動線 (-1.5万)' });
     }
@@ -760,12 +765,13 @@
     return combos;
   }
 
-  function walkthroughWater() {
+  function walkthroughWater(visited = null) {
+    const vSet = (visited && typeof visited.has === 'function') ? visited : null;
     const wetRooms = new Map();
     for (let r=0; r<GRID; r++) {
       for (let c=0; c<GRID; c++) {
         const cell = grid[r][c];
-        if (cell.type === T.TOILET || cell.type === T.BATH) {
+        if ((cell.type === T.TOILET || cell.type === T.BATH) && (!vSet || vSet.has(`${r},${c}`))) {
           if (cell.roomId && !wetRooms.has(cell.roomId)) {
             wetRooms.set(cell.roomId, new Set());
           }
@@ -773,7 +779,7 @@
             const dirs=[{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}];
             for (const {dr,dc} of dirs) {
               const nr=r+dr, nc=c+dc;
-              if (nr>=0 && nr<GRID && nc>=0 && nc<GRID) {
+              if (nr>=0 && nr<GRID && nc>=0 && nc<GRID && (!vSet || vSet.has(`${nr},${nc}`))) {
                 const nCell = grid[nr][nc];
                 if (nCell.roomId && nCell.roomId !== cell.roomId) {
                   const et = edgeType(r, c, nr, nc);
@@ -802,12 +808,13 @@
     }).filter(Boolean);
   }
 
-  function wetAdjacencyCluster() {
+  function wetAdjacencyCluster(visited = null) {
+    const vSet = (visited && typeof visited.has === 'function') ? visited : null;
     const wetCells = [];
     for (let r = 0; r < GRID; r++) {
       for (let c = 0; c < GRID; c++) {
         const cell = grid[r][c];
-        if (cell && (cell.type === T.BATH || cell.type === T.TOILET || cell.type === T.WASHROOM)) {
+        if (cell && (cell.type === T.BATH || cell.type === T.TOILET || cell.type === T.WASHROOM) && (!vSet || vSet.has(`${r},${c}`))) {
           wetCells.push({
             r, c,
             type: cell.type,
@@ -818,16 +825,16 @@
     }
     if (wetCells.length === 0) return 0;
 
-    const visited = new Set();
+    const seen = new Set();
     let maxTier = 0;
 
     for (let i = 0; i < wetCells.length; i++) {
       const startKey = `${wetCells[i].r},${wetCells[i].c}`;
-      if (visited.has(startKey)) continue;
+      if (seen.has(startKey)) continue;
 
       const compCells = [];
       const queue = [wetCells[i]];
-      visited.add(startKey);
+      seen.add(startKey);
 
       while (queue.length > 0) {
         const cur = queue.shift();
@@ -837,10 +844,10 @@
         for (const {dr, dc} of dirs) {
           const nr = cur.r + dr, nc = cur.c + dc;
           const nKey = `${nr},${nc}`;
-          if (nr >= 0 && nr < GRID && nc >= 0 && nc < GRID && !visited.has(nKey)) {
+          if (nr >= 0 && nr < GRID && nc >= 0 && nc < GRID && !seen.has(nKey) && (!vSet || vSet.has(nKey))) {
             const nCell = grid[nr][nc];
             if (nCell && (nCell.type === T.BATH || nCell.type === T.TOILET || nCell.type === T.WASHROOM)) {
-              visited.add(nKey);
+              seen.add(nKey);
               queue.push({
                 r: nr, c: nc,
                 type: nCell.type,
@@ -904,21 +911,64 @@
     return false;
   }
 
-  function toiletHasCorridor() {
-    for (let r=0;r<GRID;r++) for (let c=0;c<GRID;c++) {
-      if (grid[r][c].type !== T.TOILET) continue;
-      for (const n of getNeighbors(r,c))
-        if (n.type === T.CORRIDOR) return true;
+  function toiletHasCorridor(visited = null) {
+    const vSet = (visited && typeof visited.has === 'function')
+      ? visited
+      : ((typeof runBFS === 'function') ? runBFS() : null);
+    const dirs = [{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}];
+    const tStats = new Map();
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const cell = grid[r][c];
+        if (!cell || cell.type !== T.TOILET) continue;
+        if (vSet && !vSet.has(`${r},${c}`)) continue;
+        const rid = cell.roomId ? `id_${cell.roomId}` : `${r},${c}`;
+        if (!tStats.has(rid)) tStats.set(rid, { hasCorridor: false, touchesLiving: false });
+        const st = tStats.get(rid);
+        for (const { dr, dc } of dirs) {
+          const nr = r + dr, nc = c + dc;
+          if (nr < 0 || nr >= GRID || nc < 0 || nc >= GRID) continue;
+          const nb = grid[nr][nc];
+          if (!nb || nb.type === T.EMPTY || nb.type === T.GARDEN || nb.type === T.OBSTACLE) continue;
+          const et = edgeType(r, c, nr, nc);
+          if (et !== E.NONE && et !== E.DOOR) continue;
+          if (nb.type === T.CORRIDOR && (!vSet || vSet.has(`${nr},${nc}`))) st.hasCorridor = true;
+          if (nb.type === T.LDK || nb.type === T.ROOM) st.touchesLiving = true;
+        }
+      }
     }
-    return false;
+    return Array.from(tStats.values()).some(st => st.hasCorridor && !st.touchesLiving);
   }
 
-  function toiletBuffet() {
-    // Find corridor cells adjacent to 3+ toilets
-    for (let r=0;r<GRID;r++) for (let c=0;c<GRID;c++) {
-      if (grid[r][c].type !== T.CORRIDOR) continue;
-      const toiletNs = getNeighbors(r,c).filter(n=>n.type===T.TOILET);
-      if (toiletNs.length >= 3) return true;
+  function toiletBuffet(visited = null) {
+    const vSet = (visited && typeof visited.has === 'function')
+      ? visited
+      : ((typeof runBFS === 'function') ? runBFS() : null);
+    const dirs = [{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}];
+    const corrToilets = new Map();
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const cell = grid[r][c];
+        if (!cell || cell.type !== T.CORRIDOR) continue;
+        if (vSet && !vSet.has(`${r},${c}`)) continue;
+        const corrKey = cell.roomId ? `id_${cell.roomId}` : `${r},${c}`;
+        if (!corrToilets.has(corrKey)) corrToilets.set(corrKey, new Set());
+        for (const { dr, dc } of dirs) {
+          const nr = r + dr, nc = c + dc;
+          if (nr < 0 || nr >= GRID || nc < 0 || nc >= GRID) continue;
+          const nb = grid[nr][nc];
+          if (!nb || nb.type !== T.TOILET) continue;
+          if (vSet && !vSet.has(`${nr},${nc}`)) continue;
+          const et = edgeType(r, c, nr, nc);
+          if (et === E.NONE || et === E.DOOR) {
+            const tKey = nb.roomId ? `id_${nb.roomId}` : `${nr},${nc}`;
+            corrToilets.get(corrKey).add(tKey);
+          }
+        }
+      }
+    }
+    for (const tSet of corrToilets.values()) {
+      if (tSet.size >= 3) return true;
     }
     return false;
   }
@@ -958,48 +1008,8 @@
   }
 
   function infiniteLoop(visited) {
-    const reach = new Set();
-    const q = [];
-
-    // Push all non-corridor perimeter cells
-    for (let r=0; r<GRID; r++) {
-      for (let c=0; c<GRID; c++) {
-        if (r===0 || r===GRID-1 || c===0 || c===GRID-1) {
-          if (grid[r][c].type !== T.CORRIDOR) {
-            const k = `${r},${c}`;
-            reach.add(k);
-            q.push({r, c});
-          }
-        }
-      }
-    }
-
-    // Flood fill
-    let head = 0;
-    while(head < q.length) {
-      const cur = q[head++];
-      const dirs=[{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}];
-      for (const {dr,dc} of dirs) {
-        const nr = cur.r + dr, nc = cur.c + dc;
-        if (nr>=0 && nr<GRID && nc>=0 && nc<GRID) {
-          const nk = `${nr},${nc}`;
-          if (grid[nr][nc].type !== T.CORRIDOR && !reach.has(nk)) {
-            reach.add(nk);
-            q.push({r:nr, c:nc});
-          }
-        }
-      }
-    }
-
-    // Check if there are any non-corridor cells NOT reached by flood fill
-    for (let r=0; r<GRID; r++) {
-      for (let c=0; c<GRID; c++) {
-        if (grid[r][c].type !== T.CORRIDOR) {
-          if (!reach.has(`${r},${c}`)) {
-            return true; // Found a trapped cell (hole)
-          }
-        }
-      }
+    if (typeof DXStage3 !== 'undefined' && typeof DXStage3.hasWalkableCorridorLoop === 'function') {
+      return DXStage3.hasWalkableCorridorLoop(grid, visited, edgeType);
     }
     return false;
   }
@@ -1154,9 +1164,14 @@
   }
 
   // 縦または横に一直線に7マス以上連続する長廊下
-  function hasLongCorridor(visited) {
+  function hasLongCorridor(bfsOrVisited) {
+    const vSet = (bfsOrVisited && typeof bfsOrVisited.has === 'function')
+      ? bfsOrVisited
+      : ((bfsOrVisited && bfsOrVisited.visited && typeof bfsOrVisited.visited.has === 'function')
+        ? bfsOrVisited.visited
+        : ((typeof runBFS === 'function') ? runBFS() : null));
     const checkVisited = (r, c) => {
-      if (visited && typeof visited.has === 'function') return visited.has(`${r},${c}`);
+      if (vSet) return vSet.has(`${r},${c}`);
       return true;
     };
 
@@ -1257,7 +1272,7 @@
     // 2. Public requests
     let satisfiedCount = 0;
     for (const req of STAGE.requests) {
-      const ok = req.fn ? req.fn(counts, {unreachable: counts.unreachable}, STAGE) : false;
+      const ok = req.fn ? req.fn(counts, { unreachable: counts.unreachable, visited }, STAGE) : false;
       if (ok) {
         satisfiedCount++;
         reports.push({ icon:'ph-star-fill text-amber-500', text:`【依頼達成】${req.text} (満足度UP)` });
@@ -1271,7 +1286,7 @@
     const satisfiedOptIds = [];
     if (STAGE.optionalRequests) {
       for (const opt of STAGE.optionalRequests) {
-        const ok = opt.fn ? opt.fn(counts, {unreachable: counts.unreachable}, STAGE) : false;
+        const ok = opt.fn ? opt.fn(counts, { unreachable: counts.unreachable, visited }, STAGE) : false;
         if (ok) {
           optSatisfiedCount++;
           satisfiedOptIds.push(opt.id);
@@ -1353,31 +1368,52 @@
   /* ============================================================
      CATCHPHRASE & COMMENT GENERATOR
   ============================================================ */
-  function genCatchphrase(counts, combos, optSatisfiedCount, targetGrid = grid) {
-    const funnyNames = combos.filter(c=>c.type==='funny').map(c=>c.name);
-    if (funnyNames.includes('もはや公園') || combos.some(c=>c.name==='もはや公園'))
+  function genCatchphrase(counts, combos, optSatisfiedCount, targetGrid = grid, stageObj = null) {
+    const st = stageObj || (typeof STAGE !== 'undefined' ? STAGE : null);
+    const cc = (st && st.customCombo) ? st.customCombo : null;
+    const isOrig = !st || st.isOriginalTenant !== false;
+    const isInv = (name) => Boolean(isOrig && cc && cc.isNegativeInversion && cc.name === name);
+    const allowUnreach = Boolean(isOrig && cc && cc.allowUnreachable);
+    const hasName = (name) => combos.some(c => c && c.name === name);
+    const hasUninvertedNg = combos.some(c => c && c.bonus < 0 && !isInv(c.name));
+
+    const funnyNames = combos.filter(c => c.type === 'funny').map(c => c.name);
+    if (funnyNames.includes('もはや公園') || hasName('もはや公園'))
       return { main:'ここは家か、それとも緑地広場か。\n見渡す限りの芝生と吹き抜ける風', sub:'【公園物件】' };
-    if (combos.some(c=>c.name==='ガラス張りハウス'))
+    if (hasName('ガラス張りハウス'))
       return { main:'空と光に溶け込むパノラマビュー。\n全面ガラス張りの圧倒的開放感', sub:'【ガラス張り物件】' };
-    if (combos.some(c=>c.name==='陽だまりの家'))
-      return { main:'光と風が家中を駆け巡る。\n窓辺にぬくもり溢れる陽だまり邸', sub:'【採光特選物件】' };
-    if (combos.some(c=>c.name==='要塞化'))
+    if (hasName('要塞化'))
       return { main:'光なき城。\n外界を完全に遮断した静寂の要塞邸宅', sub:'【要塞物件】' };
-    if (combos.some(c=>c.name==='日当たり良好'))
+    if (counts.unreachable > 0 && !allowUnreach)
+      return { main:'封印されし部屋を抱えるミステリー邸。\n謎解き好きにどうぞ', sub:'【ミステリー物件】' };
+    if (!counts.hasToilet || !counts.hasBath)
+      return { main:'最小限の機能に潔さを感じる個性派邸。\n工夫次第で住みこなせます', sub:'【ミニマル個性派】' };
+    if (hasName('食欲減退') && !isInv('食欲減退'))
+      return { main:'食事スペースと最短距離の効率重視配置！\n話題性抜群の個性派', sub:'【超効率物件】' };
+    if (hasName('玄関直風呂') && !isInv('玄関直風呂'))
+      return { main:'帰宅後0秒でバスルームへ！\n開放的すぎる驚き動線の家', sub:'【個性派物件】' };
+    if (hasName('プライバシーゼロ') && !isInv('プライバシーゼロ'))
+      return { main:'水回りをハブにした驚愕の通過動線！\n常識を覆すユニーク設計', sub:'【個性派物件】' };
+    if (hasName('幹線道路の騒音') && !isInv('幹線道路の騒音'))
+      return { main:'都市の鼓動を間近に感じる立地！\nにぎやかな大通り沿いレジデンス', sub:'【幹線沿い物件】' };
+    if (hasName('陽だまりの家') && !hasUninvertedNg)
+      return { main:'光と風が家中を駆け巡る。\n窓辺にぬくもり溢れる陽だまり邸', sub:'【採光特選物件】' };
+    if (hasName('日当たり良好') && !hasUninvertedNg)
       return { main:'太陽が注ぐ特選邸宅。\n心地よい南向きの光に包まれる暮らし', sub:'【陽光物件】' };
     if (funnyNames.includes('トイレビュッフェ'))
       return { main:'急な腹痛も安心！\nトイレ直通パラダイスハウス', sub:'【ユニーク物件】' };
     if (funnyNames.includes('無限回廊'))
       return { main:'帰れない…廊下が私を呼んでいる。\n無限回廊エンドレスハウス', sub:'【哲学的物件】' };
-    if (funnyNames.includes('マトリョーシカ'))
-      return { main:'辿り着けない最奥の部屋。\n謎と神秘のマトリョーシカ邸', sub:'【謎多き物件】' };
+    if (funnyNames.includes('マトリョーシカ')) {
+      return isInv('マトリョーシカ')
+        ? { main:'幾重にも連なる秘密の部屋。\n仕掛けを極めたミステリー密室邸', sub:'【特注トリック邸】' }
+        : { main:'辿り着けない最奥の部屋。\n謎と神秘のマトリョーシカ邸', sub:'【謎多き物件】' };
+    }
     if (funnyNames.includes('隠し部屋'))
       return { main:'扉の向こうに広がる別世界。\n男のロマンを叶える秘密基地邸', sub:'【秘密物件】' };
     if (funnyNames.includes('スケルトンバス'))
       return { main:'玄関を開けたら浴室が見える。\nオープンな暮らしを体現した家', sub:'【開放的物件】' };
-    if (counts.unreachable > 0)
-      return { main:'封印されし部屋を抱えるミステリー邸。\n謎解き好きにどうぞ', sub:'【ミステリー物件】' };
-    if (counts.ldkRooms >= 1 && counts.bedRooms >= 2) {
+    if (counts.ldkRooms >= 1 && counts.bedRooms >= 2 && !hasUninvertedNg) {
       const madori = (typeof computeFloorplanNotation === 'function' && targetGrid)
         ? computeFloorplanNotation(targetGrid)
         : '';
@@ -1387,7 +1423,13 @@
     return { main:'ユニークな間取りが生み出す、\n他にはない暮らし方', sub:'【特選物件】' };
   }
 
-  function genComment(counts, combos, optSatisfiedCount, satisfaction, satisfiedReqs, unmetReqs, STAGE) {
+  function genComment(counts, combos, optSatisfiedCount, satisfaction, satisfiedReqs, unmetReqs, stageObj) {
+    const st = stageObj || null;
+    const cc = (st && st.customCombo) ? st.customCombo : null;
+    const isOrig = !st || st.isOriginalTenant !== false;
+    const isInv = (name) => Boolean(isOrig && cc && cc.isNegativeInversion && cc.name === name);
+    const hasName = (name) => combos.some(c => c && c.name === name);
+
     // 0. 基礎設備欠陥（トイレ・風呂）へのリアクション
     if (!counts.hasToilet) {
       return 'あの…部屋を見渡したんですが、トイレが見当たりません…！トイレのない家にどうやって住めばいいんでしょうか…！？';
@@ -1395,36 +1437,63 @@
     if (!counts.hasBath) {
       return 'お風呂がついていないんですね…毎日銭湯に通うのはちょっと大変ですが、仕方ありませんね…';
     }
-    // 1. 到達不能（重大欠陥）への困惑
-    if (counts.unreachable > 0) {
+    // 1. 到達不能（重大欠陥）への困惑（特注許可時は除く）
+    if (counts.unreachable > 0 && !(isOrig && cc && cc.allowUnreachable)) {
       return 'えっ…？ 玄関から入れない部屋があるんですが…どうやって生活すればいいんでしょうか？（困惑）';
     }
+    if (counts.unreachable > 0 && isOrig && cc && cc.allowUnreachable) {
+      return '完璧です…！誰にも踏み込まれない闇の密室を用意していただけて最高ですよ…！';
+    }
     // 1.5 UB妥協（BT別要望があったのにUBだった場合）
-    if (STAGE && STAGE.requests && STAGE.requests.some(r => r.id === 'btsep') && !counts.isBtSeparated && counts.unitBathCount > 0) {
+    if (st && st.requests && st.requests.some(r => r.id === 'btsep') && !counts.isBtSeparated && counts.unitBathCount > 0) {
       if (satisfaction >= 75) {
         return 'ユニットバスなのは少し妥協ですが、その他の間取りは希望通りで悪くないお部屋ですね！';
       }
     }
-    // 2. ユニークコンボ・特殊設計へのリアクション
-    if (combos.some(c=>c.name==='もはや公園'))
+    // 1.8 未反転NGコンボへのリアルな違和感（良い採光等のコメントより先にチェック）
+    if (hasName('食欲減退')) {
+      return isInv('食欲減退')
+        ? 'LDKのすぐ隣にトイレ！この距離感こそ私の理想通りで最高です！'
+        : 'リビング・食事の場のすぐ隣にトイレがあって…においや音がちょっと気になりますね…。';
+    }
+    if (hasName('玄関直風呂')) {
+      return isInv('玄関直風呂')
+        ? '帰宅して0秒で湯船に直行できる夢の間取り！最高に気に入りました！'
+        : '玄関ドアを開けたら目の前にお風呂が…！宅配便や来客時にちょっと落ち着かないですね…。';
+    }
+    if (hasName('プライバシーゼロ')) {
+      return isInv('プライバシーゼロ')
+        ? 'トイレや浴室を通り抜けて移動できる個性的な回遊構造、面白くて気に入りました！'
+        : '浴室やトイレが通り抜け通路になっていて、誰かが入っている時に移動できないのが困ります…。';
+    }
+    if (hasName('幹線道路の騒音') && !isInv('幹線道路の騒音')) {
+      return '大通り沿いの道路側に居室の窓が向いているので、昼夜の車の走行音が少し気になります…。';
+    }
+    // 2. ユニークコンボ・特殊設計へのリアクション（満足度低下・未達がある場合は過剰に褒めない）
+    const canPraiseCombo = satisfaction >= 75 && (!unmetReqs || unmetReqs.length === 0);
+    if (hasName('もはや公園'))
       return '庭が広すぎて…これ、家というより近所の児童公園じゃないですか！？草むしりだけで一日が終わっちゃいそうです！';
-    if (combos.some(c=>c.name==='ガラス張りハウス'))
+    if (hasName('ガラス張りハウス'))
       return '部屋中が窓だらけでまるで温室かパノラマラウンジですね…！外からの視線と日差しがちょっと気になりますがすごい迫力です！';
-    if (combos.some(c=>c.name==='陽だまりの家'))
-      return '窓がたくさんあって光と風が部屋中に満ちています！朝起きた時の気持ちよさが段違いですね！';
-    if (combos.some(c=>c.name==='隠し部屋'))
-      return 'クローゼットの扉を開けたら別の部屋に…！？まるで隠し部屋みたいでテンションが上がります！';
-    if (combos.some(c=>c.name==='要塞化'))
-      return '窓が一つもない…！誰の視線も届かない、まさに私の求めていた完全なプライベート空間です…！';
-    if (combos.some(c=>c.name==='トイレビュッフェ'))
-      return 'こんなにたくさんのトイレに囲まれるなんて…！急な腹痛の時もこれなら安心ですね！';
-    if (combos.some(c=>c.name==='無限回廊'))
+    if (hasName('トイレビュッフェ'))
+      return isInv('トイレビュッフェ')
+        ? '廊下に便器がずらり！これこそ私の思い描いた夢のトイレパラダイスです！'
+        : 'こんなにたくさんのトイレに囲まれるなんて…！急な腹痛の時もこれなら安心ですね！';
+    if (hasName('無限回廊'))
       return '廊下がぐるぐる繋がっていて、歩いているだけで迷子になりそうです…不思議な魅力がありますね。';
-    if (combos.some(c=>c.name==='マトリョーシカ'))
-      return '部屋の中にさらに部屋が…！？秘密基地みたいでワクワクが止まりません！';
-    if (combos.some(c=>c.name==='スケルトンバス'))
+    if (hasName('マトリョーシカ'))
+      return isInv('マトリョーシカ')
+        ? '部屋の奥にまた部屋が連なる多重構造…最高の隠れ家になりました！'
+        : '部屋の中にさらに部屋が…動線は少し大変ですが独特の不思議さがありますね。';
+    if (hasName('スケルトンバス'))
       return '玄関を開けたらすぐにお風呂が…！？ちょっと開放的すぎて来客時にドキドキしちゃいますね。';
-    if (combos.some(c=>c.name==='日当たり良好'))
+    if (hasName('要塞化') && (canPraiseCombo || isInv('要塞化') || (cc && cc.name === '要塞化')))
+      return '窓が一つもない…！誰の視線も届かない、まさに私の求めていた完全なプライベート空間です…！';
+    if (hasName('隠し部屋') && canPraiseCombo)
+      return 'クローゼットの扉を開けたら別の部屋に…！？まるで隠し部屋みたいでテンションが上がります！';
+    if (hasName('陽だまりの家') && canPraiseCombo)
+      return '窓がたくさんあって光と風が部屋中に満ちています！朝起きた時の気持ちよさが段違いですね！';
+    if (hasName('日当たり良好') && canPraiseCombo)
       return '南向きの窓から心地よい日差しが差し込んできて、毎朝気持ちよく起きられそうです！';
 
     // 3. 満足度別・要望達成状況に応じた依頼人の生の声
@@ -1507,7 +1576,7 @@
       rctx.strokeRect(c * cs, r * cs, cs, cs);
     }
 
-    if (typeof DXStage2 !== 'undefined' && DXStage2.drawBlueprintLocationOverlay && stageObj && stageObj.location) {
+    if (typeof DXStage2 !== 'undefined' && DXStage2.drawBlueprintLocationOverlay && stageObj) {
       DXStage2.drawBlueprintLocationOverlay(rctx, targetGrid, stageObj, cs, isCompact);
     }
 
@@ -1533,9 +1602,12 @@
       room.cells.forEach(({ r, c }) => { sumR += (r + 0.5) * cs; sumC += (c + 0.5) * cs; });
       const ax = sumC / room.cells.length;
       const ay = sumR / room.cells.length;
+      const dynLdkLabel = room.type === T.LDK
+        ? (room.cells.length <= 1 ? 'K' : (room.cells.length <= 4 ? 'DK' : 'LDK'))
+        : null;
       const labelText = isCompact
-        ? getShortRoomLabel(room.type, room.label, room.cells.length)
-        : (room.label || getDefaultRoomLabel(room.type));
+        ? getShortRoomLabel(room.type, dynLdkLabel || room.label, room.cells.length)
+        : (dynLdkLabel || room.label || getDefaultRoomLabel(room.type));
       const fontSize = isCompact
         ? (room.cells.length >= 4 ? 9.5 : (room.cells.length >= 2 ? 8.5 : 7.5))
         : Math.max(7, cs * 0.22);
@@ -1745,7 +1817,7 @@
 
     // Main requests
     for (const req of STAGE.requests) {
-      const isMet = !!(req.fn && req.fn(counts, { unreachable: counts.unreachable }, STAGE));
+      const isMet = !!(req.fn && req.fn(counts, { unreachable: counts.unreachable, visited }, STAGE));
       const wasMet = activeMetRequestIds.has(req.id);
       if (isMet && !wasMet) {
         newlyMet.push(req);
@@ -1761,7 +1833,7 @@
     // Optional requests
     if (STAGE.optionalRequests) {
       for (const opt of STAGE.optionalRequests) {
-        const isMet = !!(opt.fn && opt.fn(counts, { unreachable: counts.unreachable }, STAGE));
+        const isMet = !!(opt.fn && opt.fn(counts, { unreachable: counts.unreachable, visited }, STAGE));
         const wasMet = activeMetRequestIds.has(opt.id);
         if (isMet && !wasMet) {
           newlyMet.push(opt);
@@ -1801,11 +1873,11 @@
     // Update the set of met request IDs
     activeMetRequestIds = new Set();
     for (const req of STAGE.requests) {
-      if (req.fn && req.fn(counts, { unreachable: counts.unreachable }, STAGE)) activeMetRequestIds.add(req.id);
+      if (req.fn && req.fn(counts, { unreachable: counts.unreachable, visited }, STAGE)) activeMetRequestIds.add(req.id);
     }
     if (STAGE.optionalRequests) {
       for (const opt of STAGE.optionalRequests) {
-        if (opt.fn && opt.fn(counts, { unreachable: counts.unreachable }, STAGE)) activeMetRequestIds.add(opt.id);
+        if (opt.fn && opt.fn(counts, { unreachable: counts.unreachable, visited }, STAGE)) activeMetRequestIds.add(opt.id);
       }
     }
   }
@@ -1839,7 +1911,7 @@
     reqHead.innerHTML = '<i class="ph-bold ph-clipboard-text"></i> 基本の依頼内容';
     mrl.appendChild(reqHead);
     for (const req of STAGE.requests) {
-      const isMet = !!(req.fn && req.fn(counts, { unreachable: counts.unreachable }, STAGE));
+      const isMet = !!(req.fn && req.fn(counts, { unreachable: counts.unreachable, visited }, STAGE));
       const item = document.createElement('div');
       item.className = 'req-item';
       item.style.marginBottom = '6px';
@@ -1863,7 +1935,7 @@
       optHead.textContent = '🌟 任意オプション (満足度UP)';
       mrl.appendChild(optHead);
       for (const opt of STAGE.optionalRequests) {
-        const isMet = !!(opt.fn && opt.fn(counts, { unreachable: counts.unreachable }, STAGE));
+        const isMet = !!(opt.fn && opt.fn(counts, { unreachable: counts.unreachable, visited }, STAGE));
         const item = document.createElement('div');
         item.className = 'req-item req-item--optional';
         item.style.marginBottom = '6px';
@@ -1988,7 +2060,7 @@
     const satisfiedReqs = [];
     const unmetReqs = [];
     for (const req of STAGE.requests) {
-      const ok = req.fn ? req.fn(counts, {unreachable: counts.unreachable}, STAGE) : false;
+      const ok = req.fn ? req.fn(counts, { unreachable: counts.unreachable, visited }, STAGE) : false;
       if (ok) {
         satisfiedCount++;
         satisfiedReqs.push(req);
@@ -2063,6 +2135,7 @@
       hasStorage: (counts.closetCells > 0) || (counts.closetRooms > 0),
       closetCells: counts.closetCells || 0,
       amenityPenalty: amenityPenalty || 0,
+      unreachableCount: counts.unreachable || 0,
       badCombos: badCombos,
       goodCombos: goodCombos,
       combosList: combos.map(c => ({name:c.name, icon:c.icon, bonus:c.bonus})),
@@ -2076,7 +2149,7 @@
     const stats = calcPropertyStats(window.currentPropertyData);
     const sat = stats.satisfaction;
 
-    const catch_ = genCatchphrase(counts, combos, optSatisfiedCount, grid);
+    const catch_ = genCatchphrase(counts, combos, optSatisfiedCount, grid, STAGE);
     const comment = genComment(counts, combos, optSatisfiedCount, sat, satisfiedReqs, unmetReqs, STAGE);
 
     window.currentPropertyData.subCatch = catch_.sub;
@@ -3172,7 +3245,7 @@
     if (!counts.hasToilet) warnings.push('⚠️ トイレがありません');
     if (!counts.hasBath)   warnings.push('⚠️ 浴室がありません');
     if (STAGE && STAGE.renovation && STAGE.requests) {
-      const hasUnmetReno = STAGE.requests.some(r => (r.id === 'reno_no_ng' || r.id === 'reno_no_ub') && !(r.fn && r.fn(counts, { unreachable: counts.unreachable }, STAGE)));
+      const hasUnmetReno = STAGE.requests.some(r => (r.id === 'reno_no_ng' || r.id === 'reno_no_ub') && !(r.fn && r.fn(counts, { unreachable: counts.unreachable, visited }, STAGE)));
       if (hasUnmetReno) warnings.push('🔨 リフォーム改修条件（NGゼロ/UB撤去）が未達成です');
     }
     const confirmMsg = warnings.length > 0
@@ -4361,7 +4434,7 @@
   function getShortRoomLabel(type, label, cellCount) {
     const s3 = typeof DXStage3 !== 'undefined' ? DXStage3.getShortLabel({ type, label }) : null;
     if (s3) return s3;
-    if (type === T.LDK) return cellCount >= 4 ? 'LDK' : 'DK';
+    if (type === T.LDK) return cellCount >= 5 ? 'LDK' : (cellCount >= 2 ? 'DK' : 'K');
     if (type === T.ROOM) {
       if (label && label.includes('和')) return cellCount >= 2 ? '和室' : '和';
       return cellCount >= 2 ? '洋室' : '洋';
@@ -4427,17 +4500,24 @@
     return rooms;
   }
 
+  function buildMockStageFromProperty(p) {
+    if (!p) return null;
+    return {
+      id: p.propertyNo || p.level || 0,
+      client: { name: p.clientName || '入居者', typeBadge: p.clientTypeBadge || '' },
+      entranceCells: p.entranceCells || null,
+      entranceFacing: p.entranceFacing || null,
+      location: p.location || null,
+      lotType: p.lotType || null,
+      customCombo: p.customCombo || null,
+      renovation: p.isRenovation ? { title: p.renovationTitle || 'リフォーム済' } : null
+    };
+  }
+
   function renderPropertyPlanToCanvas(canvas, p, baseSize, isCompact, overrideMode = null) {
     if (!canvas) return;
     if (p && p.propertyGrid) {
-      const mockStage = {
-        client: { name: p.clientName || '入居者', typeBadge: p.clientTypeBadge || '' },
-        entranceCells: p.entranceCells || null,
-        entranceFacing: p.entranceFacing || null,
-        location: p.location || null,
-        lotType: p.lotType || null,
-        renovation: p.isRenovation ? { title: p.renovationTitle || 'リフォーム済' } : null
-      };
+      const mockStage = buildMockStageFromProperty(p);
       const mode = overrideMode || currentPlanViewMode || 'furnished';
       renderPlanCanvasByMode(canvas, p.propertyGrid, mockStage, p.combosList || [], mode, baseSize, { isCompact });
       return;
@@ -4517,9 +4597,8 @@
     const rooms = extractRoomsFromProperty(targetGrid);
     const bedRooms = rooms.filter(r => r.type === T.ROOM).length;
     const ldkRooms = rooms.filter(r => r.type === T.LDK);
+    const maxLdkSize = ldkRooms.reduce((m, r) => Math.max(m, (r.cells && r.cells.length) || 0), 0);
     let ldkCells = 0;
-    let hasLdk = false;
-    let hasDk = false;
     let closetCells = 0;
     for (let r = 0; r < targetGrid.length; r++) {
       for (let c = 0; c < (targetGrid[r] ? targetGrid[r].length : 0); c++) {
@@ -4527,23 +4606,19 @@
         if (!cell) continue;
         if (cell.type === T.LDK) {
           ldkCells++;
-          if (cell.label === 'LDK') hasLdk = true;
-          else if (cell.label === 'DK') hasDk = true;
-        } else if (cell.type === T.CLOSET) {
+        } else if (cell.type === T.CLOSET && !(typeof DXStage3 !== 'undefined' && DXStage3.isGarageCell(cell))) {
           closetCells++;
         }
       }
     }
     let suffix = '';
-    if (hasLdk || ldkCells >= 5) suffix = 'LDK';
-    else if (hasDk || ldkCells >= 2) suffix = 'DK';
+    if (maxLdkSize >= 5) suffix = 'LDK';
+    else if (maxLdkSize >= 2) suffix = 'DK';
     else if (ldkCells >= 1) suffix = 'K';
 
     let base = 'ワンルーム';
     if (bedRooms >= 1) {
       base = suffix ? `${bedRooms}${suffix}` : `${bedRooms}部屋`;
-    } else if (ldkRooms.length > 0 && ldkCells < 4) {
-      base = '1K';
     }
     return closetCells >= 2 ? `${base}+S` : base;
   }
@@ -4702,7 +4777,7 @@
       }
     }
     const synthCounts = {
-      unreachable: 0,
+      unreachable: p.unreachableCount || 0,
       ldkRooms: rooms.filter(r => r.type === T.LDK).length,
       bedRooms: rooms.filter(r => r.type === T.ROOM).length,
       hasToilet: targetGrid ? hasToilet : true,
@@ -4715,8 +4790,9 @@
       const isFunnyOrNeg = (c.bonus < 0) || !!(master && (master.category === '珍間取り' || master.category === 'NG'));
       return { ...c, type: isFunnyOrNeg ? 'funny' : 'good' };
     });
-    const catch_ = genCatchphrase(synthCounts, synthCombos, p.optionalSatisfied || 0, targetGrid);
-    const comment = genComment(synthCounts, synthCombos, p.optionalSatisfied || 0, satisfaction, [], [], null);
+    const pseudoSt = { customCombo: p.customCombo || null, isOriginalTenant: p.isOriginalTenant !== false, requests: [] };
+    const catch_ = genCatchphrase(synthCounts, synthCombos, p.optionalSatisfied || 0, targetGrid, pseudoSt);
+    const comment = genComment(synthCounts, synthCombos, p.optionalSatisfied || 0, satisfaction, [], [], pseudoSt);
     return { subCatch: catch_.sub, mainCatch: catch_.main, comment };
   }
 
@@ -5375,7 +5451,10 @@
 
     if (key === 'cost') {
       const rows = [];
-      rows.push(`<div style="display:flex; justify-content:space-between;"><span>ピース定価合計 (${stats.floorCells}ﾏｽ):</span><strong>${baseCost.toFixed(1)}万</strong></div>`);
+      const pieceLabel = p.isRenovation
+        ? '新設ピース定価合計:'
+        : `ピース定価合計 (${stats.floorCells}ﾏｽ):`;
+      rows.push(`<div style="display:flex; justify-content:space-between;"><span>${pieceLabel}</span><strong>${baseCost.toFixed(1)}万</strong></div>`);
       if (discountSaved > 0) rows.push(`<div style="display:flex; justify-content:space-between; color:#059669;"><span>スタッフ割引:</span><strong>-${discountSaved.toFixed(1)}万</strong></div>`);
       if (cycleExtraCost > 0) rows.push(`<div style="display:flex; justify-content:space-between;"><span>山札2周目以降の割増:</span><strong>+${cycleExtraCost.toFixed(1)}万</strong></div>`);
       if (mirrorCost > 0) rows.push(`<div style="display:flex; justify-content:space-between;"><span>反転加工費:</span><strong>+${mirrorCost.toFixed(1)}万</strong></div>`);
@@ -5393,10 +5472,12 @@
       const baseDiscountPct = Math.round((1 - (stats.satBaseFactor || 1)) * 100);
       const effectiveBaseVal = Math.round(stats.baseCostVal * (stats.satBaseFactor || 1) * 10) / 10;
 
+      const valLabelPrefix = p.isRenovation ? '建物原価 (新設+既存4割+解体5割' : '建物原価 (定価';
       if (isBaseDiscounted) {
-        rows.push(`<div style="display:flex; justify-content:space-between; color:#e11d48;"><span>建物原価 (定価${stats.baseCostVal.toFixed(1)}万・満足度不足で -${baseDiscountPct}%):</span><strong>${effectiveBaseVal.toFixed(1)}万</strong></div>`);
+        rows.push(`<div style="display:flex; justify-content:space-between; color:#e11d48;"><span>${valLabelPrefix}${stats.baseCostVal.toFixed(1)}万・満足度不足で -${baseDiscountPct}%):</span><strong>${effectiveBaseVal.toFixed(1)}万</strong></div>`);
       } else {
-        rows.push(`<div style="display:flex; justify-content:space-between;"><span>建物原価 (ピース定価):</span><strong>${stats.baseCostVal.toFixed(1)}万</strong></div>`);
+        const plainValLabel = p.isRenovation ? '建物原価 (新設+既存4割+解体5割):' : '建物原価 (ピース定価):';
+        rows.push(`<div style="display:flex; justify-content:space-between;"><span>${plainValLabel}</span><strong>${stats.baseCostVal.toFixed(1)}万</strong></div>`);
       }
 
       const diff = (stats.comboRentDiff !== undefined) ? stats.comboRentDiff : (Math.round(((stats.comboPremiumVal || 0) / 6) * 10) / 10);
@@ -6039,14 +6120,7 @@
       let combos = [];
       if (propObj && propObj.propertyGrid) {
         targetGrid = propObj.propertyGrid;
-        stageObj = {
-          client: { name: propObj.clientName || '入居者', typeBadge: propObj.clientTypeBadge || '' },
-          entranceCells: propObj.entranceCells || null,
-          entranceFacing: propObj.entranceFacing || null,
-          location: propObj.location || null,
-          lotType: propObj.lotType || null,
-          renovation: propObj.isRenovation ? { title: propObj.renovationTitle || 'リフォーム済' } : null
-        };
+        stageObj = buildMockStageFromProperty(propObj);
         combos = propObj.combosList || [];
       } else if (isResultPreview && typeof grid !== 'undefined' && Array.isArray(grid)) {
         targetGrid = grid;
@@ -7605,15 +7679,18 @@
     if (!GameState.company) return;
     const curDebt = GameState.company.emergencyDebt || 0;
     const maxEmerg = 50.0;
-    const borrowCash = Math.min(Number(amount) || 0, Math.max(0, maxEmerg - curDebt));
+    const remDebtRoom = Math.max(0, Math.round((maxEmerg - curDebt) * 10) / 10);
+    // 手数料10%(×1.10)加算後の残債が上限50.0万円を超えない範囲で手元借入額を制限
+    const maxCashUnderCap = Math.floor((remDebtRoom / 1.10) * 10) / 10;
+    const borrowCash = Math.min(Number(amount) || 0, maxCashUnderCap);
     if (borrowCash <= 0) {
       playSound('error');
       showUpgradeFeedback('街金の借入限度額（50万円）に達しています！', 'var(--c-rose)');
       return;
     }
-    // 街金即時手数料 10%: 手元に入る資金は borrowCash だが、借入残債には1.1倍が加算される
-    const addedDebt = Math.round(borrowCash * 1.10 * 10) / 10;
-    GameState.company.emergencyDebt = Math.round((curDebt + addedDebt) * 10) / 10;
+    // 街金即時手数料 10%: 手元に入る資金は borrowCash だが、借入残債には1.1倍が加算される（上限50.0万で厳密キャップ）
+    const addedDebt = Math.min(remDebtRoom, Math.round(borrowCash * 1.10 * 10) / 10);
+    GameState.company.emergencyDebt = Math.min(maxEmerg, Math.round((curDebt + addedDebt) * 10) / 10);
     GameState.funds = Math.round((GameState.funds + borrowCash) * 10) / 10;
     budget = Math.round((budget + borrowCash) * 10) / 10;
     updateBudgetUI();
@@ -9887,14 +9964,7 @@ function updateHomeUI() {
       const p = window.currentViewerProp;
       if (!p || !p.propertyGrid || !window.PixelRenderer) return;
       const pvGrid = p.propertyGrid.map(row => row.map(cell => cell ? { ...cell } : { type: T.EMPTY }));
-      const mockStage = {
-        client: { name: p.clientName || '入居者', typeBadge: p.clientTypeBadge || '' },
-        entranceCells: p.entranceCells || null,
-        entranceFacing: p.entranceFacing || null,
-        location: p.location || null,
-        lotType: p.lotType || null,
-        renovation: p.isRenovation ? { title: p.renovationTitle || 'リフォーム済' } : null
-      };
+      const mockStage = buildMockStageFromProperty(p);
       window.PixelRenderer.startCompletionTour({
         gridData: pvGrid,
         stageObj: mockStage,
@@ -10246,7 +10316,7 @@ function updateHomeUI() {
         getGameState: () => GameState, getStage: () => STAGE,
         getPieceMap: () => PIECE_MAP, getPieceLib: () => PIECE_LIB,
         getLotDefinitions: () => LOT_DEFINITIONS, getRequestRegistry: () => REQUEST_REGISTRY,
-        pickEntranceForLot, isPieceUnlocked, getMaxAttempts, attachRequestFunctions,
+        pickEntranceForLot, isPieceUnlocked, getMaxAttempts, attachRequestFunctions, hasCirculationRoute,
         calcPropertyStats, clearActiveBuild, checkBankrupt: checkDeadEndBankruptcy,
         showGameOverModal, recordDiscoveredCombos, recordDiscoveredFurniture, captureClearedSnapshot, openEndingModal,
         saveGame, updateHomeUI, initAudio, playSound, showFloatingText,
@@ -10256,7 +10326,7 @@ function updateHomeUI() {
         setCurrentMission: (m) => { GameState.currentMission = m; STAGE = m; },
         openPreparedStage: (st) => { GameState.currentMission = st; STAGE = st; attachRequestFunctions(STAGE); saveGame(); setupMissionScreen(); showScreen('mission'); },
         getEvalInputs: (oc, ocb, orr) => {
-          const v = oc ? null : runBFS();
+          const v = runBFS();
           const cts = oc || countCells(v);
           const cbs = ocb || detectCombos(cts, v);
           const rr = orr || calcRent(cts, cbs, v);

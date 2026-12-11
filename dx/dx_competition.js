@@ -40,12 +40,18 @@
   }
 
   function countFunnyCombos(combos) {
-    return (combos || []).filter(c => c && c.type === 'funny').length;
+    return (combos || []).filter(c => c && c.type === 'funny' && (c.bonus || 0) >= 0).length;
   }
 
   function hasAnyComboNamed(combos, names) {
     if (!Array.isArray(combos) || !Array.isArray(names)) return false;
     return combos.some(c => c && names.includes(c.name));
+  }
+
+  function matchesBonusTarget(d, names) {
+    if (hasAnyComboNamed(d && d.combos, names)) return true;
+    if (Array.isArray(names) && names.includes('家事回遊動線') && d && d.hasCirculation) return true;
+    return false;
   }
 
   function countNamedCombos(combos, names) {
@@ -76,7 +82,7 @@
       id,
       pts,
       label: `${label} (+${pts}点)`,
-      check: (d) => hasAnyComboNamed(d.combos, names)
+      check: (d) => matchesBonusTarget(d, names)
     }),
     named_multi: (id, label, names, need = 2, pts = 16) => ({
       id,
@@ -145,7 +151,7 @@
       silverScore: 64,
       noNgForGold: true,
       bonuses: [
-        BONUS_BUILDERS.good_combo_count(2, 12, '王道・立地コンボ 2種以上'),
+        BONUS_BUILDERS.good_combo_count(2, 12),
         BONUS_BUILDERS.no_ng(11),
         BONUS_BUILDERS.budget_margin(15, 12)
       ]
@@ -1147,7 +1153,7 @@
     const reqResults = (stage.requests || []).map(r => ({
       id: r.id,
       text: r.text,
-      met: !!(r.fn && r.fn(counts, { unreachable: counts.unreachable || 0 }, stage))
+      met: !!(r.fn && r.fn(counts, { unreachable: counts.unreachable || 0, visited: evalCtx.visited || null }, stage))
     }));
     const hasBuilding = (counts.totalOcc || 0) > 0;
     const accessOk = hasBuilding && (counts.unreachable || 0) === 0;
@@ -1179,7 +1185,7 @@
     const coveragePct = covInfo.coveragePct;
     const areaPts = calcCompAreaPts(coveragePct, hasBuilding);
     const structFlags = {
-      hasLdk: hasBuilding && (counts.ldk || 0) > 0,
+      hasLdk: hasBuilding && ((counts.ldkRooms || 0) > 0 || (counts.ldkCells || 0) > 0),
       hasBtSep: hasBuilding && Boolean(counts.hasToilet && counts.hasBath && (counts.unitBathCount || 0) === 0),
       hasWash: hasBuilding && (counts.washroom || 0) > 0,
       hasCloset: hasBuilding && (counts.closetCells || 0) > 0
@@ -1200,6 +1206,7 @@
     const bonusCtx = {
       counts,
       combos,
+      hasCirculation: Boolean(evalCtx.hasCirculation),
       sat,
       totalSpent,
       budgetLimit,
@@ -1310,7 +1317,7 @@
 
     // 建蔽率（敷地活用率）50% + 必須要望50% + 良コンボ(+5%) - 悪コンボ(-20%) - 設備欠陥 で一貫計算
     const reqs = stage.requests || [];
-    const satisfiedReqs = reqs.filter(r => r.fn && r.fn(counts, { unreachable: counts.unreachable || 0 }, stage)).length;
+    const satisfiedReqs = reqs.filter(r => r.fn && r.fn(counts, { unreachable: counts.unreachable || 0, visited: inp.visited || null }, stage)).length;
     const covInfo = calcCompetitionCoverage(stage, counts, floorCells, marginGardenCells);
     const covPct = covInfo.coveragePct;
     let covSatPts = 0;
@@ -1327,12 +1334,17 @@
       ? Math.max(0, covSatPts + reqSatPts + (goodCombos * 5) - (badCombos * 20) - (rentRes.amenityPenalty || 0))
       : 0;
 
+    const hasCirculation = (typeof _deps.hasCirculationRoute === 'function' && inp.grid)
+      ? Boolean(_deps.hasCirculationRoute(inp.grid, inp.visited))
+      : false;
+
     return {
       stage,
       grid: inp.grid,
       visited: inp.visited,
       counts,
       combos,
+      hasCirculation,
       sat,
       floorCells,
       marginGardenCells,

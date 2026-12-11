@@ -282,7 +282,7 @@
     },
     'opt-circulation': {
       id: 'opt-circulation', icon: 'ph-arrows-clockwise', color: '#0d9488', text: '家事回遊動線 (洗面所↔LDK&廊下2方向通り抜け)', tier: 'expert',
-      fn: () => hasCirculationRoute(grid)
+      fn: (counts, bfs) => hasCirculationRoute(grid, (bfs && bfs.visited) || null)
     },
     'opt-south': {
       id: 'opt-south', icon: 'ph-sun', color: '#f59e0b', text: '日当たり良好 (南向きLDK)', tier: 'standard',
@@ -294,7 +294,7 @@
     },
     'opt-soundproof': {
       id: 'opt-soundproof', icon: 'ph-ear-slash', color: '#64748b', text: '完全防音 (トイレ廊下隔離)', tier: 'expert',
-      fn: () => toiletHasCorridor()
+      fn: (counts, bfs) => toiletHasCorridor((bfs && bfs.visited) || null)
     },
     'opt-sunlight': {
       id: 'opt-sunlight', icon: 'ph-sun-dim', color: '#eab308', text: '陽だまりの家 (窓8箇所以上)', tier: 'expert',
@@ -302,11 +302,11 @@
     },
     'opt-foyer': {
       id: 'opt-foyer', icon: 'ph-columns', color: '#b45309', text: '大ホワイエ (玄関前の広間状廊下)', tier: 'expert',
-      fn: (counts, bfs) => (hasGrandFoyer(bfs) >= 1)
+      fn: (counts, bfs) => (hasGrandFoyer((bfs && bfs.visited) || bfs) >= 1)
     },
     'opt-corridor': {
       id: 'opt-corridor', icon: 'ph-arrows-left-right', color: '#0284c7', text: 'ロングコリドー (一直線の長廊下7マス以上)', tier: 'expert',
-      fn: (counts, bfs) => hasLongCorridor(bfs)
+      fn: (counts, bfs) => hasLongCorridor((bfs && bfs.visited) || bfs)
     },
     'opt-garden': {
       id: 'opt-garden', icon: 'ph-plant', color: '#16a34a', text: '専用庭あり (庭3マス以上の塊)', tier: 'standard',
@@ -2652,6 +2652,23 @@
     Object.assign(FUNNY_LAYOUT_PROPS, DXStage3.FUNNY_LAYOUT_PROPS);
   }
 
+  function getFunnyLayoutDebuffs(combosList) {
+    let deg = 0;
+    let fill = 0;
+    if (!Array.isArray(combosList) || combosList.length === 0) return { deg, fill };
+    const names = new Set(combosList.map(c => (typeof c === 'string') ? c : (c && c.name)).filter(Boolean));
+    const hasUltimateFortress = names.has('究極の配信要塞');
+    for (const cName of names) {
+      // 「究極の配信要塞」成立時は上位版側で代表判定し、「要塞化」との二重ペナルティを防ぐ
+      if (cName === '要塞化' && hasUltimateFortress) continue;
+      const prop = FUNNY_LAYOUT_PROPS[cName];
+      if (!prop) continue;
+      if (prop.deg) deg += prop.deg;
+      if (prop.fill) fill += prop.fill;
+    }
+    return { deg, fill };
+  }
+
   function calcFillChance(p) {
     if (!p) return 40;
     const rent = (p.rent || p.targetRent || 5);
@@ -2686,15 +2703,7 @@
       chance -= badCombos * 5;
     }
     // 珍間取りペナルティ（珍間取りは一般市場の入居希望者に敬遠されやすいため再入居率低下）
-    if (p.combosList) {
-      for (const c of p.combosList) {
-        const cName = (typeof c === 'string') ? c : (c && c.name);
-        const prop = cName ? FUNNY_LAYOUT_PROPS[cName] : null;
-        if (prop && prop.fill) {
-          chance += prop.fill;
-        }
-      }
-    }
+    chance += getFunnyLayoutDebuffs(p.combosList).fill;
 
     // 3. 会社知名度・営業力・営業交渉 (+5% 〜 +35%)
     const brandLv = (GameState && GameState.company && GameState.company.brandLevel) || 1;
@@ -3070,28 +3079,31 @@
 
     if (GameState.funds < 0) {
       let deficit = Math.round(Math.abs(GameState.funds) * 10) / 10;
-      const remCap = getRemainingLoanCapacity();
+      const curEmergAfterRepay = (GameState.company && GameState.company.emergencyDebt) || 0;
+      const remCap = curEmergAfterRepay > 0 ? 0 : getRemainingLoanCapacity();
       if (remCap >= deficit) {
         // 融資枠内で自動つなぎ融資を実行
         GameState.company.debt = Math.round(((GameState.company.debt || 0) + deficit) * 10) / 10;
         GameState.funds = 0.0;
         overdraftAmount = deficit;
       } else {
-        // 銀行枠を使い切った後、街金枠があれば街金で緊急カバー
+        // 銀行枠を使い切った後（または街金残債により銀行融資停止中）、街金枠があれば街金で緊急カバー
         let coveredByBank = remCap;
         if (coveredByBank > 0) {
           GameState.company.debt = Math.round(((GameState.company.debt || 0) + coveredByBank) * 10) / 10;
           deficit = Math.round((deficit - coveredByBank) * 10) / 10;
         }
-        const remEmerg = Math.max(0, 50.0 - ((GameState.company && GameState.company.emergencyDebt) || 0));
+        const remEmerg = Math.max(0, 50.0 - curEmergAfterRepay);
         if (remEmerg >= deficit) {
-          GameState.company.emergencyDebt = Math.round(((GameState.company.emergencyDebt || 0) + deficit) * 10) / 10;
+          GameState.company.emergencyDebt = Math.round((curEmergAfterRepay + deficit) * 10) / 10;
           GameState.funds = 0.0;
           overdraftAmount = coveredByBank + deficit;
         } else {
           // 融資限度額超過による不渡り（倒産）
           isBankrupt = true;
-          bankruptReason = `月末の支払い（維持管理費・事務所費・人件費・借入返済）により運転資金が不足し、銀行融資および街金枠の限度額を超過して不渡りが発生しました。`;
+          bankruptReason = curEmergAfterRepay > 0
+            ? `月末の支払いにより運転資金が不足し、街金残債により銀行新規融資が停止中のまま街金枠（上限50万）を超過して不渡りが発生しました。`
+            : `月末の支払い（維持管理費・事務所費・人件費・借入返済）により運転資金が不足し、銀行融資および街金枠の限度額を超過して不渡りが発生しました。`;
         }
       }
     }
@@ -3564,10 +3576,21 @@
     let badC = (p.badCombos !== undefined) ? p.badCombos : (p.combosList || []).filter(c => c && c.bonus < 0).length;
 
     if (!isOriginal && p.customCombo) {
-      // 2代目以降（一般市場）: 特注のメッキが剥がれる
-      if (p.customCombo.isNegativeInversion || p.customCombo.allowUnreachable) {
-        if (goodC > 0) goodC -= 1;
-        badC += 1; // 本来の大惨事ペナルティが復活
+      // 2代目以降（一般市場）: 初代で実際に成立・免除されていた場合のみ特注のメッキが剥がれる
+      if (p.customCombo.isNegativeInversion && Array.isArray(p.combosList)) {
+        const achievedInv = p.combosList.some(c => (typeof c === 'string' ? c : (c && c.name)) === p.customCombo.name);
+        if (achievedInv) {
+          if (goodC > 0) goodC -= 1;
+          badC += 1;
+        }
+      }
+      if (p.customCombo.allowUnreachable) {
+        const hasUnreach = (typeof p.unreachableCount === 'number')
+          ? (p.unreachableCount > 0)
+          : (Array.isArray(p.combosList) && p.combosList.some(c => (typeof c === 'string' ? c : (c && c.name)) === '封印されし闇'));
+        if (hasUnreach) {
+          badC += 1;
+        }
       }
     }
 
@@ -3645,15 +3668,7 @@
       baseDegRate += (badC * 0.5) + (amenityPenalty > 0 ? 0.3 : 0);
     }
     // 珍間取りペナルティ（珍間取りとしての住みづらさにより劣化・退去リスク増加）
-    if (p.combosList) {
-      for (const c of p.combosList) {
-        const cName = (typeof c === 'string') ? c : (c && c.name);
-        const prop = cName ? FUNNY_LAYOUT_PROPS[cName] : null;
-        if (prop && prop.deg) {
-          baseDegRate += prop.deg;
-        }
-      }
-    }
+    baseDegRate += getFunnyLayoutDebuffs(p.combosList).deg;
 
     // 築年数による劣化加速: degRate = baseDegRate * (1 + buildingAge * 0.015)
     let degRate = baseDegRate * (1 + buildingAge * 0.015);
@@ -4258,7 +4273,10 @@
         base *= discount;
       }
       const storeLv = getStaffSkillLevel('storage_master');
-      if (storeLv > 0 && piece.cat === T.CLOSET) {
+      const isGaragePiece = (typeof DXStage3 !== 'undefined' && typeof DXStage3.isGarageCell === 'function')
+        ? DXStage3.isGarageCell({ pieceLibId: piece.id, label: piece.label })
+        : (piece.id === 'closet-garage' || piece.label === 'ガレージ');
+      if (storeLv > 0 && piece.cat === T.CLOSET && !isGaragePiece) {
         const discount = [0, 0.70, 0.50, 0.00][storeLv] !== undefined ? [0, 0.70, 0.50, 0.00][storeLv] : 0.50;
         base *= discount;
       }

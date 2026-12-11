@@ -382,6 +382,472 @@
   /* ============================================================
      2. 家具レイアウトプランナー (STEP2_PIXEL_SPEC 第6章準拠)
   ============================================================ */
+  function computeOuterExteriorSet(targetGrid) {
+    const gSize = targetGrid.length;
+    const isExt = (cell) => !cell || cell.type === T.EMPTY || cell.type === T.GARDEN || cell.type === T.OBSTACLE;
+    const outer = new Set();
+    const q = [];
+    for (let r = 0; r < gSize; r++) {
+      for (let c = 0; c < gSize; c++) {
+        if ((r === 0 || r === gSize - 1 || c === 0 || c === gSize - 1) && isExt(targetGrid[r]?.[c])) {
+          const k = `${r},${c}`;
+          outer.add(k);
+          q.push({ r, c });
+        }
+      }
+    }
+    let head = 0;
+    while (head < q.length) {
+      const cur = q[head++];
+      for (const { dr, dc } of DIRS) {
+        const nr = cur.r + dr, nc = cur.c + dc;
+        if (nr < 0 || nr >= gSize || nc < 0 || nc >= gSize) continue;
+        const k = `${nr},${nc}`;
+        if (!outer.has(k) && isExt(targetGrid[nr]?.[nc])) {
+          outer.add(k);
+          q.push({ r: nr, c: nc });
+        }
+      }
+    }
+    return outer;
+  }
+
+  function analyzeRoomTraits(targetGrid, stageObj, visited, rooms, combos, existingFp = null) {
+    const gSize = targetGrid.length;
+    const fnEdge = typeof edgeType === 'function' ? edgeType : null;
+    const comboNames = new Set((combos || []).map(c => typeof c === 'string' ? c : c.name));
+    const traits = new Map();
+    const roomByCoord = new Map();
+    for (const rm of rooms) {
+      traits.set(rm.key, {
+        isWalkthroughWet: false,
+        touchesEntranceBath: false,
+        touchesLdkToilet: false,
+        isSecretToilet: false,
+        isBuffetToilet: false,
+        isBuffetCorridor: false,
+        isHiddenRoom: false,
+        isMatryoshkaDeep: false,
+        isSunnySouthLdk: false,
+        hasHouseworkLink: false,
+        hasWashCirculation: false,
+        isTanojiWashitsu: false,
+        hasLocWindowSight: false,
+        hasOceanBathView: false,
+        isHighwayBuffer: false,
+        isFoyerCorridor: false,
+        isLongCorridor: false,
+        isLoopCorridor: false,
+        isSkeletonBathCorridor: false,
+        isInnerGarage: false,
+        isGarageLife: false,
+        isTrappedGarage: false,
+        isGodLaundry: false,
+        isSoundproofStudio: false,
+        isSunnySunroom: false
+      });
+      for (const pt of rm.cells) roomByCoord.set(`${pt.r},${pt.c}`, rm);
+    }
+
+    const entCells = [];
+    for (let r = 0; r < gSize; r++) {
+      for (let c = 0; c < gSize; c++) {
+        if (targetGrid[r]?.[c]?.type === T.ENTRANCE) entCells.push({ r, c });
+      }
+    }
+    if (entCells.length === 0 && stageObj) {
+      if (Array.isArray(stageObj.entranceCells)) entCells.push(...stageObj.entranceCells);
+      else if (stageObj.entranceRow !== undefined) entCells.push({ r: stageObj.entranceRow, c: stageObj.entranceCol });
+    }
+
+    const visitedNoCloset = new Set(entCells.map(x => `${x.r},${x.c}`));
+    {
+      const q = entCells.map(x => ({ r: x.r, c: x.c }));
+      let head = 0;
+      while (head < q.length) {
+        const cur = q[head++];
+        for (const { dr, dc } of DIRS) {
+          const nr = cur.r + dr, nc = cur.c + dc;
+          const k = `${nr},${nc}`;
+          if (nr < 0 || nr >= gSize || nc < 0 || nc >= gSize || visitedNoCloset.has(k)) continue;
+          const nb = targetGrid[nr]?.[nc];
+          if (!nb || (nb.type === T.CLOSET && !(global.DXStage3 && global.DXStage3.isGarageCell(nb)))) continue;
+          const et = safeEdgeType(targetGrid, cur.r, cur.c, nr, nc, fnEdge);
+          if (et === E.NONE || et === E.DOOR) {
+            visitedNoCloset.add(k);
+            q.push({ r: nr, c: nc });
+          }
+        }
+      }
+    }
+
+    const adjAll = new Map();
+    const doorAdj = new Map();
+    const keyForAdj = (rm) => rm ? (rm.type === T.ENTRANCE ? 'entrance' : rm.key) : null;
+    for (const rm of rooms) {
+      const ak = keyForAdj(rm);
+      if (ak && !adjAll.has(ak)) adjAll.set(ak, new Set());
+      if (!doorAdj.has(rm.key)) doorAdj.set(rm.key, new Set());
+    }
+    for (const rm of rooms) {
+      const tr = traits.get(rm.key);
+      const ak = keyForAdj(rm);
+      const closetAdj = { closet: false, nonCloset: false };
+      let washToLdk = false, washToCorr = false;
+      const laundryAdjTypes = new Set();
+
+      for (const pt of rm.cells) {
+        for (const { dr, dc } of DIRS) {
+          const nr = pt.r + dr, nc = pt.c + dc;
+          if (nr < 0 || nr >= gSize || nc < 0 || nc >= gSize) continue;
+          const nbCell = targetGrid[nr]?.[nc];
+          if (!nbCell || nbCell.type === T.EMPTY || nbCell.type === T.GARDEN || nbCell.type === T.OBSTACLE) continue;
+          const nbRm = roomByCoord.get(`${nr},${nc}`);
+          if (!nbRm || nbRm.key === rm.key) continue;
+          const et = safeEdgeType(targetGrid, pt.r, pt.c, nr, nc, fnEdge);
+          if (et === E.NONE || et === E.DOOR) {
+            const nbAk = keyForAdj(nbRm);
+            if (ak && nbAk && ak !== nbAk) {
+              adjAll.get(ak)?.add(nbAk);
+              adjAll.get(nbAk)?.add(ak);
+            }
+            if (et === E.DOOR) doorAdj.get(rm.key)?.add(nbRm.key);
+
+            if (rm.type === T.BATH && nbRm.type === T.ENTRANCE) tr.touchesEntranceBath = true;
+            if (rm.type === T.TOILET && nbRm.type === T.LDK) tr.touchesLdkToilet = true;
+            if (rm.type === T.LDK && nbRm.type === T.WASHROOM) tr.hasHouseworkLink = true;
+            if (rm.type === T.WASHROOM) {
+              if (nbRm.type === T.LDK) washToLdk = true;
+              if (nbRm.type === T.CORRIDOR) washToCorr = true;
+              if (global.DXStage3 && global.DXStage3.isLaundryCell(rm) && rm.reachable) {
+                if (nbRm.type === T.LDK) laundryAdjTypes.add('ldk');
+                else if (nbRm.type === T.BATH) laundryAdjTypes.add('bath');
+                else if (nbRm.type === T.CLOSET && !global.DXStage3.isGarageCell(nbRm)) laundryAdjTypes.add('closet');
+                else if (global.DXStage3.isSunroomCell(nbRm)) laundryAdjTypes.add('sunroom');
+              }
+            }
+            if (rm.type === T.TOILET && rm.reachable) {
+              if (nbRm.type === T.CLOSET && !(global.DXStage3 && global.DXStage3.isGarageCell(nbRm))) closetAdj.closet = true;
+              else closetAdj.nonCloset = true;
+            }
+          }
+        }
+      }
+      if ((rm.type === T.BATH || rm.type === T.TOILET) && rm.reachable && doorAdj.get(rm.key).size >= 2) {
+        tr.isWalkthroughWet = true;
+      }
+      if (rm.type === T.TOILET && rm.reachable && closetAdj.closet && !closetAdj.nonCloset) {
+        tr.isSecretToilet = true;
+      }
+      if (rm.type === T.WASHROOM && rm.reachable && washToLdk && washToCorr) {
+        tr.hasWashCirculation = true;
+      }
+      if (laundryAdjTypes.size >= 2) {
+        tr.isGodLaundry = true;
+      }
+      if (rm.reachable && (rm.type === T.ROOM || rm.type === T.LDK)) {
+        const anyOutsideNoCloset = rm.cells.some(pt => visitedNoCloset.has(`${pt.r},${pt.c}`));
+        if (!anyOutsideNoCloset) tr.isHiddenRoom = true;
+      }
+    }
+
+    // トイレビュッフェ: 到達可能廊下部屋に接続する3種以上の独立トイレ
+    for (const rm of rooms) {
+      if (rm.type !== T.CORRIDOR || !rm.reachable) continue;
+      const connectedToilets = new Set();
+      for (const pt of rm.cells) {
+        for (const { dr, dc } of DIRS) {
+          const nbRm = roomByCoord.get(`${pt.r + dr},${pt.c + dc}`);
+          if (!nbRm || nbRm.type !== T.TOILET || !nbRm.reachable) continue;
+          const et = safeEdgeType(targetGrid, pt.r, pt.c, pt.r + dr, pt.c + dc, fnEdge);
+          if (et === E.NONE || et === E.DOOR) connectedToilets.add(nbRm.key);
+        }
+      }
+      if (connectedToilets.size >= 3) {
+        traits.get(rm.key).isBuffetCorridor = true;
+        for (const tKey of connectedToilets) traits.get(tKey).isBuffetToilet = true;
+      }
+    }
+
+    // マトリョーシカ深度（entranceから居室/LDK通過回数 >= 3）
+    {
+      const keyToRm = new Map();
+      rooms.forEach(r => keyToRm.set(keyForAdj(r), r));
+      const dist = new Map();
+      for (const ak of adjAll.keys()) dist.set(ak, Infinity);
+      dist.set('entrance', 0);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const [u, nbs] of adjAll.entries()) {
+          const du = dist.get(u);
+          if (du === Infinity) continue;
+          for (const v of nbs) {
+            const vRm = keyToRm.get(v);
+            const w = (vRm && (vRm.type === T.ROOM || vRm.type === T.LDK)) ? 1 : 0;
+            if (du + w < dist.get(v)) {
+              dist.set(v, du + w);
+              changed = true;
+            }
+          }
+        }
+      }
+      for (const rm of rooms) {
+        const d = dist.get(keyForAdj(rm));
+        if (rm.type === T.ROOM && d !== undefined && d !== Infinity && d >= 3) {
+          traits.get(rm.key).isMatryoshkaDeep = true;
+        }
+      }
+    }
+
+    // 田の字和室参加部屋
+    {
+      const waRooms = rooms.filter(r => r.type === T.ROOM && r.label === '和室' && r.reachable);
+      if (waRooms.length >= 4) {
+        const waMap = new Map(waRooms.map(r => [r.key, r]));
+        const waDoorConn = new Map(waRooms.map(r => [r.key, new Set()]));
+        for (const rm of waRooms) {
+          for (const nbKey of (doorAdj.get(rm.key) || [])) {
+            if (waMap.has(nbKey)) waDoorConn.get(rm.key).add(nbKey);
+          }
+        }
+        const avgs = new Map(waRooms.map(r => [
+          r.key,
+          { r: r.cells.reduce((s, p) => s + p.r, 0) / r.cells.length, c: r.cells.reduce((s, p) => s + p.c, 0) / r.cells.length }
+        ]));
+        for (let i = 0; i < waRooms.length; i++) {
+          for (let j = 0; j < waRooms.length; j++) {
+            if (i === j) continue;
+            for (let k = 0; k < waRooms.length; k++) {
+              if (k === i || k === j) continue;
+              for (let l = 0; l < waRooms.length; l++) {
+                if (l === i || l === j || l === k) continue;
+                const tl = waRooms[i].key, trk = waRooms[j].key, bl = waRooms[k].key, br = waRooms[l].key;
+                const aTL = avgs.get(tl), aTR = avgs.get(trk), aBL = avgs.get(bl), aBR = avgs.get(br);
+                if (aTR.c > aTL.c && aBR.c > aBL.c && aBL.r > aTL.r && aBR.r > aTR.r &&
+                    waDoorConn.get(tl).has(trk) && waDoorConn.get(bl).has(br) &&
+                    waDoorConn.get(tl).has(bl) && waDoorConn.get(trk).has(br)) {
+                  [tl, trk, bl, br].forEach(wk => { traits.get(wk).isTanojiWashitsu = true; });
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 南向きLDK・立地見通し・防音緩衝・サンルーム・防音書斎
+    const loc = stageObj && stageObj.location ? stageObj.location : null;
+    const s2 = global.DXStage2 || null;
+    const fp = existingFp || calcFootprintStats(targetGrid);
+    const bbox = (fp && fp.hasPlacedPiece) ? fp.bbox : null;
+    const hasSolidFn = (r1, c1, r2, c2) => hasCellSolidWall(targetGrid, r1, c1, r2, c2);
+    const safeEdgeFn = (r1, c1, r2, c2) => safeEdgeType(targetGrid, r1, c1, r2, c2, fnEdge);
+
+    for (const rm of rooms) {
+      const tr = traits.get(rm.key);
+      if (rm.type === T.LDK) {
+        for (const pt of rm.cells) {
+          if (safeEdgeFn(pt.r, pt.c, pt.r + 1, pt.c) === E.WINDOW && !hasSolidFn(pt.r, pt.c, pt.r + 1, pt.c)) {
+            let blockedSouth = false;
+            for (let nr = pt.r + 1; nr < gSize; nr++) {
+              const t = targetGrid[nr]?.[pt.c]?.type;
+              if (t && t !== T.EMPTY && t !== T.GARDEN && t !== T.OBSTACLE) { blockedSouth = true; break; }
+            }
+            if (!blockedSouth) { tr.isSunnySouthLdk = true; break; }
+          }
+        }
+      }
+      if (loc && s2 && loc.side !== 'all') {
+        const isHw = loc.id === 'highway_road';
+        if ((rm.type === T.LDK || rm.type === T.ROOM) && (isHw || rm.reachable)) {
+          if (s2.cellHasSightlineToSide && rm.cells.some(pt => s2.cellHasSightlineToSide(targetGrid, pt.r, pt.c, loc.side, safeEdgeFn, hasSolidFn, true))) {
+            tr.hasLocWindowSight = true;
+          }
+        }
+        if (loc.id === 'ocean_view' && rm.type === T.BATH && rm.pieceLibId !== 'unit-bath' && rm.label !== 'UB' && rm.reachable) {
+          if (s2.cellHasSightlineToSide && rm.cells.some(pt => s2.cellHasSightlineToSide(targetGrid, pt.r, pt.c, loc.side, safeEdgeFn, hasSolidFn, false))) {
+            tr.hasOceanBathView = true;
+          }
+        }
+        if (isHw && comboNames.has('防音緩衝レイアウト') && s2.cellHasSightlineWithoutBuilding) {
+          const isGarageOrClo = rm.type === T.CLOSET;
+          const isBufType = isGarageOrClo || rm.type === T.CORRIDOR || rm.type === T.WASHROOM || rm.type === T.BATH || rm.type === T.TOILET || rm.type === T.ENTRANCE || (global.DXStage3 && global.DXStage3.isStudioCell(rm));
+          const step = loc.side === 'north' ? { dr: -1, dc: 0 } : (loc.side === 'south' ? { dr: 1, dc: 0 } : (loc.side === 'west' ? { dr: 0, dc: -1 } : { dr: 0, dc: 1 }));
+          if (rm.cells.some(pt => {
+            if (!s2.cellHasSightlineWithoutBuilding(targetGrid, pt.r, pt.c, loc.side)) return false;
+            return isBufType || ((rm.type === T.LDK || rm.type === T.ROOM) && hasSolidFn(pt.r, pt.c, pt.r + step.dr, pt.c + step.dc));
+          })) {
+            tr.isHighwayBuffer = true;
+          }
+        }
+      }
+      if (rm.type === T.ROOM && global.DXStage3) {
+        if (global.DXStage3.isStudioCell(rm) && rm.reachable && !rm.hasWindow) tr.isSoundproofStudio = true;
+        if (global.DXStage3.isSunroomCell(rm) && rm.reachable) {
+          for (const pt of rm.cells) {
+            if (safeEdgeFn(pt.r, pt.c, pt.r + 1, pt.c) === E.WINDOW && !hasSolidFn(pt.r, pt.c, pt.r + 1, pt.c)) {
+              let blk = false;
+              for (let rr = pt.r + 1; rr < gSize; rr++) {
+                const nt = targetGrid[rr]?.[pt.c]?.type;
+                if (nt && nt !== T.EMPTY && nt !== T.GARDEN && nt !== T.OBSTACLE) { blk = true; break; }
+              }
+              if (!blk) { tr.isSunnySunroom = true; break; }
+            }
+            if (bbox) {
+              for (const { dr, dc } of DIRS) {
+                const nr = pt.r + dr, nc = pt.c + dc;
+                if (nr >= bbox.minR && nr <= bbox.maxR && nc >= bbox.minC && nc <= bbox.maxC) {
+                  const nb = targetGrid[nr]?.[nc];
+                  if ((!nb || nb.type === T.EMPTY || nb.type === T.GARDEN) && !hasSolidFn(pt.r, pt.c, nr, nc)) {
+                    tr.isSunnySunroom = true;
+                    break;
+                  }
+                }
+              }
+              if (tr.isSunnySunroom) break;
+            }
+          }
+        }
+      }
+    }
+
+    // 廊下ごとの特性（長廊下・回遊・ホワイエ・スケルトンバス視線）
+    const foyerSet = new Set();
+    {
+      const q = [];
+      for (const ec of entCells) {
+        for (const { dr, dc } of DIRS) {
+          const nr = ec.r + dr, nc = ec.c + dc;
+          if (nr < 0 || nr >= gSize || nc < 0 || nc >= gSize) continue;
+          const et = safeEdgeFn(ec.r, ec.c, nr, nc);
+          if ((et === E.NONE || et === E.DOOR) && targetGrid[nr]?.[nc]?.type === T.CORRIDOR) {
+            const k = `${nr},${nc}`;
+            if (!foyerSet.has(k)) { foyerSet.add(k); q.push({ r: nr, c: nc }); }
+          }
+        }
+      }
+      while (q.length) {
+        const cur = q.shift();
+        for (const { dr, dc } of DIRS) {
+          const nr = cur.r + dr, nc = cur.c + dc;
+          if (nr < 0 || nr >= gSize || nc < 0 || nc >= gSize) continue;
+          const k = `${nr},${nc}`;
+          if (!foyerSet.has(k) && targetGrid[nr]?.[nc]?.type === T.CORRIDOR) {
+            const et = safeEdgeFn(cur.r, cur.c, nr, nc);
+            if (et === E.NONE || et === E.DOOR) { foyerSet.add(k); q.push({ r: nr, c: nc }); }
+          }
+        }
+      }
+    }
+
+    for (const rm of rooms) {
+      if (rm.type !== T.CORRIDOR || !rm.reachable) continue;
+      const tr = traits.get(rm.key);
+      const cSet = new Set(rm.cells.filter(p => !visited || visited.has(`${p.r},${p.c}`)).map(p => `${p.r},${p.c}`));
+      // 部屋単体での直通長廊下（7マス以上）
+      for (const pt of rm.cells) {
+        if (!cSet.has(`${pt.r},${pt.c}`)) continue;
+        let lenH = 1, cc = pt.c + 1;
+        while (cSet.has(`${pt.r},${cc}`) && (safeEdgeFn(pt.r, cc - 1, pt.r, cc) === E.NONE || safeEdgeFn(pt.r, cc - 1, pt.r, cc) === E.DOOR)) { lenH++; cc++; }
+        let lenV = 1, rr = pt.r + 1;
+        while (cSet.has(`${rr},${pt.c}`) && (safeEdgeFn(rr - 1, pt.c, rr, pt.c) === E.NONE || safeEdgeFn(rr - 1, pt.c, rr, pt.c) === E.DOOR)) { lenV++; rr++; }
+        if (lenH >= 7 || lenV >= 7) { tr.isLongCorridor = true; break; }
+      }
+      // 部屋単体（＋同一連結）での大ホワイエ 2x3 / 3x2
+      if (rm.cells.some(p => foyerSet.has(`${p.r},${p.c}`))) {
+        const chkRect = (r0, c0, h, w) => {
+          for (let dr = 0; dr < h; dr++) for (let dc = 0; dc < w; dc++) {
+            const cr = r0 + dr, cc2 = c0 + dc;
+            if (!cSet.has(`${cr},${cc2}`)) return false;
+            if (dc < w - 1 && safeEdgeFn(cr, cc2, cr, cc2 + 1) === E.WALL) return false;
+            if (dr < h - 1 && safeEdgeFn(cr, cc2, cr + 1, cc2) === E.WALL) return false;
+          }
+          return true;
+        };
+        for (const p of rm.cells) {
+          if (chkRect(p.r, p.c, 2, 3) || chkRect(p.r, p.c, 3, 2)) { tr.isFoyerCorridor = true; break; }
+        }
+      }
+      // この廊下部屋自身を含む通行可能閉路（オイラー公式）
+      let vC = 0, eC = 0, uSq = 0;
+      for (const p of rm.cells) {
+        if (!cSet.has(`${p.r},${p.c}`)) continue;
+        vC++;
+        const pR = cSet.has(`${p.r},${p.c + 1}`) && safeEdgeFn(p.r, p.c, p.r, p.c + 1) !== E.WALL;
+        const pD = cSet.has(`${p.r + 1},${p.c}`) && safeEdgeFn(p.r, p.c, p.r + 1, p.c) !== E.WALL;
+        if (pR) eC++;
+        if (pD) eC++;
+        if (pR && pD && cSet.has(`${p.r + 1},${p.c + 1}`) &&
+            safeEdgeFn(p.r, p.c + 1, p.r + 1, p.c + 1) !== E.WALL &&
+            safeEdgeFn(p.r + 1, p.c, p.r + 1, p.c + 1) !== E.WALL) uSq++;
+      }
+      if ((eC - vC + 1 - uSq) > 0) tr.isLoopCorridor = true;
+    }
+
+    // スケルトンバス視線＆通過廊下
+    const skeletonSightPairs = [];
+    const facing = (typeof getEntranceFacing === 'function') ? getEntranceFacing(stageObj, targetGrid) : { dir: 'bottom' };
+    const fDir = facing?.dir || 'bottom';
+    const step = fDir === 'bottom' ? { dr: -1, dc: 0 } : (fDir === 'top' ? { dr: 1, dc: 0 } : (fDir === 'left' ? { dr: 0, dc: 1 } : { dr: 0, dc: -1 }));
+    for (const ec of entCells) {
+      let cr = ec.r, cc = ec.c;
+      const crossedCorrKeys = [];
+      while (true) {
+        const nr = cr + step.dr, nc = cc + step.dc;
+        if (nr < 0 || nr >= gSize || nc < 0 || nc >= gSize) break;
+        const et = safeEdgeFn(cr, cc, nr, nc);
+        if (et !== E.NONE && et !== E.DOOR) break;
+        cr = nr; cc = nc;
+        const cell = targetGrid[cr]?.[cc];
+        if (!cell) break;
+        if (cell.type === T.CORRIDOR) {
+          const rmAt = roomByCoord.get(`${cr},${cc}`);
+          if (rmAt) crossedCorrKeys.push(rmAt.key);
+          continue;
+        }
+        if (cell.type === T.BATH && crossedCorrKeys.length > 0) {
+          crossedCorrKeys.forEach(ck => { traits.get(ck).isSkeletonBathCorridor = true; });
+          skeletonSightPairs.push({ r1: ec.r, c1: ec.c, r2: cr, c2: cc });
+        }
+        break;
+      }
+    }
+
+    // ガレージ特性（真の外周接面判定）
+    const outerExt = computeOuterExteriorSet(targetGrid);
+    for (const rm of rooms) {
+      if (rm.type !== T.CLOSET || !(global.DXStage3 && global.DXStage3.isGarageCell(rm))) continue;
+      const tr = traits.get(rm.key);
+      let touchesOutside = false, connEntrance = false, connLdkOrStudio = false;
+      for (const pt of rm.cells) {
+        for (const { dr, dc } of DIRS) {
+          const nr = pt.r + dr, nc = pt.c + dc;
+          if (nr < 0 || nr >= gSize || nc < 0 || nc >= gSize) {
+            if (!hasSolidFn(pt.r, pt.c, nr, nc)) touchesOutside = true;
+            continue;
+          }
+          const nb = targetGrid[nr]?.[nc];
+          if (!nb || nb.type === T.EMPTY || nb.type === T.GARDEN || nb.type === T.OBSTACLE) {
+            if (outerExt.has(`${nr},${nc}`) && !hasSolidFn(pt.r, pt.c, nr, nc)) touchesOutside = true;
+            continue;
+          }
+          if (!rm.reachable) continue;
+          const et = safeEdgeFn(pt.r, pt.c, nr, nc);
+          if (et === E.NONE || et === E.DOOR) {
+            if (nb.type === T.ENTRANCE) connEntrance = true;
+            if (nb.type === T.LDK || global.DXStage3.isStudioCell(nb)) connLdkOrStudio = true;
+          }
+        }
+      }
+      if (rm.reachable && touchesOutside && connEntrance) tr.isInnerGarage = true;
+      if (rm.reachable && connLdkOrStudio) tr.isGarageLife = true;
+      if (rm.reachable && !touchesOutside) tr.isTrappedGarage = true;
+    }
+
+    return { traits, skeletonSightPairs };
+  }
+
   function collectFurnitureCatalogIds(plan) {
     if (!plan) return [];
     const cat = global.FurnitureCatalog || null;
@@ -672,7 +1138,7 @@
     const isWashitsuRoom = (r) => r.type === T.ROOM && (r.label === '和室' || r.pieceLibId === 'room-wa' || r.pieceLibId === 'room-wa2');
     const totalWashitsu = rooms.filter(isWashitsuRoom).length;
     const hasAnyWashitsu = totalWashitsu > 0;
-    const isFortress = comboNames.has('要塞化');
+    const isFortress = comboNames.has('要塞化') || comboNames.has('究極の配信要塞');
     const isGlassHouse = comboNames.has('ガラス張りハウス');
     const hasTanoji = comboNames.has('古き良き日本家屋');
     const hasWaterGate = comboNames.has('水門');
@@ -681,45 +1147,16 @@
     const hiddenRoomKeys = new Set();
     const badSpots = [];
 
-    // 隠し部屋／秘密のトイレ・日当たり良好・バッドコンボ箇所検出
-    const roomByCoord = new Map();
+    // 部屋単位の隠し部屋／日当たり良好／バッドコンボ視線スポットを統一解析
+    const { traits: roomTraits, skeletonSightPairs } = analyzeRoomTraits(targetGrid, stageObj, visited, rooms, combos);
     for (const rm of rooms) {
-      for (const pt of rm.cells) roomByCoord.set(`${pt.r},${pt.c}`, rm);
-    }
-    const fnEdge = typeof edgeType === 'function' ? edgeType : null;
-    for (const rm of rooms) {
-      if (rm.reachable && (rm.type === T.ROOM || rm.type === T.TOILET)) {
-        let sawCloset = false;
-        let sawOther = false;
-        for (const pt of rm.cells) {
-          for (const { dr, dc } of DIRS) {
-            const nr = pt.r + dr, nc = pt.c + dc;
-            if (nr < 0 || nr >= gSize || nc < 0 || nc >= gSize) continue;
-            const nbCell = targetGrid[nr]?.[nc];
-            if (!nbCell || nbCell.type === T.EMPTY || nbCell.type === T.GARDEN || nbCell.type === T.OBSTACLE) continue;
-            const nbRm = roomByCoord.get(`${nr},${nc}`);
-            if (nbRm && nbRm.key === rm.key) continue;
-            const et = safeEdgeType(targetGrid, pt.r, pt.c, nr, nc, fnEdge);
-            if (et === E.NONE || et === E.DOOR) {
-              if (nbCell.type === T.CLOSET && !(global.DXStage3 && global.DXStage3.isGarageCell(nbCell))) sawCloset = true;
-              else sawOther = true;
-            }
-          }
-        }
-        if (sawCloset && !sawOther) hiddenRoomKeys.add(rm.key);
-      }
-      if (comboNames.has('日当たり良好') && rm.type === T.LDK) {
-        for (const pt of rm.cells) {
-          const e = getCellEdges(pt.r, pt.c);
-          if (e.bottom === E.WINDOW) {
-            sunnyRoomKeys.add(rm.key);
-            break;
-          }
-        }
-      }
+      const tr = roomTraits.get(rm.key);
+      if (tr && (tr.isHiddenRoom || tr.isSecretToilet)) hiddenRoomKeys.add(rm.key);
+      if (tr && tr.isSunnySouthLdk) sunnyRoomKeys.add(rm.key);
     }
 
     // 食欲減退／玄関直風呂の視覚スポット記録
+    const fnEdge = typeof edgeType === 'function' ? edgeType : null;
     for (let r = 0; r < gSize; r++) {
       for (let c = 0; c < gSize; c++) {
         const cur = targetGrid[r]?.[c];
@@ -742,18 +1179,12 @@
         }
       }
     }
-    if (comboNames.has('スケルトンバス')) {
-      const entC = (stageObj?.entranceCells && stageObj.entranceCells[0]) || null;
-      let firstBath = null;
-      for (const rm of rooms) {
-        if (rm.type === T.BATH && rm.cells[0]) { firstBath = rm.cells[0]; break; }
-      }
-      if (entC && firstBath) {
-        badSpots.push({ kind: 'sight', r1: entC.r, c1: entC.c, r2: firstBath.r, c2: firstBath.c });
-      }
+    for (const sp of skeletonSightPairs) {
+      badSpots.push({ kind: 'sight', r1: sp.r1, c1: sp.c1, r2: sp.r2, c2: sp.c2 });
     }
 
     for (const rm of rooms) {
+      const tr = roomTraits.get(rm.key) || {};
       const cellSet = new Set(rm.cells.map(x => `${x.r},${x.c}`));
       const count = rm.cells.length;
       const isSealedDark = (!rm.reachable && !rm.hasWindow && rm.type !== T.ENTRANCE && rm.type !== T.CORRIDOR);
@@ -763,7 +1194,7 @@
       }
 
       // 封印されし闇は特別家具（棺桶＋ロウソク）を優先配置！
-      if (isSealedDark && (rm.type === T.ROOM || rm.type === T.LDK || rm.type === T.CLOSET || rm.type === T.TOILET || rm.type === T.BATH)) {
+      if (isSealedDark && (rm.type === T.ROOM || rm.type === T.LDK || rm.type === T.CLOSET || rm.type === T.TOILET || rm.type === T.BATH || rm.type === T.WASHROOM)) {
         const pCenter = findCenterSingle(rm.cells, cellSet);
         if (pCenter) addItem('furn_coffin', pCenter.r, pCenter.c, 1, 1, rm.key, { snap: 'center' });
         const pCandle = findWallSingle(rm.cells, cellSet, true, { requireWall: false });
@@ -801,14 +1232,14 @@
 
       // 2) 廊下（大ホワイエ / 無限回廊ランプ / 壁沿い隅植物）
       if (rm.type === T.CORRIDOR) {
-        if (hasInfinityLoop && count >= 4) {
+        if (hasInfinityLoop && tr.isLoopCorridor && count >= 4) {
           const l1 = findWallSingle(rm.cells, cellSet, true, { requireWall: false });
           if (l1) addItem('furn_infinity_lamp', l1.r, l1.c, 1, 1, rm.key, { snap: l1.snap, candle: true });
           if (count >= 8) {
             const l2 = findWallSingle(rm.cells, cellSet, false, { requireWall: false });
             if (l2) addItem('furn_infinity_lamp', l2.r, l2.c, 1, 1, rm.key, { snap: l2.snap, candle: true });
           }
-        } else if (comboNames.has('大ホワイエ') && count >= 6) {
+        } else if (comboNames.has('大ホワイエ') && tr.isFoyerCorridor && count >= 6) {
           const corner = findWallSingle(rm.cells, cellSet, true);
           if (corner) addItem('furn_plant', corner.r, corner.c, 1, 1, rm.key, { snap: corner.snap });
         }
@@ -1424,7 +1855,7 @@
       // 9.5) A-3 DX限定部屋（防音書斎 / サンルーム）
       if (rm.type === T.ROOM && global.DXStage3 && global.DXStage3.isStudioCell(rm)) {
         const northCells = rm.cells.filter(pt => getCellEdges(pt.r, pt.c).hasSolidTop);
-        if (comboNames.has('究極の配信要塞') && northCells[0]) {
+        if (comboNames.has('究極の配信要塞') && tr.isSoundproofStudio && northCells[0]) {
           registerWallDeco('gold_trophy', northCells[0].r, northCells[0].c, 1);
           if (northCells[1]) registerWallDeco('acoustic_panel', northCells[1].r, northCells[1].c, 1);
         } else if (northCells[0]) {
@@ -1441,7 +1872,7 @@
 
       if (rm.type === T.ROOM && global.DXStage3 && global.DXStage3.isSunroomCell(rm)) {
         const hasCatLoop = comboNames.has('ネコと回遊サンルーム');
-        const hasSunny = comboNames.has('ひなたぼっこ空間');
+        const hasSunny = Boolean(tr.isSunnySunroom);
         const placeSunItem = (id) => {
           const pt = findCenterSingle(rm.cells, cellSet) || findWallSingle(rm.cells, cellSet, false, { requireWall: false });
           if (pt) addItem(id, pt.r, pt.c, 1, 1, rm.key, { snap: 'center' });
@@ -2433,17 +2864,22 @@
       ctx.fillRect(kx, ky, Math.max(1, kw - 1), kh);
     }
 
-    // 土間に脱いだ靴（furn_shoes_pair: 24x12）を下駄箱側と反対寄りへ配置
+    // 土間に脱いだ靴（furn_shoes_pair: 24x12）を下駄箱側と反対寄りへ配置（2.5D北立ち上がり壁に隠れないよう下限補正）
     if (showShoes) {
       const sw = cs * 0.50, sh = cs * 0.25;
       let sx = dx + (dw - sw) / 2;
       let sy = dy + (dh - sh) / 2;
+      const fnEdge = typeof edgeType === 'function' ? edgeType : null;
+      const topHasStandingWall = Boolean(enable25DWalls && safeEdgeType(targetGrid, r - 1, c, r, c, fnEdge) !== E.NONE);
+      const northWallH = Math.max(9, Math.round(cs * 0.42));
       if (dir === 'bottom' || dir === 'top') {
         if (entranceBoxSnap === 'west') sx = dx + cs * 0.36;
         else if (entranceBoxSnap === 'east') sx = dx + cs * 0.14;
       } else {
-        if (entranceBoxSnap === 'north') sy = dy + cs * 0.42;
-        else if (entranceBoxSnap === 'south') sy = dy + cs * 0.18;
+        if (entranceBoxSnap === 'north') sy = dy + cs * 0.46;
+        else if (entranceBoxSnap === 'south') sy = topHasStandingWall ? Math.max(dy + cs * 0.18, y + northWallH + 1) : (dy + cs * 0.18);
+        else if (topHasStandingWall) sy = Math.max(sy, y + northWallH + 1);
+        sy = Math.min(sy, y + cs - sh - 1);
       }
       PixelAssets.drawSprite(ctx, 'furn_shoes_pair', sx, sy, sw, sh);
     }
@@ -2511,7 +2947,7 @@
             // 開口奥に北側の本来の部屋の床を描画＋敷居ライン
             if (occTop) {
               const northFloorId = (cTop.type === T.ENTRANCE)
-                ? 'floor_wood'
+                ? 'floor_corridor'
                 : getFloorAssetId(cTop, true, plan.darkRooms);
               ctx.save();
               ctx.beginPath();
@@ -2620,19 +3056,33 @@
             ctx.fillStyle = trimCol;
             ctx.fillRect(x, y + wallH - 3, cs, 3);
 
-            // 北向き玄関の外扉
+            // 北向き玄関の外扉（2マス連続玄関時は1組の観音開きワイド扉＋連続マット）
             if (cCur.type === T.ENTRANCE && !occTop && facing && facing.dir === 'top') {
-              const dw = Math.round(cs * 0.56);
-              const dx = x + Math.round((cs - dw) / 2);
-              ctx.fillStyle = '#78350f';
-              ctx.fillRect(dx, y + 1, dw, wallH - 1);
-              ctx.fillStyle = '#b45309';
-              ctx.fillRect(dx + 2, y + 2, dw - 4, wallH - 3);
-              ctx.fillStyle = '#facc15';
-              ctx.fillRect(dx + dw - 5, y + Math.round(wallH * 0.5), 2, 2);
-              if (r - 1 >= 0) {
-                ctx.fillStyle = '#dc2626';
-                ctx.fillRect(dx + 1, y - Math.max(4, Math.round(cs * 0.14)), dw - 2, Math.max(3, Math.round(cs * 0.1)));
+              const prevIsEnt = (c - 1 >= 0 && targetGrid[r]?.[c - 1]?.type === T.ENTRANCE && !isOccupiedCell(r - 1 >= 0 ? targetGrid[r - 1]?.[c - 1] : null));
+              const nextIsEnt = (c + 1 < gSize && targetGrid[r]?.[c + 1]?.type === T.ENTRANCE && !isOccupiedCell(r - 1 >= 0 ? targetGrid[r - 1]?.[c + 1] : null));
+              if (!prevIsEnt) {
+                const spanW = nextIsEnt ? cs * 2 : cs;
+                const dw = nextIsEnt ? Math.round(cs * 1.12) : Math.round(cs * 0.56);
+                const dx = x + Math.round((spanW - dw) / 2);
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(dx, y + 1, dw, wallH - 1);
+                ctx.fillStyle = '#b45309';
+                ctx.fillRect(dx + 2, y + 2, dw - 4, wallH - 3);
+                if (nextIsEnt) {
+                  const mid = dx + Math.round(dw / 2);
+                  ctx.fillStyle = '#78350f';
+                  ctx.fillRect(mid - 1, y + 2, 2, wallH - 3);
+                  ctx.fillStyle = '#facc15';
+                  ctx.fillRect(mid - 4, y + Math.round(wallH * 0.5), 2, 2);
+                  ctx.fillRect(mid + 2, y + Math.round(wallH * 0.5), 2, 2);
+                } else {
+                  ctx.fillStyle = '#facc15';
+                  ctx.fillRect(dx + dw - 5, y + Math.round(wallH * 0.5), 2, 2);
+                }
+                if (r - 1 >= 0) {
+                  ctx.fillStyle = '#dc2626';
+                  ctx.fillRect(dx + 1, y - Math.max(4, Math.round(cs * 0.14)), dw - 2, Math.max(3, Math.round(cs * 0.1)));
+                }
               }
             } else if (et === E.WINDOW) {
               if (isWashitsu) {
@@ -2709,32 +3159,54 @@
         }
 
         // B. 建物の南端外壁（上が室内、下が屋外/庭）→ 外観外壁＋外窓＋南玄関ドア＆マット！
+        // 最下端(r === gSize)はキャンバス外へはみ出して消えないよう下辺内側に収める
         if (!occCur && occTop) {
+          const isEntSouthDoor = Boolean(cTop.type === T.ENTRANCE && facing && facing.dir === 'bottom');
+          const matH = Math.max(3, Math.round(cs * 0.12));
+          const fy = (r === gSize) ? (gSize * cs - extH - (isEntSouthDoor ? matH + 2 : 3)) : y;
           ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
-          ctx.fillRect(x, y + extH, cs, 3);
+          ctx.fillRect(x, fy + extH, cs, 3);
           ctx.fillStyle = '#e2e8f0';
-          ctx.fillRect(x, y, cs, extH);
+          ctx.fillRect(x, fy, cs, extH);
           ctx.fillStyle = '#cbd5e1';
-          ctx.fillRect(x, y + Math.round(extH * 0.45), cs, 1); // サイディング目地
+          ctx.fillRect(x, fy + Math.round(extH * 0.45), cs, 1); // サイディング目地
           ctx.fillStyle = '#64748b';
-          ctx.fillRect(x, y + extH - 3, cs, 3); // 基礎ライン
+          ctx.fillRect(x, fy + extH - 3, cs, 3); // 基礎ライン
 
-          if (cTop.type === T.ENTRANCE && facing && facing.dir === 'bottom') {
-            const dw = Math.round(cs * 0.56);
-            const dx = x + Math.round((cs - dw) / 2);
-            ctx.fillStyle = '#451a03';
-            ctx.fillRect(dx, y, dw, extH);
-            ctx.fillStyle = '#b45309';
-            ctx.fillRect(dx + 1, y + 1, dw - 2, extH - 2);
-            ctx.fillStyle = '#bae6fd';
-            ctx.fillRect(dx + Math.round(dw * 0.40), y + 2, Math.max(2, Math.round(dw * 0.20)), extH - 5);
-            ctx.fillStyle = '#facc15';
-            ctx.fillRect(dx + dw - 4, y + Math.round(extH * 0.5), 2, 2);
-            // 外の赤いウェルカムマット
-            ctx.fillStyle = '#991b1b';
-            ctx.fillRect(dx, y + extH + 1, dw, Math.max(3, Math.round(cs * 0.12)));
-            ctx.fillStyle = '#ef4444';
-            ctx.fillRect(dx + 1, y + extH + 1, dw - 2, Math.max(2, Math.round(cs * 0.09)));
+          if (isEntSouthDoor) {
+            const prevIsEnt = (c - 1 >= 0 && targetGrid[r - 1]?.[c - 1]?.type === T.ENTRANCE && !isOccupiedCell(r < gSize ? targetGrid[r]?.[c - 1] : null));
+            const nextIsEnt = (c + 1 < gSize && targetGrid[r - 1]?.[c + 1]?.type === T.ENTRANCE && !isOccupiedCell(r < gSize ? targetGrid[r]?.[c + 1] : null));
+            if (!prevIsEnt) {
+              const spanW = nextIsEnt ? cs * 2 : cs;
+              const dw = nextIsEnt ? Math.round(cs * 1.12) : Math.round(cs * 0.56);
+              const dx = x + Math.round((spanW - dw) / 2);
+              ctx.fillStyle = '#451a03';
+              ctx.fillRect(dx, fy, dw, extH);
+              ctx.fillStyle = '#b45309';
+              ctx.fillRect(dx + 1, fy + 1, dw - 2, extH - 2);
+              if (nextIsEnt) {
+                const mid = dx + Math.round(dw / 2);
+                const glW = Math.max(2, Math.round(dw * 0.10));
+                ctx.fillStyle = '#bae6fd';
+                ctx.fillRect(dx + Math.round(dw * 0.22), fy + 2, glW, extH - 5);
+                ctx.fillRect(dx + Math.round(dw * 0.68), fy + 2, glW, extH - 5);
+                ctx.fillStyle = '#451a03';
+                ctx.fillRect(mid - 1, fy + 1, 2, extH - 2);
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(mid - 4, fy + Math.round(extH * 0.5), 2, 2);
+                ctx.fillRect(mid + 2, fy + Math.round(extH * 0.5), 2, 2);
+              } else {
+                ctx.fillStyle = '#bae6fd';
+                ctx.fillRect(dx + Math.round(dw * 0.40), fy + 2, Math.max(2, Math.round(dw * 0.20)), extH - 5);
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(dx + dw - 4, fy + Math.round(extH * 0.5), 2, 2);
+              }
+              // 外の赤いウェルカムマット
+              ctx.fillStyle = '#991b1b';
+              ctx.fillRect(dx, fy + extH + 1, dw, matH);
+              ctx.fillStyle = '#ef4444';
+              ctx.fillRect(dx + 1, fy + extH + 1, dw - 2, Math.max(2, Math.round(cs * 0.09)));
+            }
           } else if (et === E.WINDOW) {
             const isWaTop = isWashitsuDoorCell(cTop);
             const winW = Math.round(cs * 0.56);
@@ -2751,47 +3223,47 @@
               if (useLattice) {
                 // 案B：和風の縦木格子（面格子）窓
                 ctx.fillStyle = '#5c371e';
-                ctx.fillRect(winX - 1, y + 2, winW + 2, winH);
+                ctx.fillRect(winX - 1, fy + 2, winW + 2, winH);
                 const upperH = Math.floor((winH - 2) / 2);
                 ctx.fillStyle = '#e0f2fe';
-                ctx.fillRect(winX, y + 3, winW, upperH);
+                ctx.fillRect(winX, fy + 3, winW, upperH);
                 ctx.fillStyle = '#fef9c3';
-                ctx.fillRect(winX, y + 3 + upperH, winW, (winH - 2) - upperH);
+                ctx.fillRect(winX, fy + 3 + upperH, winW, (winH - 2) - upperH);
                 ctx.fillStyle = '#92400e';
-                ctx.fillRect(winX, y + 3 + upperH, winW, 1);
+                ctx.fillRect(winX, fy + 3 + upperH, winW, 1);
                 ctx.fillStyle = '#78350f';
                 for (let lx = winX + 2; lx < winX + winW - 1; lx += 3) {
-                  ctx.fillRect(lx, y + 3, 1, winH - 2);
+                  ctx.fillRect(lx, fy + 3, 1, winH - 2);
                 }
               } else {
                 // 案A：濃茶サッシ＋ガラス越し内障子透け
                 ctx.fillStyle = '#5c371e';
-                ctx.fillRect(winX - 1, y + 2, winW + 2, winH);
+                ctx.fillRect(winX - 1, fy + 2, winW + 2, winH);
                 ctx.fillStyle = '#f5f2dc';
-                ctx.fillRect(winX, y + 3, winW, winH - 2);
+                ctx.fillRect(winX, fy + 3, winW, winH - 2);
                 ctx.fillStyle = '#cbd5e1';
-                ctx.fillRect(winX, y + 3 + Math.floor((winH - 2) / 2), winW, 1);
-                ctx.fillRect(winX + Math.round(winW * 0.25), y + 3, 1, winH - 2);
-                ctx.fillRect(winX + Math.round(winW * 0.75), y + 3, 1, winH - 2);
+                ctx.fillRect(winX, fy + 3 + Math.floor((winH - 2) / 2), winW, 1);
+                ctx.fillRect(winX + Math.round(winW * 0.25), fy + 3, 1, winH - 2);
+                ctx.fillRect(winX + Math.round(winW * 0.75), fy + 3, 1, winH - 2);
                 ctx.fillStyle = '#78350f';
-                ctx.fillRect(winX + Math.floor(winW / 2), y + 3, 1, winH - 2);
+                ctx.fillRect(winX + Math.floor(winW / 2), fy + 3, 1, winH - 2);
                 ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
-                ctx.fillRect(winX, y + 3, winW, winH - 2);
+                ctx.fillRect(winX, fy + 3, winW, winH - 2);
                 ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
-                ctx.fillRect(winX + 2, y + 4, Math.round(winW * 0.36), Math.max(2, winH - 5));
+                ctx.fillRect(winX + 2, fy + 4, Math.round(winW * 0.36), Math.max(2, winH - 5));
               }
               ctx.fillStyle = '#475569';
-              ctx.fillRect(winX - 1, y + 2 + winH, winW + 2, 1);
+              ctx.fillRect(winX - 1, fy + 2 + winH, winW + 2, 1);
             } else {
               // 洋室・LDK 等の外観窓：濃灰外枠＋明るいアルミサッシ枠＋引き違い中桟＋水切り
               ctx.fillStyle = '#334155';
-              ctx.fillRect(winX - 1, y + 2, winW + 2, winH);
+              ctx.fillRect(winX - 1, fy + 2, winW + 2, winH);
               ctx.fillStyle = '#e2e8f0';
-              ctx.fillRect(winX, y + 3, winW, winH - 2);
+              ctx.fillRect(winX, fy + 3, winW, winH - 2);
               const midX = winX + Math.floor(winW / 2);
               if (winW >= 8 && winH >= 7) {
                 const glassX = winX + 1;
-                const glassY = y + 4;
+                const glassY = fy + 4;
                 const glassW = winW - 2;
                 const glassH = winH - 4;
                 ctx.fillStyle = '#38bdf8';
@@ -2803,43 +3275,64 @@
                 ctx.fillStyle = '#7dd3fc';
                 ctx.fillRect(midX + 2, glassY + 1, Math.max(1, Math.floor(glassW * 0.22)), Math.max(1, Math.floor(glassH * 0.45)));
                 ctx.fillStyle = '#cbd5e1';
-                ctx.fillRect(midX - 1, y + 3, 2, winH - 2);
+                ctx.fillRect(midX - 1, fy + 3, 2, winH - 2);
                 ctx.fillStyle = '#64748b';
-                ctx.fillRect(midX, y + 3, 1, winH - 2);
+                ctx.fillRect(midX, fy + 3, 1, winH - 2);
               } else {
                 ctx.fillStyle = '#38bdf8';
-                ctx.fillRect(winX + 1, y + 3, Math.max(2, winW - 2), Math.max(2, winH - 2));
+                ctx.fillRect(winX + 1, fy + 3, Math.max(2, winW - 2), Math.max(2, winH - 2));
                 ctx.fillStyle = '#bae6fd';
-                ctx.fillRect(winX + 1, y + 3, Math.max(1, Math.floor(winW * 0.35)), Math.max(1, winH - 3));
+                ctx.fillRect(winX + 1, fy + 3, Math.max(1, Math.floor(winW * 0.35)), Math.max(1, winH - 3));
                 ctx.fillStyle = '#cbd5e1';
-                ctx.fillRect(midX, y + 3, 1, winH - 2);
+                ctx.fillRect(midX, fy + 3, 1, winH - 2);
               }
               ctx.fillStyle = '#94a3b8';
-              ctx.fillRect(winX - 1, y + 2 + winH, winW + 2, 1);
+              ctx.fillRect(winX - 1, fy + 2 + winH, winW + 2, 1);
             }
           }
         }
       }
     }
 
-    // C. 東西向きの玄関外扉＋ウェルカムマット
+    // C. 東西向きの玄関外扉＋ウェルカムマット（2マス連続玄関一体化＋盤面端見切れ防止）
     if (stageObj && stageObj.entranceCells && facing && (facing.dir === 'left' || facing.dir === 'right')) {
-      for (const ec of stageObj.entranceCells) {
+      const sortedEnt = [...stageObj.entranceCells].sort((a, b) => a.r - b.r || a.c - b.c);
+      const entCoordSet = new Set(sortedEnt.map(e => `${e.r},${e.c}`));
+      for (const ec of sortedEnt) {
+        if (entCoordSet.has(`${ec.r - 1},${ec.c}`)) continue;
+        const hasNextBelow = entCoordSet.has(`${ec.r + 1},${ec.c}`);
         const ex = (facing.dir === 'left') ? ec.c * cs : (ec.c + 1) * cs;
         const ey = ec.r * cs;
-        const dh = Math.round(cs * 0.56);
-        const dy = ey + Math.round((cs - dh) / 2);
+        const spanH = hasNextBelow ? cs * 2 : cs;
+        const dh = hasNextBelow ? Math.round(cs * 1.12) : Math.round(cs * 0.56);
+        const dy = ey + Math.round((spanH - dh) / 2);
         const matW = Math.max(4, Math.round(cs * 0.14));
-        const mx = (facing.dir === 'left') ? ex - matW - 2 : ex + 2;
+        const atLeftEdge = (facing.dir === 'left' && ec.c === 0);
+        const atRightEdge = (facing.dir === 'right' && ec.c >= gSize - 1);
+        const mx = (facing.dir === 'left')
+          ? (atLeftEdge ? 4 : ex - matW - 2)
+          : (atRightEdge ? gSize * cs - matW - 4 : ex + 2);
+        const doorX = (facing.dir === 'left' && atLeftEdge)
+          ? 0
+          : ((facing.dir === 'right' && atRightEdge) ? gSize * cs - 4 : ex - 2);
         ctx.fillStyle = '#991b1b';
         ctx.fillRect(mx, dy, matW, dh);
         ctx.fillStyle = '#ef4444';
         ctx.fillRect(mx + 1, dy + 1, Math.max(1, matW - 2), dh - 2);
         // 玄関ドア枠
         ctx.fillStyle = '#b45309';
-        ctx.fillRect(ex - 2, dy, 4, dh);
+        ctx.fillRect(doorX, dy, 4, dh);
         ctx.fillStyle = '#facc15';
-        ctx.fillRect(ex - 1, dy + dh - 4, 2, 2);
+        if (hasNextBelow) {
+          const midY = dy + Math.round(dh / 2);
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(doorX, midY - 1, 4, 2);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(doorX + 1, midY - 4, 2, 2);
+          ctx.fillRect(doorX + 1, midY + 2, 2, 2);
+        } else {
+          ctx.fillRect(doorX + 1, dy + dh - 4, 2, 2);
+        }
       }
     }
   }
@@ -2943,7 +3436,13 @@
           drawEntranceFloorAndShoes(ctx, targetGrid, r, c, cs, facing, enable25DWalls, entBoxSnapMap.get(`${r},${c}`) || null, !vacantMode);
         } else {
           let floorId = getFloorAssetId(cell, inBox, plan.darkRooms);
-          if (cell && cell.type === T.OBSTACLE && loc && s2 && lotBounds && s2.isCellInLocationBand(r, c, loc, lotBounds)) {
+          const inNonStationLocBand = Boolean(cell && cell.type === T.OBSTACLE && loc && loc.id !== 'station_front' && s2 && lotBounds && s2.isCellInLocationBand(r, c, loc, lotBounds));
+          const inFrontRoad = Boolean(!envMap && cell && cell.type === T.OBSTACLE && s2 && s2.isCellInFrontRoadBand && s2.isCellInFrontRoadBand(stageObj, r, c, targetGrid));
+          if (inNonStationLocBand) {
+            floorId = resolveLocationEnvTileId(r, c, loc, lotBounds, timeMs);
+          } else if (inFrontRoad) {
+            floorId = (facing.dir === 'left' || facing.dir === 'right') ? 'env_road_v' : 'env_road_h';
+          } else if (cell && cell.type === T.OBSTACLE && loc && s2 && lotBounds && s2.isCellInLocationBand(r, c, loc, lotBounds)) {
             floorId = resolveLocationEnvTileId(r, c, loc, lotBounds, timeMs);
           } else if (isDarkSealed && cell && cell.type !== T.CORRIDOR) {
             floorId = 'floor_darkness';
@@ -3701,77 +4200,114 @@
     return path;
   }
 
-  function getRoomReactionSpeech(rm, comboNames, stageObj, hiddenRoomKeys) {
+  function findWalkthroughWetRoomKeys(targetGrid, visited = null) {
+    const wtKeys = new Set();
+    if (!targetGrid || !targetGrid.length) return wtKeys;
+    const gSize = targetGrid.length;
+    const fn = typeof edgeType === 'function' ? edgeType : null;
+    const roomNeighbors = new Map();
+    for (let r = 0; r < gSize; r++) {
+      for (let c = 0; c < gSize; c++) {
+        const cell = targetGrid[r]?.[c];
+        if (!cell || (cell.type !== T.TOILET && cell.type !== T.BATH)) continue;
+        if (visited && !visited.has(`${r},${c}`)) continue;
+        const selfKey = cell.roomId ? `id_${cell.roomId}` : `pos_${r}_${c}_${cell.type}`;
+        if (!roomNeighbors.has(selfKey)) roomNeighbors.set(selfKey, new Set());
+        for (const { dr, dc } of DIRS) {
+          const nr = r + dr, nc = c + dc;
+          if (nr < 0 || nr >= gSize || nc < 0 || nc >= gSize) continue;
+          if (visited && !visited.has(`${nr},${nc}`)) continue;
+          const nCell = targetGrid[nr]?.[nc];
+          if (!nCell || !nCell.roomId || nCell.roomId === cell.roomId) continue;
+          const et = safeEdgeType(targetGrid, r, c, nr, nc, fn);
+          if (et === E.DOOR) {
+            roomNeighbors.get(selfKey).add(`id_${nCell.roomId}`);
+          }
+        }
+      }
+    }
+    for (const [k, neighbors] of roomNeighbors.entries()) {
+      if (neighbors.size >= 2) wtKeys.add(k);
+    }
+    return wtKeys;
+  }
+
+  function getRoomReactionSpeech(rm, comboNames, stageObj, hiddenRoomKeys, walkthroughWetKeys = null, roomTraits = null) {
     const cc = stageObj?.customCombo || null;
     const invName = (cc && cc.isNegativeInversion) ? cc.name : null;
     const targetName = cc ? cc.name : null;
-    const isHidden = Boolean(hiddenRoomKeys && hiddenRoomKeys.has(rm.key));
+    const tr = (roomTraits && roomTraits.get(rm.key)) || {};
+    const isHidden = tr.isHiddenRoom !== undefined ? Boolean(tr.isHiddenRoom || tr.isSecretToilet) : Boolean(hiddenRoomKeys && hiddenRoomKeys.has(rm.key));
+    const isWalkthroughWet = walkthroughWetKeys ? walkthroughWetKeys.has(rm.key) : Boolean(tr.isWalkthroughWet);
+    const locId = stageObj?.location?.id || '';
 
     if (rm.type === T.BATH) {
-      if (comboNames.has('海見えビューバス')) {
+      if (tr.hasOceanBathView) {
         return { text: '🌊 水平線を眺めながらのバスタイム最高！', mood: 'love' };
       }
       if (comboNames.has('もはや銭湯') && rm.cells.length >= 8) {
         return { text: targetName === 'もはや銭湯' ? '♨️ 自宅に理想の富士山銭湯！最高！' : '♨️ 家に富士山と銭湯が！', mood: 'love' };
       }
-      if (comboNames.has('玄関直風呂')) {
+      if (tr.touchesEntranceBath) {
         return invName === '玄関直風呂'
           ? { text: '😍 帰宅して0秒で湯船！最高だ！', mood: 'love' }
           : { text: '😱 玄関から丸見え風呂！？', mood: 'shock' };
       }
-      if (comboNames.has('プライバシーゼロ')) return { text: '😳 浴室が通り抜け通路！？', mood: 'shock' };
+      if (comboNames.has('プライバシーゼロ') && isWalkthroughWet) return { text: '😳 浴室が通り抜け通路！？', mood: 'shock' };
       if (comboNames.has('セレブ浴室') && rm.cells.length >= 4) return { text: '✨ 豪華なジャグジーだ！', mood: 'love' };
       return { text: '🛁 ゆっくり浸かれそう♪', mood: 'good' };
     }
     if (rm.type === T.TOILET) {
-      if (comboNames.has('食欲減退')) {
+      if (tr.touchesLdkToilet) {
         return invName === '食欲減退'
           ? { text: '😍 LDKから1歩のトイレ！神動線！', mood: 'love' }
           : { text: '🤢 LDKの隣がトイレで臭いが…', mood: 'bad' };
       }
+      if (comboNames.has('プライバシーゼロ') && isWalkthroughWet) return { text: '😳 トイレが通り抜け通路！？', mood: 'shock' };
       if (comboNames.has('バカデカトイレ') && rm.cells.length >= 4) {
         return rm.cells.length >= 6 || (rm.roomId || 0) % 2 === 1
           ? { text: '📺 トイレに住めそう！', mood: 'love' }
           : { text: '🚽 広すぎて落ち着かん…', mood: 'weird' };
       }
-      if (isHidden || comboNames.has('秘密のトイレ')) return { text: '🥷 収納の奥に秘密トイレ！', mood: 'weird' };
-      if (comboNames.has('トイレビュッフェ')) return { text: '🚽 廊下に便器がズラリ！？', mood: 'weird' };
+      if (isHidden) return { text: '🥷 収納の奥に秘密トイレ！', mood: 'weird' };
+      if (tr.isBuffetToilet) return { text: '🚽 廊下に便器がズラリ！？', mood: 'weird' };
       return { text: '🧻 清潔でいいね', mood: 'good' };
     }
     if (rm.type === T.LDK) {
-      if (comboNames.has('幹線道路の騒音')) return { text: '🚗 車の走行音がリビングに響く…！', mood: 'bad' };
-      if (comboNames.has('オーシャンビュー')) return { text: '🌊 オーシャンビューのリビング最高！', mood: 'love' };
-      if (comboNames.has('パークビュー')) return { text: '🌳 窓から公園の緑が見えて気持ちいい！', mood: 'love' };
-      if (comboNames.has('桜並木ビュー')) return { text: '🌸 リビングから桜並木を一望できる！', mood: 'love' };
-      if (comboNames.has('要塞化')) return { text: '🛡️ 監視モニター完備の基地だ！', mood: 'weird' };
-      if (comboNames.has('ガラス張りハウス')) return { text: '✨ 窓だらけで眩しい開放感！', mood: 'love' };
-      if (comboNames.has('家事ラク動線')) return { text: '🧺 料理と洗濯がラクそう！', mood: 'love' };
-      if (comboNames.has('日当たり良好')) return { text: '☀️ 南向きで明るいリビング！', mood: 'good' };
+      if (tr.hasLocWindowSight && locId === 'highway_road') return { text: '🚗 車の走行音がリビングに響く…！', mood: 'bad' };
+      if (tr.hasLocWindowSight && locId === 'ocean_view') return { text: '🌊 オーシャンビューのリビング最高！', mood: 'love' };
+      if (tr.hasLocWindowSight && locId === 'park_south') return { text: '🌳 窓から公園の緑が見えて気持ちいい！', mood: 'love' };
+      if (tr.hasLocWindowSight && locId === 'sakura_alley') return { text: '🌸 リビングから桜並木を一望できる！', mood: 'love' };
+      if (comboNames.has('要塞化') && !rm.hasWindow) return { text: '🛡️ 監視モニター完備の基地だ！', mood: 'weird' };
+      if (comboNames.has('ガラス張りハウス') && rm.hasWindow) return { text: '✨ 窓だらけで眩しい開放感！', mood: 'love' };
+      if (tr.hasHouseworkLink && comboNames.has('家事ラク動線')) return { text: '🧺 料理と洗濯がラクそう！', mood: 'love' };
+      if (tr.isSunnySouthLdk) return { text: '☀️ 南向きで明るいリビング！', mood: 'good' };
       return { text: '🍳 ここで美味しいご飯を♪', mood: 'good' };
     }
     if (rm.type === T.ROOM) {
-      if (isHidden || comboNames.has('隠し部屋')) {
+      if (isHidden) {
         return { text: targetName === '隠し部屋' ? '🥷 これぞ究極の隠し部屋でござる！' : '🕵️ 隠れ家みたいで最高！', mood: 'love' };
       }
-      if (comboNames.has('幹線道路の騒音')) return { text: '🚗 道路側の窓から騒音が気になる…', mood: 'bad' };
-      if (comboNames.has('防音緩衝レイアウト')) return { text: '🤫 大通り沿いなのに驚くほど静か！', mood: 'love' };
-      if (comboNames.has('桜並木ビュー') && rm.label === '和室') return { text: '🌸 畳から満開の桜が見える花見座敷だ！', mood: 'love' };
-      if (comboNames.has('オーシャンビュー')) return { text: '🌊 部屋から海が見えるなんて贅沢！', mood: 'love' };
-      if (comboNames.has('パークビュー')) return { text: '🌳 公園の緑に癒やされる部屋だね', mood: 'love' };
-      if (comboNames.has('桜並木ビュー')) return { text: '🌸 窓いっぱいの桜並木が素敵！', mood: 'love' };
+      if (tr.hasLocWindowSight && locId === 'highway_road') return { text: '🚗 道路側の窓から騒音が気になる…', mood: 'bad' };
       if (global.DXStage3 && global.DXStage3.isStudioCell(rm)) {
-        if (comboNames.has('究極の配信要塞')) return { text: '🏆 究極の防音要塞！金の再生盾も狙えちゃう！', mood: 'love' };
-        if (comboNames.has('完全防音スタジオ')) return { text: '🎙️ 窓ゼロ完全防音！深夜配信もバッチリだね！', mood: 'love' };
+        if (tr.isSoundproofStudio && comboNames.has('究極の配信要塞')) return { text: '🏆 究極の防音要塞！金の再生盾も狙えちゃう！', mood: 'love' };
+        if (tr.isSoundproofStudio) return { text: '🎙️ 窓ゼロ完全防音！深夜配信もバッチリだね！', mood: 'love' };
+        if (tr.isHighwayBuffer) return { text: '🤫 大通り沿いなのに驚くほど静か！', mood: 'love' };
         return { text: '🎧 機材ばっちり！いい音で収録できそう♪', mood: 'good' };
       }
       if (global.DXStage3 && global.DXStage3.isSunroomCell(rm)) {
         if (comboNames.has('ネコと回遊サンルーム')) return { text: '🐱 ぽかぽか陽気＋回遊ルート！猫ちゃん大歓喜だニャ！', mood: 'love' };
-        if (comboNames.has('ひなたぼっこ空間')) return { text: '☀️ 日差しが心地よすぎるサンルーム♪', mood: 'love' };
+        if (tr.isSunnySunroom) return { text: '☀️ 日差しが心地よすぎるサンルーム♪', mood: 'love' };
         return { text: '🌿 明るくくつろげるサンルームだね！', mood: 'good' };
       }
-      if (comboNames.has('要塞化')) return { text: '🛡️ 光ゼロ！完璧な要塞シェルター', mood: 'weird' };
-      if (rm.label === '和室' && comboNames.has('古き良き日本家屋')) return { text: '🏮 伝統の田の字和室だ…！', mood: 'love' };
-      if (comboNames.has('マトリョーシカ')) {
+      if (tr.isHighwayBuffer) return { text: '🤫 大通り沿いなのに驚くほど静か！', mood: 'love' };
+      if (tr.hasLocWindowSight && locId === 'sakura_alley' && rm.label === '和室') return { text: '🌸 畳から満開の桜が見える花見座敷だ！', mood: 'love' };
+      if (tr.hasLocWindowSight && locId === 'ocean_view') return { text: '🌊 部屋から海が見えるなんて贅沢！', mood: 'love' };
+      if (tr.hasLocWindowSight && locId === 'park_south') return { text: '🌳 公園の緑に癒やされる部屋だね', mood: 'love' };
+      if (tr.hasLocWindowSight && locId === 'sakura_alley') return { text: '🌸 窓いっぱいの桜並木が素敵！', mood: 'love' };
+      if (comboNames.has('要塞化') && !rm.hasWindow) return { text: '🛡️ 光ゼロ！完璧な要塞シェルター', mood: 'weird' };
+      if (rm.label === '和室' && tr.isTanojiWashitsu) return { text: '🏮 伝統の田の字和室だ…！', mood: 'love' };
+      if (comboNames.has('マトリョーシカ') && tr.isMatryoshkaDeep) {
         return targetName === 'マトリョーシカ'
           ? { text: '🕵️ 部屋の中にまた部屋…最高の密室トリックだ！', mood: 'love' }
           : { text: '🪆 部屋の奥にまた部屋が…', mood: 'bad' };
@@ -3784,97 +4320,110 @@
     }
     if (rm.type === T.CLOSET) {
       if (global.DXStage3 && global.DXStage3.isGarageCell(rm)) {
-        if (comboNames.has('閉じ込めガレージ')) return { text: '🔒 壁に囲まれて外に出られない展示車庫！？面白い！', mood: 'weird' };
-        if (comboNames.has('インナーガレージ') && comboNames.has('ガレージライフ')) return { text: '🏎️ 玄関からもLDKからも愛車を眺められる最高ガレージ！', mood: 'love' };
-        if (comboNames.has('インナーガレージ')) return { text: '🏎️ 雨の日も玄関からそのまま愛車に乗れる！', mood: 'love' };
-        if (comboNames.has('ガレージライフ')) return { text: '🔧 お部屋から愛車を眺めながら暮らせるね！', mood: 'love' };
+        if (tr.isTrappedGarage) return { text: '🔒 壁に囲まれて外に出られない展示車庫！？面白い！', mood: 'weird' };
+        if (tr.isInnerGarage && tr.isGarageLife) return { text: '🏎️ 玄関からもLDKからも愛車を眺められる最高ガレージ！', mood: 'love' };
+        if (tr.isInnerGarage) return { text: '🏎️ 雨の日も玄関からそのまま愛車に乗れる！', mood: 'love' };
+        if (tr.isGarageLife) return { text: '🔧 お部屋から愛車を眺めながら暮らせるね！', mood: 'love' };
         return { text: '🚘 立派な屋内ガレージだ！', mood: 'good' };
       }
-      if (comboNames.has('防音緩衝レイアウト')) return { text: '🧱 収納が道路側の防音壁になってる！賢い！', mood: 'good' };
+      if (tr.isHighwayBuffer) return { text: '🧱 収納が道路側の防音壁になってる！賢い！', mood: 'good' };
       if (comboNames.has('収納が本体') && rm.cells.length >= 8) return { text: '📦 ほぼ倉庫なんですけど！？', mood: 'weird' };
       return { text: '👕 たっぷり収納できそう！', mood: 'good' };
     }
     if (rm.type === T.CORRIDOR) {
-      if (comboNames.has('無限回廊')) {
+      if (tr.isLoopCorridor && comboNames.has('無限回廊')) {
         return { text: targetName === '無限回廊' ? '🧘 永遠に歩ける瞑想空間！最高！' : '🌀 ぐるぐる回れる不思議な廊下…！', mood: 'love' };
       }
-      if (comboNames.has('トイレビュッフェ')) return { text: '🚽 便器が並ぶ不思議廊下…！', mood: 'weird' };
-      if (comboNames.has('スケルトンバス')) return { text: '👀 玄関から浴室まで一直線！？', mood: 'shock' };
-      if (comboNames.has('大ホワイエ')) return { text: '🏛️ 玄関ホールが豪邸みたい！', mood: 'love' };
-      if (comboNames.has('ロングコリドー')) return { text: '🏃 長い廊下で気持ちいい！', mood: 'good' };
+      if (tr.isBuffetCorridor) return { text: '🚽 便器が並ぶ不思議廊下…！', mood: 'weird' };
+      if (tr.isSkeletonBathCorridor) return { text: '👀 玄関から浴室まで一直線！？', mood: 'shock' };
+      if (tr.isFoyerCorridor && comboNames.has('大ホワイエ')) return { text: '🏛️ 玄関ホールが豪邸みたい！', mood: 'love' };
+      if (tr.isLongCorridor && comboNames.has('ロングコリドー')) return { text: '🏃 長い廊下で気持ちいい！', mood: 'good' };
     }
     if (rm.type === T.WASHROOM) {
       if (global.DXStage3 && global.DXStage3.isLaundryCell(rm)) {
-        if (comboNames.has('神家事動線')) return { text: '🧺 神家事動線！洗う・干す・しまうが1か所で完結！', mood: 'love' };
+        if (tr.isGodLaundry) return { text: '🧺 神家事動線！洗う・干す・しまうが1か所で完結！', mood: 'love' };
         return { text: '✨ 広々ランドリーで家事がはかどりそう！', mood: 'good' };
       }
+      if (tr.hasWashCirculation) return { text: '🌀 廊下にもLDKにも抜けられる家事ラク動線！', mood: 'love' };
       return { text: '🫧 朝の身支度バッチリ', mood: 'good' };
     }
     return { text: '👀 なるほど〜！', mood: null };
   }
 
-  function getJudgeReactionSpeech(rm, comboNames, stageObj, hiddenRoomKeys) {
-    const isHidden = Boolean(hiddenRoomKeys && hiddenRoomKeys.has(rm.key));
+  function getJudgeReactionSpeech(rm, comboNames, stageObj, hiddenRoomKeys, walkthroughWetKeys = null, roomTraits = null) {
+    const tr = (roomTraits && roomTraits.get(rm.key)) || {};
+    const isHidden = tr.isHiddenRoom !== undefined ? Boolean(tr.isHiddenRoom || tr.isSecretToilet) : Boolean(hiddenRoomKeys && hiddenRoomKeys.has(rm.key));
+    const isWalkthroughWet = walkthroughWetKeys ? walkthroughWetKeys.has(rm.key) : Boolean(tr.isWalkthroughWet);
+    const locId = stageObj?.location?.id || '';
+
     if (rm.type === T.BATH) {
-      if (comboNames.has('海見えビューバス')) return { text: '🌊 海を望む浴室計画、審査員評価も上々です', mood: 'love' };
-      if (comboNames.has('セレブ浴室')) return { text: '✨ ゆとりある高級バスルームですね', mood: 'love' };
-      if (comboNames.has('玄関直風呂')) return { text: '😱 玄関直結の浴室は減点対象になり得ますな…', mood: 'shock' };
-      if (comboNames.has('プライバシーゼロ')) return { text: '😳 通過動線に浴室を組み込むのは攻めすぎでは…', mood: 'shock' };
+      if (tr.hasOceanBathView) return { text: '🌊 海を望む浴室計画、審査員評価も上々です', mood: 'love' };
+      if (comboNames.has('もはや銭湯') && rm.cells.length >= 8) return { text: '♨️ 大浴場規模の圧倒的バス空間、設計の振り切りが秀逸ですな', mood: 'love' };
+      if (tr.touchesEntranceBath) return { text: '😱 玄関直結の浴室は減点対象になり得ますな…', mood: 'shock' };
+      if (comboNames.has('プライバシーゼロ') && isWalkthroughWet) return { text: '😳 通過動線に浴室を組み込むのは攻めすぎでは…', mood: 'shock' };
+      if (comboNames.has('セレブ浴室') && rm.cells.length >= 4) return { text: '✨ ゆとりある高級バスルームですね', mood: 'love' };
       return { text: '🛁 清潔感のある適切な浴室サイズです', mood: 'good' };
     }
     if (rm.type === T.TOILET) {
-      if (comboNames.has('食欲減退')) return { text: '🤢 食空間に隣接したトイレ配置は厳しく評価します', mood: 'bad' };
-      if (isHidden || comboNames.has('秘密のトイレ')) return { text: '🕵️ 独特なアプローチのトイレ配置ですね…', mood: 'weird' };
-      if (comboNames.has('トイレビュッフェ')) return { text: '🚽 設備数は多いですが動線意図を確認します', mood: 'weird' };
+      if (tr.touchesLdkToilet) return { text: '🤢 食空間に隣接したトイレ配置は厳しく評価します', mood: 'bad' };
+      if (comboNames.has('プライバシーゼロ') && isWalkthroughWet) return { text: '😳 トイレを通り抜け動線にするのは衛生面でも要改善ですな…', mood: 'shock' };
+      if (isHidden) return { text: '🕵️ 独特なアプローチのトイレ配置ですね…', mood: 'weird' };
+      if (tr.isBuffetToilet) return { text: '🚽 設備数は多いですが動線意図を確認します', mood: 'weird' };
       return { text: '🧻 衛生設備の位置取りは良好です', mood: 'good' };
     }
     if (rm.type === T.LDK) {
-      if (comboNames.has('幹線道路の騒音')) return { text: '🚗 道路騒音への遮音配慮が課題に見えますな', mood: 'bad' };
-      if (comboNames.has('桜並木ビュー')) return { text: '🌸 LDKから桜並木を切り取る借景、お見事です', mood: 'love' };
-      if (comboNames.has('パークビュー')) return { text: '🌳 公園の緑を取り込んだ心地よいリビング計画ですね', mood: 'love' };
-      if (comboNames.has('オーシャンビュー')) return { text: '🌊 眺望を主役にした堂々たるLDK設計です', mood: 'love' };
-      if (comboNames.has('家事ラク動線')) return { text: '🧺 調理と水回りの連携動線が美しくまとまっています', mood: 'love' };
-      if (comboNames.has('日当たり良好')) return { text: '☀️ 南面採光を活かした明るい団らん空間ですね', mood: 'good' };
+      if (tr.hasLocWindowSight && locId === 'highway_road') return { text: '🚗 道路騒音への遮音配慮が課題に見えますな', mood: 'bad' };
+      if (tr.hasLocWindowSight && locId === 'sakura_alley') return { text: '🌸 LDKから桜並木を切り取る借景、お見事です', mood: 'love' };
+      if (tr.hasLocWindowSight && locId === 'park_south') return { text: '🌳 公園の緑を取り込んだ心地よいリビング計画ですね', mood: 'love' };
+      if (tr.hasLocWindowSight && locId === 'ocean_view') return { text: '🌊 眺望を主役にした堂々たるLDK設計です', mood: 'love' };
+      if (tr.hasHouseworkLink && comboNames.has('家事ラク動線')) return { text: '🧺 調理と水回りの連携動線が美しくまとまっています', mood: 'love' };
+      if (tr.isSunnySouthLdk) return { text: '☀️ 南面採光を活かした明るい団らん空間ですね', mood: 'good' };
       return { text: '📐 主空間としてのまとまりが感じられます', mood: 'good' };
     }
     if (rm.type === T.ROOM) {
-      if (isHidden || comboNames.has('隠し部屋')) return { text: '🕵️ 意表を突く隠し区画…独創性がありますね', mood: 'weird' };
-      if (comboNames.has('幹線道路の騒音')) return { text: '🚗 居室への遮音計画にもう一工夫欲しい所', mood: 'bad' };
-      if (comboNames.has('防音緩衝レイアウト')) return { text: '🤫 収納帯を挟んだ防音計画、実にクレバーです！', mood: 'love' };
+      if (isHidden) return { text: '🕵️ 意表を突く隠し区画…独創性がありますね', mood: 'weird' };
+      if (tr.hasLocWindowSight && locId === 'highway_road') return { text: '🚗 居室への遮音計画にもう一工夫欲しい所', mood: 'bad' };
       if (global.DXStage3 && global.DXStage3.isStudioCell(rm)) {
-        if (comboNames.has('完全防音スタジオ') || comboNames.has('究極の配信要塞')) {
+        if (tr.isSoundproofStudio) {
           return { text: '🎙️ 徹底した防音ゾーニング。専門審査でも高評価です', mood: 'love' };
         }
         return { text: '🎧 用途特化のスタジオ区画、意図が明確ですね', mood: 'good' };
       }
       if (global.DXStage3 && global.DXStage3.isSunroomCell(rm)) {
-        if (comboNames.has('ネコと回遊サンルーム') || comboNames.has('ひなたぼっこ空間')) {
+        if (comboNames.has('ネコと回遊サンルーム') || tr.isSunnySunroom) {
           return { text: '☀️ サンルームの抜け感と快適性が際立っています', mood: 'love' };
         }
         return { text: '🌿 採光を取り込む緩衝空間として機能していますね', mood: 'good' };
       }
-      if (rm.label === '和室' && comboNames.has('古き良き日本家屋')) return { text: '🏮 和室の格式と連続性が端正に表現されています', mood: 'love' };
+      if (tr.isHighwayBuffer) return { text: '🤫 緩衝帯を挟んだ防音計画、実にクレバーです！', mood: 'love' };
+      if (rm.label === '和室' && tr.isTanojiWashitsu) return { text: '🏮 和室の格式と連続性が端正に表現されています', mood: 'love' };
       if (rm.label === '和室') return { text: '🍵 現代空間に馴染む落ち着いた和室配置ですね', mood: 'good' };
       return { text: '📐 居室の採光とプロポーションが整っています', mood: 'good' };
     }
     if (rm.type === T.CLOSET) {
       if (global.DXStage3 && global.DXStage3.isGarageCell(rm)) {
-        if (comboNames.has('インナーガレージ') || comboNames.has('ガレージライフ')) {
+        if (tr.isTrappedGarage) return { text: '🔒 鑑賞特化の閉鎖型ガレージ…発想がユニークです', mood: 'weird' };
+        if (tr.isInnerGarage || tr.isGarageLife) {
           return { text: '🚘 ガレージと居住動線の融合、テーマ性抜群です！', mood: 'love' };
         }
-        if (comboNames.has('閉じ込めガレージ')) return { text: '🔒 鑑賞特化の閉鎖型ガレージ…発想がユニークです', mood: 'weird' };
         return { text: '🚘 ガレージ区画の収まりを確認しました', mood: 'good' };
       }
-      if (comboNames.has('防音緩衝レイアウト')) return { text: '🧱 収納を緩衝壁に使う巧みな設計テクニックです', mood: 'love' };
+      if (tr.isHighwayBuffer) return { text: '🧱 収納を緩衝壁に使う巧みな設計テクニックです', mood: 'love' };
       return { text: '👕 収納容量・使い勝手ともに基準を満たしています', mood: 'good' };
     }
     if (rm.type === T.CORRIDOR) {
-      if (comboNames.has('無限回廊') || comboNames.has('家事回遊動線')) return { text: '🌀 行き止まりのない回遊動線、完成度が高いです', mood: 'love' };
-      if (comboNames.has('大ホワイエ')) return { text: '🏛️ 堂々たるホワイエ空間が格調を高めています', mood: 'love' };
-      if (comboNames.has('スケルトンバス')) return { text: '👀 玄関視線の抜け先が浴室なのは要減点ですな', mood: 'shock' };
+      if (tr.isLoopCorridor && comboNames.has('無限回廊')) return { text: '🌀 行き止まりのない回遊廊下、完成度が高いです', mood: 'love' };
+      if (tr.isBuffetCorridor) return { text: '🚽 多数のトイレが集約された特徴的な廊下構成です', mood: 'weird' };
+      if (tr.isSkeletonBathCorridor) return { text: '👀 玄関視線の抜け先が浴室なのは要減点ですな', mood: 'shock' };
+      if (tr.isFoyerCorridor && comboNames.has('大ホワイエ')) return { text: '🏛️ 堂々たるホワイエ空間が格調を高めています', mood: 'love' };
+      if (tr.isLongCorridor && comboNames.has('ロングコリドー')) return { text: '📏 一直線に伸びる明快な軸線廊下、見応えがあります', mood: 'good' };
     }
     if (rm.type === T.WASHROOM) {
-      if (comboNames.has('神家事動線')) return { text: '🧺 ランドリー連携動線、審査テーマにピタリと合致！', mood: 'love' };
+      if (global.DXStage3 && global.DXStage3.isLaundryCell(rm)) {
+        if (tr.isGodLaundry) return { text: '🧺 ランドリー連携動線、審査テーマにピタリと合致！', mood: 'love' };
+        return { text: '✨ 独立家事室の作業スペースがしっかり確保されていますね', mood: 'good' };
+      }
+      if (tr.hasWashCirculation) return { text: '🌀 洗面所を軸に2方向へ抜ける家事回遊動線が優秀です', mood: 'love' };
       return { text: '🫧 洗面・脱衣ゾーニングは過不足なく機能的です', mood: 'good' };
     }
     return { text: '📝 構成と納まりを詳しくチェックします', mood: 'good' };
@@ -3887,6 +4436,8 @@
     const { visited, entCells } = computeVisitedSet(targetGrid, stageObj);
     const planForScript = buildFurniturePlan(targetGrid, combos, visited, stageObj);
     const { rooms, gardenClusters } = analyzeRoomsAndClusters(targetGrid, visited);
+    const { traits: roomTraits } = analyzeRoomTraits(targetGrid, stageObj, visited, rooms, combos);
+    const walkthroughWetKeys = findWalkthroughWetRoomKeys(targetGrid, visited);
     const comboNames = new Set((combos || []).map(c => typeof c === 'string' ? c : c.name));
     const start = entCells[0] || { r: 0, c: 0 };
     const isComp = Boolean(stageObj && stageObj.competition);
@@ -3902,16 +4453,20 @@
       steps.push({ type: 'pause', speech: '👀 玄関正面にお風呂が丸見え！？', mood: 'shock', durationMs: 950 });
     }
 
+    let corrAdded = 0;
     const visitableRooms = rooms.filter(rm => {
       if (!rm.reachable) return false;
       if (rm.type === T.ENTRANCE) return false;
-      if (rm.type === T.CORRIDOR && !comboNames.has('大ホワイエ') && !comboNames.has('ロングコリドー') && !comboNames.has('無限回廊') && !comboNames.has('トイレビュッフェ')) {
-        return false;
+      if (rm.type === T.CORRIDOR) {
+        const tr = roomTraits.get(rm.key);
+        const isNotableCorr = Boolean(tr && (tr.isFoyerCorridor || tr.isLongCorridor || tr.isLoopCorridor || tr.isBuffetCorridor || tr.isSkeletonBathCorridor));
+        if (!isNotableCorr || corrAdded >= 1) return false;
+        corrAdded++;
       }
       return true;
     });
 
-    const orderScore = t => ({ [T.CORRIDOR]: 1, [T.LDK]: 2, [T.ROOM]: 3, [T.BATH]: 4, [T.WASHROOM]: 5, [T.TOILET]: 6, [T.CLOSET]: 7 }[t] || 9);
+    const orderScore = t => ({ [T.LDK]: 1, [T.ROOM]: 2, [T.BATH]: 3, [T.WASHROOM]: 4, [T.TOILET]: 5, [T.CORRIDOR]: 6, [T.CLOSET]: 7 }[t] || 9);
     visitableRooms.sort((a, b) => orderScore(a.type) - orderScore(b.type));
 
     const maxVisits = Math.min(visitableRooms.length, 6);
@@ -3921,8 +4476,8 @@
       const path = buildShortestGridPath(targetGrid, cur, targetCell);
       if (path && path.length > 0) {
         const react = isComp
-          ? getJudgeReactionSpeech(rm, comboNames, stageObj, planForScript.hiddenRoomKeys)
-          : getRoomReactionSpeech(rm, comboNames, stageObj, planForScript.hiddenRoomKeys);
+          ? getJudgeReactionSpeech(rm, comboNames, stageObj, planForScript.hiddenRoomKeys, walkthroughWetKeys, roomTraits)
+          : getRoomReactionSpeech(rm, comboNames, stageObj, planForScript.hiddenRoomKeys, walkthroughWetKeys, roomTraits);
         steps.push({
           type: 'walk',
           path,

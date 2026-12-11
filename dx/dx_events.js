@@ -34,7 +34,7 @@
       badge: '12月決算',
       title: '年末決算・アワード＆固定資産税',
       shortText: '月末に固定資産税課税＆年間間取りアワード開催！',
-      detailText: '12月末に保有物件への固定資産税（評価額の約5%：新築初年度・受賞物件は半額、築1年以上の長期空室は1.5倍）が課税され、年間表彰アワードも開催されます。',
+      detailText: '12月末に保有物件への固定資産税（評価額の約5%：新築（築0〜2ヶ月）・受賞物件は半額、築1年以上の長期空室は1.5倍）が課税され、年間表彰アワードも開催されます。',
       tone: 'amber',
       fillBonus: 0,
       bonusRateAdd: 0,
@@ -387,12 +387,16 @@
     return payload;
   }
 
+  function isFunnyComboName(name, fMap) {
+    return !!(name && ((fMap && fMap[name]) || name === 'ロングコリドー'));
+  }
+
   function isFunnyProperty(p) {
     if (!p || !Array.isArray(p.combosList)) return false;
     const fMap = (typeof FUNNY_LAYOUT_PROPS !== 'undefined') ? FUNNY_LAYOUT_PROPS : (global.FUNNY_LAYOUT_PROPS || {});
     return p.combosList.some(c => {
       const n = (typeof c === 'string') ? c : (c && c.name);
-      return !!(n && fMap[n]);
+      return isFunnyComboName(n, fMap);
     });
   }
 
@@ -410,8 +414,9 @@
       const badC = p.badCombos || 0;
       const designScore = (st.satisfaction || 100) + goodC * 6 - badC * 30;
       const funny = isFunnyProperty(p);
+      const fMap = (typeof FUNNY_LAYOUT_PROPS !== 'undefined') ? FUNNY_LAYOUT_PROPS : (global.FUNNY_LAYOUT_PROPS || {});
       const fNames = funny
-        ? p.combosList.map(c => (typeof c === 'string' ? c : (c && c.name))).filter(n => n && ((typeof FUNNY_LAYOUT_PROPS !== 'undefined' ? FUNNY_LAYOUT_PROPS[n] : null)))
+        ? p.combosList.map(c => (typeof c === 'string' ? c : (c && c.name))).filter(n => isFunnyComboName(n, fMap))
         : [];
       const profitScore = Math.round(((p.earnedRent || 0) - (p.paidMaint || 0)) * 10) / 10;
       return { prop: p, stats: st, designScore, funny, fNames, profitScore };

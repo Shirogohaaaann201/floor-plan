@@ -459,7 +459,7 @@
         </div>
 
         <div style="font-size:11px; color:var(--c-text2); margin-bottom:12px; line-height:1.5; text-align:left; background:rgba(0,0,0,0.25); border-radius:6px; padding:8px 10px;">
-          💡 <strong>自動停止:</strong> 期間中に入居者の退去・新入居・当座貸越（借入）が発生した場合は、その月で自動的に停止して報告します。
+          💡 <strong>自動停止:</strong> 期間中に入居者の退去・新入居・当座貸越／緊急融資・月末イベント・年末アワード・研修結果・倒産が発生した場合や、12月（年越し）到達時は自動的に停止して報告します。
         </div>
 
         <button id="btn-skip-cancel" class="btn btn-slate" style="width:100%; padding:9px; font-size:13px; cursor:pointer;">キャンセル</button>
@@ -806,7 +806,7 @@
                 <i class="ph-bold ph-door"></i> 部屋の合体・LDK表記・自動ドア
               </div>
               <div class="help-wiki-body">
-                ・<strong>合体と表記</strong>：同じ種類の部屋を隣り合わせて置くと壁が消えて1つの広い部屋に合体し、<strong>LDKは合計マス数に応じて「K(1) / DK(2〜4) / LDK(5+)」へ自動変化</strong>します（※<strong>和室だけは合体せず</strong>襖で繋がる独立部屋扱い／UBも通常浴室とは別扱い）。<br>
+                ・<strong>合体と表記</strong>：同じ種類の部屋を隣り合わせて置くと壁が消えて1つの広い部屋に合体し、<strong>LDKは合計マス数に応じて「K(1) / DK(2〜4) / LDK(5+)」へ自動変化</strong>します（※<strong>和室だけは合体せず</strong>襖で繋がる独立部屋扱い／<strong>UB・防音書斎・サンルーム・土間ガレージ・ランドリー室</strong>も通常部屋とは合体せず同種同士のみの別扱い）。<br>
                 ・<strong>通路とドア</strong>：<strong>廊下同士・玄関↔廊下</strong>は赤い壁がない限り全辺オープンに繋がります。異なる部屋同士が接すると、<strong>1ペアにつき1箇所だけ自動でドア</strong>が開きます。
               </div>
             </div>
@@ -838,7 +838,7 @@
                 <i class="ph-bold ph-sun"></i> 窓ができる条件（・南向きLDK）
               </div>
               <div class="help-wiki-body">
-                ・<strong>窓が付く部屋</strong>：水色の窓が付くのは<strong>「LDK（K/DK/LDK）」と「居室（洋室・和室）」だけ</strong>です（玄関・廊下・トイレ・風呂・洗面・収納等は外に面しても壁のまま）。<br>
+                ・<strong>窓が付く部屋</strong>：水色の窓が付くのは<strong>「LDK（K/DK/LDK）」と「居室（洋室・和室・防音書斎・サンルーム）」だけ</strong>です（玄関・廊下・トイレ・風呂・UB・洗面・ランドリー室・収納・土間ガレージ等は外に面しても壁のまま）。<br>
                 ・<strong>窓が開く条件</strong>：部屋の外側が<strong>空きマス・庭・敷地外（✕マス／盤面端）</strong>に面しており、かつ<strong>赤い壁（耐力壁）が無い辺</strong>に自動で付きます。<br>
                 ・<strong>南向きLDKの条件</strong>：LDKの<strong>下側（南辺）に窓</strong>があり、その真下（盤面端まで）を遮る別の部屋が1つもない状態。
               </div>
@@ -850,7 +850,7 @@
               </div>
               <div class="help-wiki-body">
                 ・<strong>白いマス</strong>：通常の建築可能エリア。提供敷地を無駄なく使い切る（<strong>建ぺい率 80%以上</strong>、90/95/100%でさらに高評価＋5%まで加点）ほど満足度が上がり、荒地管理費も防げます。<br>
-                ・<strong>網掛け✕マス（敷地外・障害物）</strong>：置けない壁ではなく、<strong>高額な造成費</strong>＋<strong>毎月の重い維持費（通常の5倍：0.20万/マス）</strong>を払えば強引に拡張できる非常用スペースです（プレビューが黄色になり「確定 (+造成XX万)」と表示）。<br>
+                ・<strong>網掛け✕マス（敷地外・障害物）</strong>：置けない壁ではなく、<strong>高額な造成費</strong>＋<strong>毎月の重い維持費（通常の5倍：0.20万/マス）</strong>を払えば強引に拡張できる非常用スペースです（プレビューが黄色になり「確定 (+造成XX万)」と表示）。※玄関側の<strong>前面道路（公道）</strong>や<strong>海・幹線道路</strong>へのはみ出し造成はできません。<br>
                 ・<strong>隣接必須（飛び地NG）</strong>：どのピースも、玄関か既に置いた部屋・廊下に<strong>1辺でも接していないと配置できません</strong>。
               </div>
             </div>
@@ -995,8 +995,8 @@
               </div>
               <div class="help-wiki-body">
                 ・<strong>ゲーム目標</strong>：オフィスを移転して<strong>Rank 5「本社自社ビル」</strong>へ到達し、さらに最高峰コンペ<strong>「4大大会 全4冠（金賞制覇）」を達成するとゲームクリア</strong>となります（クリア後もエンドレス継続可）。「施工実績・設計品質・累計家賃」で移転費が大幅割引され、各コンペ実績を満たすと上位オフィスや4大大会が解放されます。<br>
-                ・<strong>営業力（Lv1〜5）</strong>：設計時の成約家賃が <strong>最大 +25%</strong> 上昇＋空室再入居率 <strong>+2%/Lv</strong>。<br>
-                ・<strong>ブランド（Lv1〜5）</strong>：富裕層・豪邸案件の出現率UP＋<strong>銀行融資枠 +200万/Lv</strong>＋空室再入居率 <strong>+3%/Lv</strong>。
+                ・<strong>営業力（Lv1〜5）</strong>：設計時の成約家賃が <strong>最大 +25%</strong> 上昇＋空室再入居率 <strong>+2% × (Lv-1)（最大 +8%）</strong>。<br>
+                ・<strong>ブランド（Lv1〜5）</strong>：ファミリー・豪邸案件の出現率UP＋<strong>銀行融資枠 +200万 × (Lv-1)（最大 +800万）</strong>＋空室再入居率 <strong>+3% × (Lv-1)（最大 +12%）</strong>。
               </div>
             </div>
 
@@ -1035,7 +1035,7 @@
                 <strong>Q. 詳しい内訳を見たい</strong><br>
                 → 物件結果シートの「建築費」「査定額」「維持費」や、物件詳細の各項目をタップすると内訳が開きます。<br>
                 <strong>Q. 複数月スキップはどこまで進む？</strong><br>
-                → スキップ中に<strong>退去・再入居・資金不足（当座貸越）・倒産</strong>が発生した月、および<strong>12月（昇給交渉）</strong>の手前で自動的に停止します。
+                → スキップ中に<strong>退去・再入居・当座貸越／緊急融資・月末イベント・年末アワード・研修結果・倒産</strong>が発生した月、および<strong>12月（年末／年越し）</strong>到達時に自動的に停止します。
               </div>
             </div>
           </div>
@@ -1899,16 +1899,16 @@
 
   <script src="pixel_assets.js?v=chibi2"></script>
   <script src="furniture_catalog.js?v=a3e"></script>
-  <script src="dx_stage2.js?v=d1"></script>
-  <script src="dx_stage3.js?v=d1"></script>
+  <script src="dx_stage2.js?v=d5"></script>
+  <script src="dx_stage3.js?v=d2"></script>
   <script src="dx_deck.js?v=d1"></script>
   <script src="dx_staff.js?v=b2b"></script>
-  <script src="dx_events.js?v=d3"></script>
-  <script src="dx_competition.js?v=d3"></script>
-  <script src="pixel_env.js?v=env10"></script>
-  <script src="pixel_renderer.js?v=env7"></script>
+  <script src="dx_events.js?v=d4"></script>
+  <script src="dx_competition.js?v=d4"></script>
+  <script src="pixel_env.js?v=env11"></script>
+  <script src="pixel_renderer.js?v=env9"></script>
   <script src="pixel_office.js?v=d3"></script>
-  <script src="game-1.js?v=d3"></script>
-  <script src="game-2.js?v=d3"></script>
+  <script src="game-1.js?v=d4"></script>
+  <script src="game-2.js?v=d5"></script>
 </body>
 </html>

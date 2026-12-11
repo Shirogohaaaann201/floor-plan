@@ -413,37 +413,68 @@
       if (!seen.has(node) && dfs(node, null)) return true;
     }
 
-    // 2) 廊下単独での環状ループ（外周から非廊下フラッドフィルで到達できない孤立孔があるか）
-    const outerReach = new Set();
-    const q = [];
+    // 2) 到達可能＆通り抜け可能な廊下単独の環状ループ（壁越し・未到達を除外）
+    return hasWalkableCorridorLoop(targetGrid, visited, edgeTypeFn);
+  }
+
+  function hasWalkableCorridorLoop(targetGrid, visited, edgeTypeFn) {
+    if (!targetGrid) return false;
+    const gSize = targetGrid.length || DEFAULT_GRID;
+    const corrT = typeof T !== 'undefined' ? T.CORRIDOR : 'corridor';
+    const noneE = typeof E !== 'undefined' ? E.NONE : 'none';
+    const doorE = typeof E !== 'undefined' ? E.DOOR : 'door';
+    const fnEdge = edgeTypeFn || ((r1, c1, r2, c2) => (typeof edgeType === 'function' ? edgeType(r1, c1, r2, c2) : noneE));
+    const isReachableCorr = (r, c) => {
+      if (r < 0 || r >= gSize || c < 0 || c >= gSize) return false;
+      const cell = targetGrid[r]?.[c];
+      if (!cell || cell.type !== corrT) return false;
+      return !visited || typeof visited.has !== 'function' || visited.has(`${r},${c}`);
+    };
+    const isPassable = (r1, c1, r2, c2) => {
+      const et = fnEdge(r1, c1, r2, c2);
+      return et === noneE || et === doorE;
+    };
+
+    // 平面グラフのオイラー公式 (E - V + C - F_unit > 0) で2x2広間以外の真の環状回廊のみ検出
+    let vCnt = 0;
+    let eCnt = 0;
+    let unitSq = 0;
+    let comps = 0;
+    const seen = new Set();
+
     for (let r = 0; r < gSize; r++) {
       for (let c = 0; c < gSize; c++) {
-        if ((r === 0 || r === gSize - 1 || c === 0 || c === gSize - 1) && targetGrid[r]?.[c]?.type !== corrT) {
-          outerReach.add(`${r},${c}`);
-          q.push({ r, c });
+        if (!isReachableCorr(r, c)) continue;
+        vCnt++;
+        if (c + 1 < gSize && isReachableCorr(r, c + 1) && isPassable(r, c, r, c + 1)) eCnt++;
+        if (r + 1 < gSize && isReachableCorr(r + 1, c) && isPassable(r, c, r + 1, c)) eCnt++;
+        if (r + 1 < gSize && c + 1 < gSize &&
+            isReachableCorr(r + 1, c) && isReachableCorr(r, c + 1) && isReachableCorr(r + 1, c + 1) &&
+            isPassable(r, c, r, c + 1) && isPassable(r, c, r + 1, c) &&
+            isPassable(r, c + 1, r + 1, c + 1) && isPassable(r + 1, c, r + 1, c + 1)) {
+          unitSq++;
+        }
+        const sk = `${r},${c}`;
+        if (!seen.has(sk)) {
+          comps++;
+          seen.add(sk);
+          const q = [{ r, c }];
+          let head = 0;
+          while (head < q.length) {
+            const cur = q[head++];
+            for (const [nr, nc] of [[cur.r - 1, cur.c], [cur.r + 1, cur.c], [cur.r, cur.c - 1], [cur.r, cur.c + 1]]) {
+              const nk = `${nr},${nc}`;
+              if (!isReachableCorr(nr, nc) || seen.has(nk)) continue;
+              if (isPassable(cur.r, cur.c, nr, nc)) {
+                seen.add(nk);
+                q.push({ r: nr, c: nc });
+              }
+            }
+          }
         }
       }
     }
-    let head = 0;
-    while (head < q.length) {
-      const cur = q[head++];
-      for (const [nr, nc] of [[cur.r - 1, cur.c], [cur.r + 1, cur.c], [cur.r, cur.c - 1], [cur.r, cur.c + 1]]) {
-        if (nr < 0 || nr >= gSize || nc < 0 || nc >= gSize) continue;
-        const nk = `${nr},${nc}`;
-        if (!outerReach.has(nk) && targetGrid[nr]?.[nc]?.type !== corrT) {
-          outerReach.add(nk);
-          q.push({ r: nr, c: nc });
-        }
-      }
-    }
-    for (let r = 0; r < gSize; r++) {
-      for (let c = 0; c < gSize; c++) {
-        if (targetGrid[r]?.[c]?.type !== corrT && !outerReach.has(`${r},${c}`)) {
-          return true;
-        }
-      }
-    }
-    return false;
+    return (eCnt - vCnt + comps - unitSq) > 0;
   }
 
   function detectStage3Combos(targetGrid, stageObj, counts, visited, edgeTypeFn, hasSolidWallFn, calcFootprintFn) {
@@ -538,13 +569,13 @@
             break;
           }
         }
-        // 占有枠内の専用庭に隣接
+        // 占有枠内の専用庭に遮蔽壁なしで隣接
         if (bbox) {
           for (const [dr, dc] of DIRS) {
             const nr = r + dr, nc = c + dc;
             if (nr >= bbox.minR && nr <= bbox.maxR && nc >= bbox.minC && nc <= bbox.maxC) {
               const nb = targetGrid[nr]?.[nc];
-              if (!nb || nb.type === emptyT || nb.type === gardenT) {
+              if ((!nb || nb.type === emptyT || nb.type === gardenT) && !hasSolidWallFn(r, c, nr, nc)) {
                 hasSunnySunroom = true;
                 break;
               }
@@ -565,6 +596,37 @@
       });
     }
 
+    // 外周（盤面端）に繋がる「本物の屋外空地・外構」集合を事前計算（壁内の小さな中庭抜けと区別）
+    const outerExteriorSet = new Set();
+    const isExteriorSpace = (cell) => !cell || cell.type === emptyT || cell.type === gardenT || cell.type === obsT;
+    {
+      const extQ = [];
+      for (let r = 0; r < gSize; r++) {
+        for (let c = 0; c < gSize; c++) {
+          if (r === 0 || r === gSize - 1 || c === 0 || c === gSize - 1) {
+            if (isExteriorSpace(targetGrid[r]?.[c])) {
+              const ek = `${r},${c}`;
+              outerExteriorSet.add(ek);
+              extQ.push({ r, c });
+            }
+          }
+        }
+      }
+      let head = 0;
+      while (head < extQ.length) {
+        const cur = extQ[head++];
+        for (const [dr, dc] of DIRS) {
+          const nr = cur.r + dr, nc = cur.c + dc;
+          if (nr < 0 || nr >= gSize || nc < 0 || nc >= gSize) continue;
+          const ek = `${nr},${nc}`;
+          if (!outerExteriorSet.has(ek) && isExteriorSpace(targetGrid[nr]?.[nc])) {
+            outerExteriorSet.add(ek);
+            extQ.push({ r: nr, c: nc });
+          }
+        }
+      }
+    }
+
     // 41 / 43 / 45 ガレージ系コンボ
     let hasInnerGarage = false;
     let hasGarageLife = false;
@@ -577,12 +639,14 @@
         for (const [dr, dc] of DIRS) {
           const nr = r + dr, nc = c + dc;
           if (nr < 0 || nr >= gSize || nc < 0 || nc >= gSize) {
-            touchesOutside = true;
+            if (!hasSolidWallFn(r, c, nr, nc)) touchesOutside = true;
             continue;
           }
           const nb = targetGrid[nr]?.[nc];
-          if (!nb || nb.type === emptyT || nb.type === gardenT || nb.type === obsT) {
-            touchesOutside = true;
+          if (isExteriorSpace(nb)) {
+            if (outerExteriorSet.has(`${nr},${nc}`) && !hasSolidWallFn(r, c, nr, nc)) {
+              touchesOutside = true;
+            }
             continue;
           }
           if (!rm.reachable) continue;
@@ -595,7 +659,7 @@
       }
       if (rm.reachable && touchesOutside && connEntrance) hasInnerGarage = true;
       if (rm.reachable && connLdkOrStudio) hasGarageLife = true;
-      if (!touchesOutside) hasTrappedGarage = true;
+      if (rm.reachable && !touchesOutside) hasTrappedGarage = true;
     }
     if (hasInnerGarage) {
       combos.push({
@@ -674,8 +738,9 @@
       });
     }
 
-    // 46. 究極の配信要塞（防音書斎あり ＋ 建物全体の窓数が0）
-    if (studios.size > 0 && countAllBuildingWindows(targetGrid, edgeTypeFn, hasSolidWallFn) === 0) {
+    // 46. 究極の配信要塞（到達可能な防音書斎あり ＋ 建物全体の窓数が0）
+    const hasReachableStudio = Array.from(studios.values()).some(rm => rm.reachable);
+    if (hasReachableStudio && countAllBuildingWindows(targetGrid, edgeTypeFn, hasSolidWallFn) === 0) {
       combos.push({
         name: '究極の配信要塞',
         bonus: 4.0,
@@ -805,6 +870,7 @@
     getSubtype,
     getCellStyle,
     getShortLabel,
+    hasWalkableCorridorLoop,
     detectStage3Combos,
     applyTestPreset
   };
