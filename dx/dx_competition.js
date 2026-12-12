@@ -1832,6 +1832,25 @@
     ` : '';
 
     const judgeText = (extras && extras.judgeSummary) || buildJudgeComment(res, { combos: comboList });
+    const compDef = getCompDef(res.compId);
+    const rivalGold = (res.rank !== 'gold' && compDef && global.DXRivals && typeof global.DXRivals.pickCompetitionGoldRival === 'function')
+      ? global.DXRivals.pickCompetitionGoldRival(compDef, res, `${res.compId}_${res.monthLabel || ''}_${res.totalScore}`)
+      : null;
+    const rivalGoldHtml = rivalGold ? `
+      <div class="dxc-rival-gold-box" style="border-color:${esc(rivalGold.border)}; background:${esc(rivalGold.bg)};">
+        <div class="dxc-rival-gold-head">
+          <span class="dxc-rival-gold-badge">🥇 今大会の金賞（他社）</span>
+          <span class="font-num" style="font-size:12px; font-weight:900; color:#fde047;">${rivalGold.score}点</span>
+        </div>
+        <div class="dxc-rival-gold-main">
+          <span style="font-size:18px; line-height:1;">${esc(rivalGold.rivalIcon)}</span>
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:12px; font-weight:900; color:${esc(rivalGold.color)};">${esc(rivalGold.rivalName)}『${esc(rivalGold.workTitle)}』</div>
+            <div style="font-size:10.5px; color:#cbd5e1; margin-top:2px; line-height:1.45;">${esc(rivalGold.note)} ${esc(rivalGold.motto)}</div>
+          </div>
+        </div>
+      </div>
+    ` : '';
 
     bodyEl.innerHTML = `
       <div class="dxc-award-banner dxc-award-banner--${rMeta.cls}">
@@ -1871,6 +1890,8 @@
           <strong>選外理由:</strong> ${res.failReasons.map(esc).join(' ／ ')}
         </div>
       ` : ''}
+
+      ${rivalGoldHtml}
 
       ${previewSection}
 

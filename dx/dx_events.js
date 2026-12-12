@@ -9,9 +9,65 @@
   const BAILOUT_AMOUNTS = [45.0, 90.0, 180.0, 360.0, 600.0];
   const DELIVERY_BONUS_CAPS = [12.0, 22.0, 36.0, 55.0, 80.0];
 
-  const AWARD_DESIGN_PRIZES = [20, 40, 80, 150, 250];
-  const AWARD_FUNNY_PRIZES  = [15, 30, 60, 110, 180];
-  const AWARD_PROFIT_PRIZES = [5, 10, 20, 30, 40];
+  const YEAR_END_PROFILES = {
+    easy: {
+      id: 'easy',
+      taxRate: 0.05,
+      newBuildTaxMult: 0.5,
+      vacantSurchargeMult: 1.3,
+      designMinSat: 100,
+      designMinGoodCombos: 1,
+      funnyMinCount: 1,
+      funnyMinSat: 70,
+      funnyMaxNg: 1,
+      profitMinAnnualRoi: 75,
+      prizes: {
+        design: [20, 38, 70, 120, 190],
+        funny:  [15, 28, 52, 90, 140],
+        profit: [8, 16, 30, 52, 85]
+      }
+    },
+    normal: {
+      id: 'normal',
+      taxRate: 0.08,
+      newBuildTaxMult: 0.75,
+      vacantSurchargeMult: 1.7,
+      designMinSat: 115,
+      designMinGoodCombos: 2,
+      funnyMinCount: 1,
+      funnyMinSat: 85,
+      funnyMaxNg: 0,
+      profitMinAnnualRoi: 95,
+      prizes: {
+        design: [22, 42, 70, 105, 145],
+        funny:  [12, 24, 40, 60, 85],
+        profit: [6, 14, 24, 35, 50]
+      }
+    },
+    hard: {
+      id: 'hard',
+      taxRate: 0.10,
+      newBuildTaxMult: 1.0,
+      vacantSurchargeMult: 2.0,
+      designMinSat: 125,
+      designMinGoodCombos: 3,
+      funnyMinCount: 2,
+      funnyMinSat: 95,
+      funnyMaxNg: 0,
+      profitMinAnnualRoi: 115,
+      prizes: {
+        design: [20, 35, 52, 68, 95],
+        funny:  [12, 22, 34, 45, 65],
+        profit: [8, 18, 28, 37, 55]
+      }
+    }
+  };
+
+  function getYearEndProfile(gs) {
+    const state = gs || gsRef();
+    const diff = (state && typeof state.difficulty === 'string') ? state.difficulty : 'normal';
+    return YEAR_END_PROFILES[diff] || YEAR_END_PROFILES.normal;
+  }
 
   const MARKET_DEFS = {
     spring_rush: {
@@ -34,7 +90,7 @@
       badge: '12月決算',
       title: '年末決算・アワード＆固定資産税',
       shortText: '月末に固定資産税課税＆年間間取りアワード開催！',
-      detailText: '12月末に保有物件への固定資産税（評価額の約5%：新築（築0〜2ヶ月）・受賞物件は半額、築1年以上の長期空室は1.5倍）が課税され、年間表彰アワードも開催されます。',
+      detailText: '12月末に保有物件への固定資産税（評価額の8%：受賞物件は半額、築0〜2ヶ月は25%引、長期空室は1.7倍）が課税され、1年以内の新築未受賞物件を対象とした年間表彰アワードが開催されます。',
       tone: 'amber',
       fillBonus: 0,
       bonusRateAdd: 0,
@@ -298,10 +354,20 @@
   }
 
   function calcPropertyAnnualTax(prop, gs, statsOverride) {
-    if (!prop || prop.isSold) {
-      return { tax: 0, isNewDiscount: false, isVacantSurcharge: false, isAwardDiscount: false, age: 0 };
-    }
     const state = gs || gsRef();
+    const prof = getYearEndProfile(state);
+    if (!prop || prop.isSold) {
+      return {
+        tax: 0,
+        taxRatePct: Math.round(prof.taxRate * 100),
+        newBuildTaxMult: prof.newBuildTaxMult,
+        vacantSurchargeMult: prof.vacantSurchargeMult,
+        isNewDiscount: false,
+        isVacantSurcharge: false,
+        isAwardDiscount: false,
+        age: 0
+      };
+    }
     let val = 0;
     let age = Math.max(0, ((state && state.month) || 1) - (prop.createdMonth || 1));
     let isVacant = (prop.vacantMonths || 0) > 0 || (prop.vacancyTurns || 0) > 0;
@@ -321,17 +387,20 @@
       val = bCost * Math.max(0.3, 1.0 - age * 0.02);
     }
 
-    let raw = val * 0.05;
-    const isNewDiscount = age <= 2;
-    const isVacantSurcharge = age >= 12 && isVacant;
+    let raw = val * prof.taxRate;
+    const isNewDiscount = prof.newBuildTaxMult < 1.0 && age <= 2;
+    const isVacantSurcharge = age >= 12 && isVacant && prof.vacantSurchargeMult > 1.0;
     const isAwardDiscount = (prop.awardCount || 0) > 0;
 
-    if (isNewDiscount) raw *= 0.5;
-    if (isVacantSurcharge) raw *= 1.5;
+    if (isNewDiscount) raw *= prof.newBuildTaxMult;
+    if (isVacantSurcharge) raw *= prof.vacantSurchargeMult;
     if (isAwardDiscount) raw *= 0.5;
 
     return {
       tax: Math.max(0.5, Math.round(raw * 10) / 10),
+      taxRatePct: Math.round(prof.taxRate * 100),
+      newBuildTaxMult: prof.newBuildTaxMult,
+      vacantSurchargeMult: prof.vacantSurchargeMult,
       isNewDiscount,
       isVacantSurcharge,
       isAwardDiscount,
@@ -400,118 +469,208 @@
     });
   }
 
+  function buildRivalAwardEntry(category, categoryLabel, criteriaText, yearNum, lv) {
+    const rivalRes = (global.DXRivals && typeof global.DXRivals.pickAwardRivalWinner === 'function')
+      ? global.DXRivals.pickAwardRivalWinner(category, { yearNum, officeLevel: lv })
+      : null;
+    if (rivalRes) {
+      return {
+        category,
+        categoryLabel,
+        isRival: true,
+        prize: 0,
+        rivalName: rivalRes.rivalName,
+        rivalIcon: rivalRes.rivalIcon,
+        specialtyLabel: rivalRes.specialtyLabel,
+        color: rivalRes.color,
+        bg: rivalRes.bg,
+        border: rivalRes.border,
+        workTitle: rivalRes.workTitle,
+        motto: rivalRes.motto,
+        criteriaText
+      };
+    }
+    return {
+      category,
+      categoryLabel,
+      isRival: true,
+      prize: 0,
+      rivalName: '他社不動産会社',
+      rivalIcon: '🏢',
+      specialtyLabel: 'ライバル企業',
+      color: '#94a3b8',
+      bg: 'rgba(148, 163, 184, 0.14)',
+      border: 'rgba(148, 163, 184, 0.35)',
+      workTitle: '基準クリア建築プラン',
+      motto: '「来年こそ負けない間取りで勝負しましょう！」',
+      criteriaText
+    };
+  }
+
+  function applyAwardWinBuff(prop, badgeLabel) {
+    const isFirstWin = !(prop.awardCount > 0);
+    prop.awardCount = (prop.awardCount || 0) + 1;
+    if (!prop.awardBadge) prop.awardBadge = badgeLabel;
+    if (isFirstWin) {
+      prop.rent = Math.round((prop.rent || 0) * 1.10 * 10) / 10;
+    }
+    return isFirstWin;
+  }
+
   function evaluateYearEndAwards(gs, finishedMonth) {
     const state = gs || gsRef();
     const ev = ensureEventsState(state);
+    const prof = getYearEndProfile(state);
     const props = (state && Array.isArray(state.properties)) ? state.properties.filter(p => p && !p.isSold) : [];
-    if (props.length === 0) return null;
 
     const lv = getOfficeLevel(state);
     const yearNum = Math.max(1, Math.round(finishedMonth / 12));
-    const scored = props.map(p => {
-      const st = deps.calcPropertyStats ? deps.calcPropertyStats(p) : { satisfaction: 100, goodCombos: 0, badCombos: 0 };
+    const fMap = (typeof FUNNY_LAYOUT_PROPS !== 'undefined') ? FUNNY_LAYOUT_PROPS : (global.FUNNY_LAYOUT_PROPS || {});
+
+    // 対象限定: 12ヶ月以内（今年の新築）かつ未受賞の保有物件のみ
+    const eligible = props.filter(p => {
+      const age = Math.max(0, finishedMonth - (p.createdMonth || 1));
+      return age < 12 && !(p.awardCount > 0);
+    });
+
+    const scored = eligible.map(p => {
+      const st = deps.calcPropertyStats ? deps.calcPropertyStats(p) : { satisfaction: 100, isVacant: false, netMonthlyProfit: 0 };
       const goodC = p.goodCombos || 0;
       const badC = p.badCombos || 0;
       const designScore = (st.satisfaction || 100) + goodC * 6 - badC * 30;
-      const funny = isFunnyProperty(p);
-      const fMap = (typeof FUNNY_LAYOUT_PROPS !== 'undefined') ? FUNNY_LAYOUT_PROPS : (global.FUNNY_LAYOUT_PROPS || {});
-      const fNames = funny
+      const fNames = Array.isArray(p.combosList)
         ? p.combosList.map(c => (typeof c === 'string' ? c : (c && c.name))).filter(n => isFunnyComboName(n, fMap))
         : [];
-      const profitScore = Math.round(((p.earnedRent || 0) - (p.paidMaint || 0)) * 10) / 10;
-      return { prop: p, stats: st, designScore, funny, fNames, profitScore };
+      const investCost = Math.max(20, Number(p.totalCost) || Number(p.baseCost) || 40);
+      const monthlyProfit = (typeof st.netMonthlyProfit === 'number')
+        ? st.netMonthlyProfit
+        : ((Number(p.rent) || 0) - (Number(st.maintCost) || 0));
+      const annualRoiPct = st.isVacant ? 0 : Math.round(((monthlyProfit * 12) / investCost) * 100);
+      return { prop: p, stats: st, goodC, badC, designScore, fNames, investCost, monthlyProfit, annualRoiPct };
     });
 
     const awards = [];
     let totalPrize = 0;
+    let playerWins = 0;
+    let rivalWins = 0;
 
-    // 1. 年間最優秀設計賞（NGコンボなし & 満足度95%以上対象）
-    const designCands = scored.filter(x => (x.prop.badCombos || 0) === 0 && (x.stats.satisfaction || 0) >= 95);
+    // 1. 年間最優秀設計賞（今年新築＆未受賞＆入居中＆NGなし＆満足度・良コンボ基準達成）
+    const designCriteria = `今年新築(未受賞)・入居中・NGなし・満足度${prof.designMinSat}%+・良コンボ${prof.designMinGoodCombos}個+`;
+    const designCands = scored.filter(x =>
+      !x.stats.isVacant &&
+      x.badC === 0 &&
+      (x.stats.satisfaction || 0) >= prof.designMinSat &&
+      x.goodC >= prof.designMinGoodCombos
+    );
     designCands.sort((a, b) => (b.designScore - a.designScore) || ((b.prop.createdMonth || 0) - (a.prop.createdMonth || 0)));
     const designWin = designCands[0] || null;
     if (designWin) {
-      const prize = AWARD_DESIGN_PRIZES[lv] || 20;
+      const prize = (prof.prizes.design && prof.prizes.design[lv]) || 22;
       totalPrize += prize;
-      const isFirstWin = !(designWin.prop.awardCount > 0);
-      designWin.prop.awardCount = (designWin.prop.awardCount || 0) + 1;
-      designWin.prop.awardBadge = `🏆${yearNum}年目設計賞`;
-      if (isFirstWin) {
-        designWin.prop.rent = Math.round((designWin.prop.rent || 0) * 1.10 * 10) / 10;
-      }
+      playerWins++;
+      const isFirstWin = applyAwardWinBuff(designWin.prop, `🏆${yearNum}年目設計賞`);
       awards.push({
         category: 'design',
         categoryLabel: '👑 年間最優秀設計賞',
+        isRival: false,
         prize,
         firstTimeBuff: isFirstWin,
         propNo: designWin.prop.propertyNo || 1,
         propId: designWin.prop.id,
         clientType: designWin.prop.clientTypeBadge || designWin.prop.clientType || '',
-        subInfo: `満足度 ${designWin.stats.satisfaction}%・王道/立地コンボ ${designWin.prop.goodCombos || 0}個`,
+        subInfo: `満足度 ${designWin.stats.satisfaction}%・良コンボ ${designWin.goodC}個`,
         propertyGrid: designWin.prop.propertyGrid || null,
         location: designWin.prop.location || null,
         combosList: designWin.prop.combosList || [],
         isClear: designWin.prop.isClear
       });
+    } else {
+      rivalWins++;
+      awards.push(buildRivalAwardEntry('design', '👑 年間最優秀設計賞', designCriteria, yearNum, lv));
     }
 
-    // 2. ベスト珍間取り賞
-    const funnyCands = scored.filter(x => x.funny);
+    // 2. ベスト珍間取り賞（今年新築＆未受賞＆入居中＆珍コンボ数・満足度・NG上限基準達成）
+    const funnyNgText = prof.funnyMaxNg === 0 ? 'NGなし・' : '';
+    const funnyCriteria = `今年新築(未受賞)・入居中・${funnyNgText}満足度${prof.funnyMinSat}%+・珍コンボ${prof.funnyMinCount}種+`;
+    const funnyCands = scored.filter(x =>
+      !x.stats.isVacant &&
+      x.fNames.length >= prof.funnyMinCount &&
+      x.badC <= prof.funnyMaxNg &&
+      (x.stats.satisfaction || 0) >= prof.funnyMinSat
+    );
     funnyCands.sort((a, b) => (b.fNames.length - a.fNames.length) || (b.stats.satisfaction - a.stats.satisfaction));
     const funnyWin = funnyCands[0] || null;
     if (funnyWin) {
-      const prize = AWARD_FUNNY_PRIZES[lv] || 15;
+      const prize = (prof.prizes.funny && prof.prizes.funny[lv]) || 12;
       totalPrize += prize;
-      const isFirstWin = !(funnyWin.prop.awardCount > 0);
-      funnyWin.prop.awardCount = (funnyWin.prop.awardCount || 0) + 1;
-      if (!funnyWin.prop.awardBadge) funnyWin.prop.awardBadge = `✨${yearNum}年目珍間取り賞`;
-      if (isFirstWin) {
-        funnyWin.prop.rent = Math.round((funnyWin.prop.rent || 0) * 1.10 * 10) / 10;
-      }
+      playerWins++;
+      const isFirstWin = applyAwardWinBuff(funnyWin.prop, `✨${yearNum}年目珍間取り賞`);
       awards.push({
         category: 'funny',
         categoryLabel: '✨ ベスト珍間取り賞',
+        isRival: false,
         prize,
         firstTimeBuff: isFirstWin,
         propNo: funnyWin.prop.propertyNo || 1,
         propId: funnyWin.prop.id,
         clientType: funnyWin.prop.clientTypeBadge || '',
-        subInfo: `注目コンボ: ${funnyWin.fNames.slice(0, 2).join('・')}`,
+        subInfo: `注目コンボ: ${funnyWin.fNames.slice(0, 2).join('・')} (満足度 ${funnyWin.stats.satisfaction}%)`,
         propertyGrid: funnyWin.prop.propertyGrid || null,
         location: funnyWin.prop.location || null,
         combosList: funnyWin.prop.combosList || [],
         isClear: funnyWin.prop.isClear
       });
+    } else {
+      rivalWins++;
+      awards.push(buildRivalAwardEntry('funny', '✨ ベスト珍間取り賞', funnyCriteria, yearNum, lv));
     }
 
-    // 3. 年間トップ収益賞
-    const profitCands = [...scored].filter(x => x.profitScore > 0);
-    profitCands.sort((a, b) => b.profitScore - a.profitScore);
+    // 3. 年間トップ収益賞（今年新築＆未受賞＆入居中＆NGなし＆年換算ROI基準達成）
+    const profitCriteria = `今年新築(未受賞)・入居中・NGなし・年換算ROI ${prof.profitMinAnnualRoi}%+`;
+    const profitCands = scored.filter(x =>
+      !x.stats.isVacant &&
+      x.badC === 0 &&
+      x.monthlyProfit > 0 &&
+      x.annualRoiPct >= prof.profitMinAnnualRoi
+    );
+    profitCands.sort((a, b) => (b.annualRoiPct - a.annualRoiPct) || (b.monthlyProfit - a.monthlyProfit));
     const profitWin = profitCands[0] || null;
     if (profitWin) {
-      const prize = AWARD_PROFIT_PRIZES[lv] || 5;
+      const prize = (prof.prizes.profit && prof.prizes.profit[lv]) || 6;
       totalPrize += prize;
+      playerWins++;
+      const isFirstWin = applyAwardWinBuff(profitWin.prop, `💰${yearNum}年目収益賞`);
       awards.push({
         category: 'profit',
         categoryLabel: '💰 年間トップ収益賞',
+        isRival: false,
         prize,
-        firstTimeBuff: false,
+        firstTimeBuff: isFirstWin,
         propNo: profitWin.prop.propertyNo || 1,
         propId: profitWin.prop.id,
         clientType: profitWin.prop.clientTypeBadge || '',
-        subInfo: `累計実質収益 +${profitWin.profitScore.toFixed(1)}万`,
+        subInfo: `年換算ROI ${profitWin.annualRoiPct}% (月純利益 +${profitWin.monthlyProfit.toFixed(1)}万 / 投資 ${profitWin.investCost.toFixed(1)}万)`,
         propertyGrid: profitWin.prop.propertyGrid || null,
         location: profitWin.prop.location || null,
         combosList: profitWin.prop.combosList || [],
         isClear: profitWin.prop.isClear
       });
+    } else {
+      rivalWins++;
+      awards.push(buildRivalAwardEntry('profit', '💰 年間トップ収益賞', profitCriteria, yearNum, lv));
     }
 
-    if (awards.length === 0) return null;
-
-    state.funds = Math.round(((state.funds || 0) + totalPrize) * 10) / 10;
-    const result = { yearNum, awards, totalPrize };
+    if (totalPrize > 0) {
+      state.funds = Math.round(((state.funds || 0) + totalPrize) * 10) / 10;
+    }
+    const result = { yearNum, awards, totalPrize, playerWins, rivalWins };
     ev.pendingAward = result;
-    ev.awardHistory.push({ yearNum, totalPrize, categories: awards.map(a => a.category) });
+    ev.awardHistory.push({
+      yearNum,
+      totalPrize,
+      playerWins,
+      categories: awards.filter(a => !a.isRival).map(a => a.category)
+    });
     return result;
   }
 
@@ -786,29 +945,53 @@
 
   function showAwardModal(awardData, onDone) {
     const el = ensureModalRoot('dx-award-modal');
-    const cardsHtml = awardData.awards.map((a, idx) => `
-      <div class="dx-award-card">
-        <canvas id="dx-award-cv-${idx}" class="dx-award-thumb" width="84" height="84"></canvas>
-        <div class="dx-award-info">
-          <div class="dx-award-cat">${escHtml(a.categoryLabel)}</div>
-          <div class="dx-award-prop">物件 No.${a.propNo}</div>
-          <div class="dx-award-sub">${escHtml(a.subInfo)}</div>
-          <div class="dx-award-prize">
-            <span>賞金 <strong>+${a.prize}万</strong></span>
-            ${a.firstTimeBuff ? '<span class="dx-award-buff">家賃永久+10%・税半額!</span>' : ''}
+    const cardsHtml = awardData.awards.map((a, idx) => {
+      if (a.isRival) {
+        return `
+          <div class="dx-award-card dx-award-card--rival" style="border-color:${escHtml(a.border || 'rgba(148,163,184,0.35)')};">
+            <div class="dx-award-rival-emblem" style="background:${escHtml(a.bg || 'rgba(148,163,184,0.14)')}; border-color:${escHtml(a.border || 'rgba(148,163,184,0.35)')};">
+              <span style="font-size:24px; line-height:1;">${escHtml(a.rivalIcon || '🏢')}</span>
+              <span class="dx-award-rival-tag" style="color:${escHtml(a.color || '#cbd5e1')};">他社受賞</span>
+            </div>
+            <div class="dx-award-info">
+              <div class="dx-award-cat" style="color:#94a3b8;">${escHtml(a.categoryLabel)}</div>
+              <div class="dx-award-prop" style="color:${escHtml(a.color || '#e2e8f0')};">${escHtml(a.rivalName)}『${escHtml(a.workTitle)}』</div>
+              <div class="dx-award-sub" style="color:#cbd5e1;">${escHtml(a.motto || '')}</div>
+              <div class="dx-award-criteria">自社選出条件: ${escHtml(a.criteriaText || '')}</div>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="dx-award-card">
+          <canvas id="dx-award-cv-${idx}" class="dx-award-thumb" width="84" height="84"></canvas>
+          <div class="dx-award-info">
+            <div class="dx-award-cat">${escHtml(a.categoryLabel)}</div>
+            <div class="dx-award-prop">自社 物件 No.${a.propNo}</div>
+            <div class="dx-award-sub">${escHtml(a.subInfo)}</div>
+            <div class="dx-award-prize">
+              <span>賞金 <strong>+${a.prize}万</strong></span>
+              ${a.firstTimeBuff ? '<span class="dx-award-buff">家賃永久+10%・税半額!</span>' : '<span class="dx-award-buff" style="opacity:0.85;">今年すでに受賞バフ獲得済</span>'}
+            </div>
           </div>
         </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
+
+    const playerWins = awardData.playerWins !== undefined ? awardData.playerWins : awardData.awards.filter(a => !a.isRival).length;
+    const summaryText = playerWins > 0
+      ? `自社は <strong>${playerWins}部門</strong> で受賞！賞金合計 <strong style="color:#fde047;">+${awardData.totalPrize}万円</strong> を獲得しました。`
+      : `今年の自社物件は基準に届かず、<strong style="color:#fca5a5;">他社が全3部門を独占</strong>しました。次年度は受賞条件を意識した新築で巻き返しましょう！`;
 
     el.innerHTML = `
       <div class="mission-card dx-ev-modal dx-ev-modal--award">
         <div class="dx-ev-head">
           <span class="dx-ev-pill dx-ev-pill--gold">🏆 YEAR-END AWARD</span>
+          <span style="font-size:10.5px; color:#cbd5e1; font-weight:700;">対象: 今年の新築(1年以内)・未受賞物件</span>
         </div>
         <h3 class="dx-ev-title">第${awardData.yearNum}回 マドリ・オブ・ザ・イヤー</h3>
         <p class="dx-ev-body" style="margin-bottom:10px;">
-          今年度の活躍物件を表彰します！賞金合計 <strong style="color:#fde047;">+${awardData.totalPrize}万円</strong> を獲得しました。
+          ${summaryText}
         </p>
         <div class="dx-award-list">${cardsHtml}</div>
         <button id="btn-dx-award-ok" type="button" class="btn btn-amber" style="width:100%; justify-content:center; padding:11px; font-weight:900; margin-top:10px;">
@@ -818,13 +1001,15 @@
     `;
     el.style.display = 'flex';
     awardData.awards.forEach((a, idx) => {
-      renderMiniAwardCanvas(document.getElementById(`dx-award-cv-${idx}`), a);
+      if (!a.isRival) {
+        renderMiniAwardCanvas(document.getElementById(`dx-award-cv-${idx}`), a);
+      }
     });
-    if (deps.playSound) deps.playSound('combo');
+    if (deps.playSound) deps.playSound(playerWins > 0 ? 'combo' : 'tap');
 
     document.getElementById('btn-dx-award-ok').onclick = () => {
       if (deps.initAudio) deps.initAudio();
-      if (deps.playSound) deps.playSound('coin');
+      if (deps.playSound) deps.playSound(playerWins > 0 ? 'coin' : 'tap');
       el.style.display = 'none';
       if (deps.saveGame) deps.saveGame();
       if (deps.updateHomeUI) deps.updateHomeUI();
@@ -937,12 +1122,20 @@
 
   function openMarketDetailModal(gs) {
     const state = gs || gsRef();
+    const prof = getYearEndProfile(state);
     const ev = ensureEventsState(state);
     const mDef = getActiveMarketDef(state);
     const taxInfo = calcYearEndPropertyTax(state);
     const offCost = getOfficeMonthlyCost(state);
     const lv = getOfficeLevel(state);
     const bailUsed = ev ? ev.bailoutUsedRanks.includes(lv) : false;
+    const taxRatePct = Math.round(prof.taxRate * 100);
+    const newBuildNote = prof.newBuildTaxMult < 1.0
+      ? `築0〜2ヶ月は${Math.round((1 - prof.newBuildTaxMult) * 100)}%引・`
+      : '新築割引なし・';
+    const marketDetail = (mDef && mDef.id === 'year_end_tax')
+      ? `12月末に保有物件への固定資産税（評価額の${taxRatePct}%：受賞物件は半額、${newBuildNote}築1年以上の長期空室は${prof.vacantSurchargeMult}倍）が課税され、1年以内の新築未受賞物件を対象とした年間表彰アワードも開催されます。`
+      : (mDef ? mDef.detailText : '特別な市況変動はありません。物件の質の追求や開発投資を計画的に進めましょう。');
 
     const el = ensureModalRoot('dx-market-detail-modal');
     el.innerHTML = `
@@ -955,7 +1148,7 @@
             ${mDef ? `${escHtml(mDef.icon)} ${escHtml(mDef.title)}` : '🌤️ 通常の安定した不動産市況'}
           </div>
           <div style="font-size:11px; color:#cbd5e1; line-height:1.5;">
-            ${mDef ? escHtml(mDef.detailText) : '特別な市況変動はありません。物件の質の追求や開発投資を計画的に進めましょう。'}
+            ${escHtml(marketDetail)}
           </div>
         </div>
         <div class="dx-ev-stat-box">
@@ -984,7 +1177,7 @@
             </div>
           ` : ''}
         </div>
-        <p class="dx-ev-note">固定資産税は毎年12月末に評価額の約5%が課税されます（築0〜2ヶ月＆受賞物件は半額、築1年以上の空室は1.5倍）。</p>
+        <p class="dx-ev-note">固定資産税は毎年12月末に評価額の${taxRatePct}%が課税されます（受賞物件は半額・${newBuildNote}築1年以上の空室は${prof.vacantSurchargeMult}倍）。</p>
         <button id="btn-dx-market-close" type="button" class="btn btn-slate" style="width:100%; justify-content:center; padding:10px; font-weight:bold;">
           閉じる
         </button>
@@ -1123,6 +1316,8 @@
     init,
     OFFICE_MONTHLY_COSTS,
     BAILOUT_AMOUNTS,
+    YEAR_END_PROFILES,
+    getYearEndProfile,
     MARKET_DEFS,
     ensureEventsState,
     getOfficeMonthlyCost,
