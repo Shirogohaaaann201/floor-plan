@@ -1423,12 +1423,28 @@
     return { main:'ユニークな間取りが生み出す、\n他にはない暮らし方', sub:'【特選物件】' };
   }
 
+  /** 依頼の画面表示テキストを依頼主コメント向けの自然な表現に整形する */
+  function formatReqForComment(req) {
+    if (!req) return '';
+    const byId = {
+      reach: '全部屋への動線',
+      reno_no_ng: '間取りの欠陥解消',
+      reno_no_ub: '風呂・トイレ別'
+    };
+    if (req.id && byId[req.id]) return byId[req.id];
+    return String(req.text || '').replace(new RegExp('\\s*\\([^)]*\\)', 'g'), '').trim();
+  }
+
   function genComment(counts, combos, optSatisfiedCount, satisfaction, satisfiedReqs, unmetReqs, stageObj) {
     const st = stageObj || null;
     const cc = (st && st.customCombo) ? st.customCombo : null;
     const isOrig = !st || st.isOriginalTenant !== false;
     const isInv = (name) => Boolean(isOrig && cc && cc.isNegativeInversion && cc.name === name);
     const hasName = (name) => combos.some(c => c && c.name === name);
+    const unmetList = Array.isArray(unmetReqs) ? unmetReqs.filter(Boolean) : [];
+    const unmetLabels = unmetList.map(formatReqForComment).filter(Boolean);
+    const firstUnmet = unmetLabels[0] || '';
+    const hasMultiUnmet = unmetLabels.length >= 2;
 
     // 0. 基礎設備欠陥（トイレ・風呂）へのリアクション
     if (!counts.hasToilet) {
@@ -1444,9 +1460,13 @@
     if (counts.unreachable > 0 && isOrig && cc && cc.allowUnreachable) {
       return '完璧です…！誰にも踏み込まれない闇の密室を用意していただけて最高ですよ…！';
     }
-    // 1.5 UB妥協（BT別要望があったのにUBだった場合）
-    if (st && st.requests && st.requests.some(r => r.id === 'btsep') && !counts.isBtSeparated && counts.unitBathCount > 0) {
-      if (satisfaction >= 75) {
+    // 1.5 UB妥協（BT別要望のみがUBで未達かつ満足度75〜99%の場合）
+    if (
+      st && st.requests && st.requests.some(r => r.id === 'btsep' || r.id === 'reno_no_ub') &&
+      !counts.isBtSeparated && counts.unitBathCount > 0 &&
+      unmetList.every(r => r.id === 'btsep' || r.id === 'reno_no_ub')
+    ) {
+      if (satisfaction >= 75 && satisfaction < 100) {
         return 'ユニットバスなのは少し妥協ですが、その他の間取りは希望通りで悪くないお部屋ですね！';
       }
     }
@@ -1470,7 +1490,7 @@
       return '大通り沿いの道路側に居室の窓が向いているので、昼夜の車の走行音が少し気になります…。';
     }
     // 2. ユニークコンボ・特殊設計へのリアクション（満足度低下・未達がある場合は過剰に褒めない）
-    const canPraiseCombo = satisfaction >= 75 && (!unmetReqs || unmetReqs.length === 0);
+    const canPraiseCombo = satisfaction >= 75 && unmetList.length === 0;
     if (hasName('もはや公園'))
       return '庭が広すぎて…これ、家というより近所の児童公園じゃないですか！？草むしりだけで一日が終わっちゃいそうです！';
     if (hasName('ガラス張りハウス'))
@@ -1498,32 +1518,48 @@
 
     // 3. 満足度別・要望達成状況に応じた依頼人の生の声
     if (satisfaction >= 100) {
+      if (firstUnmet) {
+        const prefix = hasMultiUnmet
+          ? `「${firstUnmet}」など叶わなかった希望もありますが、`
+          : `「${firstUnmet}」が叶わなかった点だけは惜しいですが、`;
+        const suffix = optSatisfiedCount > 0
+          ? '追加のこだわりや工夫が素晴らしすぎて大満足です！'
+          : 'それ以上の魅力が詰まった素敵な間取りで大満足です！';
+        return prefix + suffix;
+      }
       if (optSatisfiedCount > 0) {
         return '私の希望をすべて叶えてくれた上に、追加のこだわりまで完璧です！これ以上ない理想のマイホームになりました！';
       }
       return 'うわあ、素晴らしいです！間取りも動線も希望通りで、今日からここに住めると思うと本当にワクワクします！';
     }
     if (satisfaction >= 90) {
-      if (!unmetReqs || unmetReqs.length === 0) {
+      if (!firstUnmet) {
         return '希望通りの暮らしやすそうなお部屋を作ってくださり感謝しています！とても快適に暮らせそうです。';
       }
-      return '細かい点を除けば十分すぎるほど素敵なお部屋です！大切に使わせていただきますね。';
+      const head = hasMultiUnmet
+        ? `「${firstUnmet}」など叶わなかった点は少し惜しいですが、`
+        : `「${firstUnmet}」が叶わなかった点は少し惜しいですが、`;
+      return `${head}それを除けば十分すぎるほど素敵なお部屋です！大切に使わせていただきますね。`;
     }
     if (satisfaction >= 75) {
-      if (unmetReqs && unmetReqs.length > 0) {
-        return `「${unmetReqs[0].text}」が叶わなかったのは少し惜しいですが、全体としては悪くない間取りだと思います。`;
+      if (firstUnmet) {
+        return hasMultiUnmet
+          ? `「${firstUnmet}」などいくつか叶わなかったのは惜しいですが、全体としては悪くない間取りだと思います。`
+          : `「${firstUnmet}」が叶わなかったのは少し惜しいですが、全体としては悪くない間取りだと思います。`;
       }
       return '敷地の使い方や配置で少し悩ましいところもありますが、概ね希望通りですし、納得して暮らせそうです。';
     }
     if (satisfaction >= 50) {
-      if (unmetReqs && unmetReqs.length > 0) {
-        return `希望していた「${unmetReqs[0].text}」が入っていないのは正直残念ですが…生活はできるので今回は妥協して住んでみます。`;
+      if (firstUnmet) {
+        const suffix = hasMultiUnmet ? 'など' : '';
+        return `希望していた「${firstUnmet}」${suffix}が叶っていないのは正直残念ですが…生活はできるので今回は妥協して住んでみます。`;
       }
       return '少し住みづらそうな気もしますが…まあ敷地の形や予算のこともありますし、工夫して暮らしてみます。';
     }
     // 50%未満 (不満)
-    if (unmetReqs && unmetReqs.length > 0) {
-      return `私の出した「${unmetReqs[0].text}」などの希望、ちゃんと確認していただけましたか…？この間取りで暮らすのは正直厳しいです…`;
+    if (firstUnmet) {
+      const hopePhrase = hasMultiUnmet ? 'などの希望' : 'という希望';
+      return `私の出した「${firstUnmet}」${hopePhrase}、ちゃんと確認していただけましたか…？この間取りで暮らすのは正直厳しいです…`;
     }
     return 'うーん…敷地活用と間取りのバランスが希望とかなりかけ離れていて、正直不満が残る結果です…';
   }
