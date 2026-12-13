@@ -12,6 +12,54 @@
     { dr: 0, dc: 1 }
   ];
 
+  // 各家具の「立面立ち上がり高さ(Z分：スプライト上端から底面の北端までのpx数)」(48px基準)
+  // これにより北壁寄せ時に鏡・TV画面・背板・棚上部が北壁に寄り、家具底面の北端が壁の生え際(y=0)に揃う
+  const NORTH_BASE_INSET = {
+    furn_tokonoma: 16,
+    furn_closet_rack_north: 14,
+    furn_closet_rack: 14,
+    furn_tv_north: 13,
+    furn_tv: 13,
+    furn_gear_rack: 11,
+    furn_fridge_north: 12,
+    furn_fridge: 12,
+    furn_stream_desk: 10,
+    furn_bookshelf_north: 10,
+    furn_bookshelf: 10,
+    furn_rack_steel_north: 10,
+    furn_rack_steel: 10,
+    furn_washbasin_north: 10,
+    furn_washbasin: 10,
+    furn_drum_washer: 10,
+    furn_drum_washer_north: 10,
+    furn_washer_north: 8,
+    furn_washer: 8,
+    furn_shoesbox: 8,
+    furn_watansu: 8,
+    furn_shoesbox_slim_north: 7,
+    furn_shoesbox_slim: 7,
+    furn_sofa: 7,
+    furn_kids_bed: 7,
+    furn_bed_s_north: 6,
+    furn_bed_s: 6,
+    furn_bed_w: 6,
+    furn_kitchen: 6,
+    furn_desk: 6,
+    furn_gaming_desk: 6,
+    furn_book_desk: 6,
+    furn_toilet: 6,
+    furn_toilet_north: 6,
+    furn_tool_bench: 6,
+    furn_toy_box: 6,
+    furn_bath_tub: 5,
+    furn_ub: 5
+  };
+
+  // 2.5D立体壁の高さ（各セル上/-Y方向へ立ち上げる）
+  function get25DWallHeight(cs) {
+    return Math.max(9, Math.round(cs * 0.40));
+  }
+
   // スピード設定の保存
   let tourSpeed = 1;
   try {
@@ -2572,6 +2620,15 @@
          (c2_cell?.type === T.CLOSET && (c1_cell?.type === T.ROOM || c1_cell?.type === T.TOILET)))
       );
 
+      const fnEdge = typeof edgeType === 'function' ? edgeType : null;
+      const wallH25 = get25DWallHeight(cs);
+      const hasNorthEdge = (ori === 'v' && enable25DWalls) && (
+        safeEdgeType(targetGrid, r1 - 1, c1, r1, c1, fnEdge) !== E.NONE ||
+        safeEdgeType(targetGrid, r1 - 1, c2, r1, c2, fnEdge) !== E.NONE
+      );
+      const vPostTop = hasNorthEdge ? (wallH25 + 2) : post;
+      const vPostBot = hasNorthEdge ? Math.max(3, Math.round(halfT)) : post;
+
       // 1) 両端の壁スタブ（2パスで壁角をシームレス接続）
       if (pass === 'all' || pass === 'base') {
         ctx.fillStyle = borderCol;
@@ -2579,8 +2636,8 @@
           ctx.fillRect(x1 - halfT, y1 - halfT, post + halfT, wallThick);
           ctx.fillRect(x2 - post, y1 - halfT, post + halfT, wallThick);
         } else {
-          ctx.fillRect(x1 - halfT, y1 - halfT, wallThick, post + halfT);
-          ctx.fillRect(x1 - halfT, y2 - post, wallThick, post + halfT);
+          ctx.fillRect(x1 - halfT, y1 - halfT, wallThick, vPostTop + halfT);
+          ctx.fillRect(x1 - halfT, y2 - vPostBot, wallThick, vPostBot + halfT);
         }
       }
       if (pass === 'all' || pass === 'top') {
@@ -2594,12 +2651,12 @@
             ctx.fillRect(x2 - post + inset, y1 - halfT + inset, Math.max(1, post + halfT - inset * 2), 1);
           }
         } else {
-          ctx.fillRect(x1 - halfT + inset, y1 - halfT + inset, coreThick, Math.max(1, post + halfT - inset * 2));
-          ctx.fillRect(x1 - halfT + inset, y2 - post + inset, coreThick, Math.max(1, post + halfT - inset * 2));
+          ctx.fillRect(x1 - halfT + inset, y1 - halfT + inset, coreThick, Math.max(1, vPostTop + halfT - inset * 2));
+          ctx.fillRect(x1 - halfT + inset, y2 - vPostBot + inset, coreThick, Math.max(1, vPostBot + halfT - inset * 2));
           if (wallThick >= 4) {
             ctx.fillStyle = '#334155';
-            ctx.fillRect(x1 - halfT + inset, y1 - halfT + inset, 1, Math.max(1, post + halfT - inset * 2));
-            ctx.fillRect(x1 - halfT + inset, y2 - post + inset, 1, Math.max(1, post + halfT - inset * 2));
+            ctx.fillRect(x1 - halfT + inset, y1 - halfT + inset, 1, Math.max(1, vPostTop + halfT - inset * 2));
+            ctx.fillRect(x1 - halfT + inset, y2 - vPostBot + inset, 1, Math.max(1, vPostBot + halfT - inset * 2));
           }
         }
 
@@ -2663,27 +2720,28 @@
           // 2.5D 時は draw25DWallsAndDeco が開口奥床・敷居・各種扉を描画
         } else {
           // 縦辺 (ori === 'v')
-          const gy1 = y1 + post;
-          const gy2 = y2 - post;
+          const gy1 = y1 + vPostTop;
+          const gy2 = y2 - vPostBot;
+          const gapV = Math.max(4, gy2 - gy1);
           ctx.fillStyle = isBathDoor ? '#475569' : '#78350f';
           ctx.fillRect(x1 - halfT, gy1 - 1, wallThick, 2);
           ctx.fillRect(x1 - halfT, gy2 - 1, wallThick, 2);
 
           if (isWashitsu) {
-            drawSlidingDoorPanelsV(ctx, x1, gy1, gap, wallThick, SLIDE_THEME_FUSUMA);
+            drawSlidingDoorPanelsV(ctx, x1, gy1, gapV, wallThick, SLIDE_THEME_FUSUMA);
           } else if (doorKind === 'bath_slide') {
-            drawSlidingDoorPanelsV(ctx, x1, gy1, gap, wallThick, SLIDE_THEME_BATH);
+            drawSlidingDoorPanelsV(ctx, x1, gy1, gapV, wallThick, SLIDE_THEME_BATH);
           } else if (doorKind === 'bath_fold') {
             ctx.fillStyle = '#94a3b8';
-            ctx.fillRect(x1 - 1, gy1, 2, gap);
+            ctx.fillRect(x1 - 1, gy1, 2, gapV);
             const rMin = Math.min(r1, r2), cMin = Math.min(c1, c2);
             const sw = doorPlan?.vDoors?.get(`${rMin},${cMin}`) || { dirX: 1, hingeAt: 'top' };
             const bx = x1 + (sw.dirX > 0 ? 1 : -1);
             const sy = sw.hingeAt === 'bottom' ? -1 : 1;
             const hy0 = sw.hingeAt === 'bottom' ? (gy2 - 1) : (gy1 + 1);
-            const span = Math.min(Math.max(5, gap - 2), Math.max(6, Math.round(gap * 0.68)));
+            const span = Math.min(Math.max(5, gapV - 2), Math.max(6, Math.round(gapV * 0.68)));
             const stepY = span / 3;
-            const foldD = Math.max(3, Math.round(gap * 0.34));
+            const foldD = Math.max(3, Math.round(gapV * 0.34));
             const inD = Math.max(1, Math.round(foldD * 0.15));
             const pts = [
               { x: bx, y: hy0 },
@@ -2699,7 +2757,7 @@
             }
           } else {
             ctx.fillStyle = 'rgba(146, 64, 14, 0.45)';
-            ctx.fillRect(x1 - 1, gy1, 2, gap);
+            ctx.fillRect(x1 - 1, gy1, 2, gapV);
             const rMin = Math.min(r1, r2), cMin = Math.min(c1, c2);
             const sw = doorPlan?.vDoors?.get(`${rMin},${cMin}`) || { dirX: 1, hingeAt: 'top' };
             const hx = x1 + (sw.dirX > 0 ? 1 : -1);
@@ -2708,7 +2766,7 @@
             } else {
               const hy = sw.hingeAt === 'bottom' ? (gy2 - 1) : (gy1 + 1);
               const dirY = sw.hingeAt === 'bottom' ? -1 : 1;
-              const doorR = Math.max(5, gap - 2);
+              const doorR = Math.max(5, gapV - 2);
               const openAng = 0.24 * Math.PI;
               drawAngledDoorLeaf(
                 ctx, hx, hy,
@@ -2824,17 +2882,26 @@
     PixelAssets.drawSprite(ctx, 'floor_corridor', x, y, cs, cs);
 
     ctx.save();
+    const wallH25 = enable25DWalls ? get25DWallHeight(cs) : 0;
+    const rawT25 = Math.round(cs * 0.15);
+    const halfT25 = Math.max(4, rawT25 % 2 === 0 ? rawT25 : rawT25 + 1) / 2;
+
     // 土間領域（外側の約42%）＋ 上がり框ライン（木材段差）
     let dx = x, dy = y, dw = cs, dh = cs;
     let kx = x, ky = y, kw = cs, kh = Math.max(2, Math.round(cs * 0.08));
     if (dir === 'bottom') {
-      dh = Math.round(cs * 0.40);
-      dy = y + cs - dh;
-      ky = dy - kh;
+      if (enable25DWalls) {
+        dh = Math.round(cs * 0.35);
+        dy = y + cs - wallH25 - dh;
+        ky = dy - kh;
+      } else {
+        dh = Math.round(cs * 0.40);
+        dy = y + cs - dh;
+        ky = dy - kh;
+      }
     } else if (dir === 'top') {
-      const topOffset = enable25DWalls ? Math.round(cs * 0.34) : 0;
       dh = Math.round(cs * 0.34);
-      dy = y + topOffset;
+      dy = y;
       ky = dy + dh;
     } else if (dir === 'left') {
       dw = Math.round(cs * 0.42);
@@ -2864,33 +2931,55 @@
       ctx.fillRect(kx, ky, Math.max(1, kw - 1), kh);
     }
 
-    // 土間に脱いだ靴（furn_shoes_pair: 24x12）を下駄箱側と反対寄りへ配置（2.5D北立ち上がり壁に隠れないよう下限補正）
+    // 土間に脱いだ靴（上下向き=縦靴／左右向き=横向き靴、上伸び2.5D時は手前壁へ自然にかかる位置に配置）
     if (showShoes) {
-      const sw = cs * 0.50, sh = cs * 0.25;
+      const isSideEnt = (dir === 'left' || dir === 'right');
+      const shoeSpriteId = (isSideEnt && enable25DWalls)
+        ? (dir === 'left' ? 'furn_shoes_pair_west' : 'furn_shoes_pair_east')
+        : 'furn_shoes_pair';
+      const sw = (shoeSpriteId === 'furn_shoes_pair') ? cs * 0.50 : cs * 0.25;
+      const sh = (shoeSpriteId === 'furn_shoes_pair') ? cs * 0.25 : cs * 0.48;
       let sx = dx + (dw - sw) / 2;
       let sy = dy + (dh - sh) / 2;
       const fnEdge = typeof edgeType === 'function' ? edgeType : null;
-      const topHasStandingWall = Boolean(enable25DWalls && safeEdgeType(targetGrid, r - 1, c, r, c, fnEdge) !== E.NONE);
-      const northWallH = Math.max(9, Math.round(cs * 0.42));
+      const botHasStandingWall = Boolean(enable25DWalls && safeEdgeType(targetGrid, r, c, r + 1, c, fnEdge) !== E.NONE);
       if (dir === 'bottom' || dir === 'top') {
         if (entranceBoxSnap === 'west') sx = dx + cs * 0.36;
         else if (entranceBoxSnap === 'east') sx = dx + cs * 0.14;
+        if (dir === 'bottom' && enable25DWalls) {
+          const visBot = y + cs - wallH25 - halfT25;
+          sy = dy + Math.max(0, Math.round((visBot - dy - sh) / 2));
+          sy = Math.max(y + 1, Math.min(sy, visBot - sh + 2));
+        } else if (dir === 'top' && botHasStandingWall) {
+          sy = Math.min(sy, y + cs - Math.round(wallH25 * 0.65) - sh);
+        }
       } else {
-        if (entranceBoxSnap === 'north') sy = dy + cs * 0.46;
-        else if (entranceBoxSnap === 'south') sy = topHasStandingWall ? Math.max(dy + cs * 0.18, y + northWallH + 1) : (dy + cs * 0.18);
-        else if (topHasStandingWall) sy = Math.max(sy, y + northWallH + 1);
-        sy = Math.min(sy, y + cs - sh - 1);
+        const maxShoeY = botHasStandingWall ? (y + cs - Math.round(wallH25 * 0.55) - sh) : (y + cs - sh - 1);
+        if (enable25DWalls) {
+          const visEndY = botHasStandingWall ? (y + cs - Math.round(wallH25 * 0.60)) : (y + cs - 1);
+          sy = y + Math.max(1, Math.round((visEndY - y - sh) / 2));
+        } else {
+          if (entranceBoxSnap === 'north') sy = Math.min(dy + cs * 0.46, maxShoeY);
+          else if (entranceBoxSnap === 'south') sy = dy + cs * 0.18;
+        }
+        sy = Math.max(y + 1, Math.min(sy, maxShoeY));
       }
-      PixelAssets.drawSprite(ctx, 'furn_shoes_pair', sx, sy, sw, sh);
+      PixelAssets.drawSprite(ctx, shoeSpriteId, sx, sy, sw, sh);
     }
     ctx.restore();
   }
 
-  // 完成時専用：2.5D 北側立ち上がり壁面（高さ約42%：1.55倍拡大！）＋ 南側外壁外観 ＋ 窓・壁装飾・外扉
-  function draw25DWallsAndDeco(ctx, targetGrid, cs, plan, stageObj, facing, vacantMode = false) {
+  // 完成時専用：2.5D 立面壁（壁紙＋窓＋ドア＋外壁＋壁装飾）
+  function draw25DWallsAndDeco(ctx, targetGrid, cs, plan, stageObj, facing, vacantMode = false, rowRange = null) {
     const gSize = targetGrid.length;
-    const wallH = Math.max(9, Math.round(cs * 0.42));
-    const extH = Math.max(7, Math.round(cs * 0.34));
+    const wallH = get25DWallHeight(cs);
+    const extH = wallH;
+    const wallYOff = -wallH;
+    const rawT = Math.round(cs * 0.15);
+    const halfT = Math.max(4, rawT % 2 === 0 ? rawT : rawT + 1) / 2;
+    const minR = rowRange ? Math.max(0, rowRange.minR) : 0;
+    const maxR = rowRange ? Math.min(gSize, rowRange.maxR) : gSize;
+    const includeSideDoors = rowRange ? Boolean(rowRange.includeSideDoors) : true;
     const fn = typeof edgeType === 'function' ? edgeType : null;
     const wallDecoMap = new Map();
     if (plan && plan.wallDecoRooms) {
@@ -2900,7 +2989,7 @@
     }
     const skipCells = new Set();
 
-    for (let r = 0; r <= gSize; r++) {
+    for (let r = minR; r <= maxR; r++) {
       for (let c = 0; c < gSize; c++) {
         const cTop = (r - 1 >= 0) ? targetGrid[r - 1]?.[c] : null;
         const cCur = (r < gSize) ? targetGrid[r]?.[c] : null;
@@ -2912,8 +3001,9 @@
         if (et === E.NONE) continue;
 
         const x = c * cs, y = r * cs;
+        const wy = y + wallYOff;
 
-        // A. 室内マスの北側立ち上がり壁（y から下へ wallH 分）
+        // A. 室内マスの北側立ち上がり壁（UPWARD時は y-wallH .. y に配置）
         if (occCur) {
           const isWashitsu = cCur.type === T.ROOM && (cCur.label === '和室' || cCur.pieceLibId === 'room-wa' || cCur.pieceLibId === 'room-wa2');
           const s3Sub = global.DXStage3 ? global.DXStage3.getSubtype(cCur) : null;
@@ -2938,11 +3028,11 @@
             const post = getDoorOpeningPost(cs, doorKind);
             const dw = Math.max(4, cs - post * 2);
             ctx.fillStyle = wallBg;
-            ctx.fillRect(x, y, post, wallH);
-            ctx.fillRect(x + cs - post, y, post, wallH);
+            ctx.fillRect(x, wy, post, wallH);
+            ctx.fillRect(x + cs - post, wy, post, wallH);
             ctx.fillStyle = trimCol;
-            ctx.fillRect(x, y + wallH - 3, post, 3);
-            ctx.fillRect(x + cs - post, y + wallH - 3, post, 3);
+            ctx.fillRect(x, wy + wallH - 3, post, 3);
+            ctx.fillRect(x + cs - post, wy + wallH - 3, post, 3);
 
             // 開口奥に北側の本来の部屋の床を描画＋敷居ライン
             if (occTop) {
@@ -2951,35 +3041,35 @@
                 : getFloorAssetId(cTop, true, plan.darkRooms);
               ctx.save();
               ctx.beginPath();
-              ctx.rect(x + post, y, dw, Math.max(1, wallH - 2));
+              ctx.rect(x + post, wy, dw, Math.max(1, wallH - 2));
               ctx.clip();
-              PixelAssets.drawSprite(ctx, northFloorId, x, y - (cs - wallH), cs, cs);
+              PixelAssets.drawSprite(ctx, northFloorId, x, y - cs, cs, cs);
               ctx.fillStyle = isBathDoor ? 'rgba(15, 23, 42, 0.16)' : 'rgba(15, 23, 42, 0.08)';
-              ctx.fillRect(x + post, y, dw, Math.max(2, Math.round(wallH * 0.14)));
+              ctx.fillRect(x + post, wy, dw, Math.max(2, Math.round(wallH * 0.14)));
               ctx.restore();
               ctx.fillStyle = isBathDoor ? '#94a3b8' : (doorKind === 'fusuma' ? '#78350f' : '#92400e');
-              ctx.fillRect(x + post, y + wallH - 2, dw, 2);
+              ctx.fillRect(x + post, wy + wallH - 2, dw, 2);
               if (isBathDoor) {
                 ctx.fillStyle = '#e2e8f0';
-                ctx.fillRect(x + post, y + wallH - 2, dw, 1);
+                ctx.fillRect(x + post, wy + wallH - 2, dw, 1);
               }
             }
 
             // 縦枠（左右柱：浴室＝アルミサッシ／居室・和室＝木枠）
             ctx.fillStyle = isBathDoor ? '#475569' : '#78350f';
-            ctx.fillRect(x + post - 1, y + 1, 2, wallH - 1);
-            ctx.fillRect(x + cs - post - 1, y + 1, 2, wallH - 1);
+            ctx.fillRect(x + post - 1, wy + 1, 2, wallH - 1);
+            ctx.fillRect(x + cs - post - 1, wy + 1, 2, wallH - 1);
 
             if (doorKind === 'fusuma') {
               // 和室（横・2.5D北壁）：引き違い襖
-              drawSlidingDoorPanelsH(ctx, x, y, post, dw, wallH, SLIDE_THEME_FUSUMA);
+              drawSlidingDoorPanelsH(ctx, x, wy, post, dw, wallH, SLIDE_THEME_FUSUMA);
             } else if (doorKind === 'bath_slide') {
               // 大型浴室（横・2.5D北壁）：フロストガラス引き戸
-              drawSlidingDoorPanelsH(ctx, x, y, post, dw, wallH, SLIDE_THEME_BATH);
+              drawSlidingDoorPanelsH(ctx, x, wy, post, dw, wallH, SLIDE_THEME_BATH);
             } else if (doorKind === 'bath_fold') {
               // 狭浴室・UB（横・2.5D北壁）：アルミ蛇腹折れ戸
               ctx.fillStyle = '#475569';
-              ctx.fillRect(x + post, y, dw, 2);
+              ctx.fillRect(x + post, wy, dw, 2);
               const hSide = plan?.doorPlan?.hDoors?.get(`${r},${c}`)?.hingeSide || 'left';
               const sx = hSide === 'right' ? -1 : 1;
               const hx0 = hSide === 'right' ? (x + cs - post - 1) : (x + post + 1);
@@ -2987,7 +3077,7 @@
               const stepX = span / 3;
               const foldD = Math.max(3, Math.round(dw * 0.28));
               const inD = Math.max(1, Math.round(foldD * 0.15));
-              const by = y + wallH - 1;
+              const by = wy + wallH - 1;
               const doorH = Math.max(5, wallH - 2);
               drawStandingAccordionPanels(ctx, [
                 { x: hx0, y: by },
@@ -2998,14 +3088,14 @@
             } else {
               // 居室・一般（横・2.5D北壁）：全部屋統一サイズの立体斜め開き戸
               ctx.fillStyle = '#78350f';
-              ctx.fillRect(x + post, y, dw, 2);
+              ctx.fillRect(x + post, wy, dw, 2);
               const openW = Math.min(Math.max(4, dw - 2), Math.max(5, Math.round(dw * 0.62)));
               const dropY = Math.max(3, Math.round(dw * 0.40));
               const hSide = plan?.doorPlan?.hDoors?.get(`${r},${c}`)?.hingeSide || 'left';
               const lx1 = hSide === 'right' ? (x + cs - post - 1) : (x + post + 1);
               const lx2 = hSide === 'right' ? (lx1 - openW) : (lx1 + openW);
               const dirSign = hSide === 'right' ? -1 : 1;
-              const baseFloorY = y + wallH - 1;
+              const baseFloorY = wy + wallH - 1;
 
               ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
               ctx.beginPath();
@@ -3018,8 +3108,8 @@
 
               ctx.fillStyle = '#b45309';
               ctx.beginPath();
-              ctx.moveTo(lx1, y + 1);
-              ctx.lineTo(lx2, y + 1 + dropY);
+              ctx.moveTo(lx1, wy + 1);
+              ctx.lineTo(lx2, wy + 1 + dropY);
               ctx.lineTo(lx2, baseFloorY + dropY);
               ctx.lineTo(lx1, baseFloorY);
               ctx.closePath();
@@ -3028,11 +3118,11 @@
               ctx.lineWidth = 1;
               ctx.stroke();
 
-              if (openW >= 8 && (baseFloorY - y) >= 8) {
+              if (openW >= 8 && (baseFloorY - wy) >= 8) {
                 ctx.fillStyle = '#92400e';
                 ctx.beginPath();
-                ctx.moveTo(lx1 + dirSign * 2, y + 4);
-                ctx.lineTo(lx2 - dirSign * 2, y + 4 + Math.round(dropY * 0.72));
+                ctx.moveTo(lx1 + dirSign * 2, wy + 4);
+                ctx.lineTo(lx2 - dirSign * 2, wy + 4 + Math.round(dropY * 0.72));
                 ctx.lineTo(lx2 - dirSign * 2, baseFloorY - 3 + Math.round(dropY * 0.72));
                 ctx.lineTo(lx1 + dirSign * 2, baseFloorY - 3);
                 ctx.closePath();
@@ -3040,21 +3130,21 @@
               }
               const kSize = cs >= 36 ? 2 : 1;
               ctx.fillStyle = '#facc15';
-              ctx.fillRect(lx2 - dirSign * (cs >= 36 ? 3 : 2), y + Math.round(wallH * 0.54) + Math.round(dropY * 0.78), kSize, kSize);
+              ctx.fillRect(lx2 - dirSign * (cs >= 36 ? 3 : 2), wy + Math.round(wallH * 0.54) + Math.round(dropY * 0.78), kSize, kSize);
             }
           } else {
             // 壁本体（上部陰影＋壁紙＋下端の巾木・長押）
             ctx.fillStyle = wallBg;
-            ctx.fillRect(x, y, cs, wallH);
+            ctx.fillRect(x, wy, cs, wallH);
             ctx.fillStyle = wallTopShade;
-            ctx.fillRect(x, y, cs, 2);
+            ctx.fillRect(x, wy, cs, 2);
             if (isBath) {
               ctx.fillStyle = '#bae6fd';
-              ctx.fillRect(x + Math.round(cs * 0.5), y, 1, wallH);
-              ctx.fillRect(x, y + Math.round(wallH * 0.48), cs, 1);
+              ctx.fillRect(x + Math.round(cs * 0.5), wy, 1, wallH);
+              ctx.fillRect(x, wy + Math.round(wallH * 0.48), cs, 1);
             }
             ctx.fillStyle = trimCol;
-            ctx.fillRect(x, y + wallH - 3, cs, 3);
+            ctx.fillRect(x, wy + wallH - 3, cs, 3);
 
             // 北向き玄関の外扉（2マス連続玄関時は1組の観音開きワイド扉＋連続マット）
             if (cCur.type === T.ENTRANCE && !occTop && facing && facing.dir === 'top') {
@@ -3065,23 +3155,19 @@
                 const dw = nextIsEnt ? Math.round(cs * 1.12) : Math.round(cs * 0.56);
                 const dx = x + Math.round((spanW - dw) / 2);
                 ctx.fillStyle = '#78350f';
-                ctx.fillRect(dx, y + 1, dw, wallH - 1);
+                ctx.fillRect(dx, wy + 1, dw, wallH - 1);
                 ctx.fillStyle = '#b45309';
-                ctx.fillRect(dx + 2, y + 2, dw - 4, wallH - 3);
+                ctx.fillRect(dx + 2, wy + 2, dw - 4, wallH - 3);
                 if (nextIsEnt) {
                   const mid = dx + Math.round(dw / 2);
                   ctx.fillStyle = '#78350f';
-                  ctx.fillRect(mid - 1, y + 2, 2, wallH - 3);
+                  ctx.fillRect(mid - 1, wy + 2, 2, wallH - 3);
                   ctx.fillStyle = '#facc15';
-                  ctx.fillRect(mid - 4, y + Math.round(wallH * 0.5), 2, 2);
-                  ctx.fillRect(mid + 2, y + Math.round(wallH * 0.5), 2, 2);
+                  ctx.fillRect(mid - 4, wy + Math.round(wallH * 0.5), 2, 2);
+                  ctx.fillRect(mid + 2, wy + Math.round(wallH * 0.5), 2, 2);
                 } else {
                   ctx.fillStyle = '#facc15';
-                  ctx.fillRect(dx + dw - 5, y + Math.round(wallH * 0.5), 2, 2);
-                }
-                if (r - 1 >= 0) {
-                  ctx.fillStyle = '#dc2626';
-                  ctx.fillRect(dx + 1, y - Math.max(4, Math.round(cs * 0.14)), dw - 2, Math.max(3, Math.round(cs * 0.1)));
+                  ctx.fillRect(dx + dw - 5, wy + Math.round(wallH * 0.5), 2, 2);
                 }
               }
             } else if (et === E.WINDOW) {
@@ -3089,7 +3175,7 @@
                 // 和室北壁：内障子（木枠＋明るい生成り和紙＋組子格子）
                 const winW = Math.round(cs * 0.62);
                 const winX = x + Math.round((cs - winW) / 2);
-                const winY = y + 2;
+                const winY = wy + 2;
                 const winH = Math.max(7, wallH - 5);
                 ctx.fillStyle = '#78350f';
                 ctx.fillRect(winX - 1, winY, winW + 2, winH);
@@ -3111,7 +3197,7 @@
                 // 窓ガラス＋白サッシ＋小さなカーテン両袖！
                 const winW = Math.round(cs * 0.58);
                 const winX = x + Math.round((cs - winW) / 2);
-                const winY = y + 2;
+                const winY = wy + 2;
                 const winH = Math.max(6, wallH - 5);
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(winX - 1, winY, winW + 2, winH);
@@ -3135,43 +3221,59 @@
               const key = `${r},${c}`;
               const wd = wallDecoMap.get(key);
               if (wd && wd.type === 'fuji') {
-                PixelAssets.drawSprite(ctx, 'wall_fuji', x + 1, y + 2, cs * 2 - 2, wallH - 5);
+                PixelAssets.drawSprite(ctx, 'wall_fuji', x + 1, wy + 2, cs * 2 - 2, wallH - 5);
                 skipCells.add(`${r},${c + 1}`);
               } else if (wd && wd.type === 'shower') {
-                PixelAssets.drawSprite(ctx, 'wall_shower', x + 1, y + 2, cs - 2, wallH - 4);
+                PixelAssets.drawSprite(ctx, 'wall_shower', x + 1, wy + 2, cs - 2, wallH - 4);
               } else if (!vacantMode && wd && wd.type === 'kakejiku') {
-                PixelAssets.drawSprite(ctx, 'wall_kakejiku', x, y + 2, cs, wallH - 4);
+                PixelAssets.drawSprite(ctx, 'wall_kakejiku', x, wy + 2, cs, wallH - 4);
               } else if (!vacantMode && wd && wd.type === 'scroll_ninja') {
-                PixelAssets.drawSprite(ctx, 'wall_scroll_ninja', x, y + 2, cs, wallH - 4);
+                PixelAssets.drawSprite(ctx, 'wall_scroll_ninja', x, wy + 2, cs, wallH - 4);
               } else if (!vacantMode && wd && !skipCells.has(key) && wd.type === 'art_1') {
-                PixelAssets.drawSprite(ctx, 'wall_art_1', x, y + 2, cs, wallH - 4);
+                PixelAssets.drawSprite(ctx, 'wall_art_1', x, wy + 2, cs, wallH - 4);
               } else if (!vacantMode && wd && !skipCells.has(key) && wd.type === 'art_2') {
-                PixelAssets.drawSprite(ctx, 'wall_art_2', x, y + 2, cs, wallH - 4);
+                PixelAssets.drawSprite(ctx, 'wall_art_2', x, wy + 2, cs, wallH - 4);
               } else if (!vacantMode && wd && !skipCells.has(key) && wd.type === 'clock') {
-                PixelAssets.drawSprite(ctx, 'wall_clock', x, y + 2, cs, wallH - 5);
+                PixelAssets.drawSprite(ctx, 'wall_clock', x, wy + 2, cs, wallH - 5);
               } else if (!vacantMode && wd && !skipCells.has(key) && wd.type === 'acoustic_panel') {
-                PixelAssets.drawSprite(ctx, 'wall_acoustic_panel', x, y + 2, cs, wallH - 4);
+                PixelAssets.drawSprite(ctx, 'wall_acoustic_panel', x, wy + 2, cs, wallH - 4);
               } else if (!vacantMode && wd && !skipCells.has(key) && wd.type === 'gold_trophy') {
-                PixelAssets.drawSprite(ctx, 'wall_gold_trophy', x, y + 2, cs, wallH - 4);
+                PixelAssets.drawSprite(ctx, 'wall_gold_trophy', x, wy + 2, cs, wallH - 4);
               }
             }
           }
         }
 
-        // B. 建物の南端外壁（上が室内、下が屋外/庭）→ 外観外壁＋外窓＋南玄関ドア＆マット！
-        // 最下端(r === gSize)はキャンバス外へはみ出して消えないよう下辺内側に収める
+        // B. 建物の南端外壁（上が室内、下が屋外/庭）→ y-extH .. y に収め手前敷地に被せない
         if (!occCur && occTop) {
           const isEntSouthDoor = Boolean(cTop.type === T.ENTRANCE && facing && facing.dir === 'bottom');
           const matH = Math.max(3, Math.round(cs * 0.12));
-          const fy = (r === gSize) ? (gSize * cs - extH - (isEntSouthDoor ? matH + 2 : 3)) : y;
+          const fy = y - extH;
           ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
-          ctx.fillRect(x, fy + extH, cs, 3);
+          ctx.fillRect(x, fy + extH, cs, 2);
           ctx.fillStyle = '#e2e8f0';
           ctx.fillRect(x, fy, cs, extH);
           ctx.fillStyle = '#cbd5e1';
           ctx.fillRect(x, fy + Math.round(extH * 0.45), cs, 1); // サイディング目地
           ctx.fillStyle = '#64748b';
           ctx.fillRect(x, fy + extH - 3, cs, 3); // 基礎ライン
+
+          const occLT = c - 1 >= 0 && isOccupiedCell(targetGrid[r - 1]?.[c - 1]);
+          const occLC = c - 1 >= 0 && isOccupiedCell(targetGrid[r]?.[c - 1]);
+          const occRT = c + 1 < gSize && isOccupiedCell(targetGrid[r - 1]?.[c + 1]);
+          const occRC = c + 1 < gSize && isOccupiedCell(targetGrid[r]?.[c + 1]);
+          if (!occLT && !occLC) {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(x, fy, 1, extH);
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(x + 1, fy, 1, extH);
+          }
+          if (!occRT && !occRC) {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(x + cs - 1, fy, 1, extH);
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(x + cs - 2, fy, 1, extH);
+          }
 
           if (isEntSouthDoor) {
             const prevIsEnt = (c - 1 >= 0 && targetGrid[r - 1]?.[c - 1]?.type === T.ENTRANCE && !isOccupiedCell(r < gSize ? targetGrid[r]?.[c - 1] : null));
@@ -3201,11 +3303,12 @@
                 ctx.fillStyle = '#facc15';
                 ctx.fillRect(dx + dw - 4, fy + Math.round(extH * 0.5), 2, 2);
               }
-              // 外の赤いウェルカムマット
+              // 外の赤いウェルカムマット（最下端r===gSizeはキャンバス内へ収める）
+              const matY = (r === gSize) ? (fy + extH - matH) : (fy + extH + 1);
               ctx.fillStyle = '#991b1b';
-              ctx.fillRect(dx, fy + extH + 1, dw, matH);
+              ctx.fillRect(dx, matY, dw, matH);
               ctx.fillStyle = '#ef4444';
-              ctx.fillRect(dx + 1, fy + extH + 1, dw - 2, Math.max(2, Math.round(cs * 0.09)));
+              ctx.fillRect(dx + 1, matY, dw - 2, Math.max(2, Math.round(cs * 0.09)));
             }
           } else if (et === E.WINDOW) {
             const isWaTop = isWashitsuDoorCell(cTop);
@@ -3295,14 +3398,14 @@
     }
 
     // C. 東西向きの玄関外扉＋ウェルカムマット（2マス連続玄関一体化＋盤面端見切れ防止）
-    if (stageObj && stageObj.entranceCells && facing && (facing.dir === 'left' || facing.dir === 'right')) {
+    if (includeSideDoors && stageObj && stageObj.entranceCells && facing && (facing.dir === 'left' || facing.dir === 'right')) {
       const sortedEnt = [...stageObj.entranceCells].sort((a, b) => a.r - b.r || a.c - b.c);
       const entCoordSet = new Set(sortedEnt.map(e => `${e.r},${e.c}`));
       for (const ec of sortedEnt) {
         if (entCoordSet.has(`${ec.r - 1},${ec.c}`)) continue;
         const hasNextBelow = entCoordSet.has(`${ec.r + 1},${ec.c}`);
         const ex = (facing.dir === 'left') ? ec.c * cs : (ec.c + 1) * cs;
-        const ey = ec.r * cs;
+        const ey = ec.r * cs + wallYOff;
         const spanH = hasNextBelow ? cs * 2 : cs;
         const dh = hasNextBelow ? Math.round(cs * 1.12) : Math.round(cs * 0.56);
         const dy = ey + Math.round((spanH - dh) / 2);
@@ -3621,298 +3724,331 @@
       }
     }
 
-    // 2.5 完成時専用：立ち上がり北壁・外観壁・壁装飾
-    if (enable25DWalls) {
-      draw25DWallsAndDeco(ctx, targetGrid, cs, plan, stageObj, facing, vacantMode);
-    }
+    const wallH25 = get25DWallHeight(cs);
+    const fn = typeof edgeType === 'function' ? edgeType : null;
 
-    // 3. 家具描画（ポップバウンス & ピクセル実寸ベースの壁・角ピタ寄せ対応）
-    if (showFurniture && plan.items) {
-      const fn = typeof edgeType === 'function' ? edgeType : null;
-      const orderedItems = [
-        ...plan.items.filter(it => it.isFloorRug),
-        ...plan.items.filter(it => !it.isFloorRug)
-      ];
+    const computeTightOffset = (item, drawAssetId) => {
+      const bw = (item.wCells || 1) * cs;
+      const bh = (item.hCells || 1) * cs;
+      const wc = item.wCells || 1;
+      const hc = item.hCells || 1;
+      const isWall = (e) => (e === E.WALL || e === E.WINDOW);
 
-      const computeTightOffset = (item, drawAssetId) => {
-        const bw = (item.wCells || 1) * cs;
-        const bh = (item.hCells || 1) * cs;
-        const wc = item.wCells || 1;
-        const hc = item.hCells || 1;
-        const isWall = (e) => (e === E.WALL || e === E.WINDOW);
+      let topAnyWall = false, topHasDoor = false, topHasWindow = false, topAllWall = true;
+      let botAnyWall = false, botHasDoor = false, botAllWall = true;
+      let leftHasDoor = false, leftAllWall = true;
+      let rightHasDoor = false, rightAllWall = true;
 
-        let topAnyWall = false, topHasDoor = false, topHasWindow = false, topAllWall = true;
-        let botHasDoor = false, botAllWall = true;
-        let leftHasDoor = false, leftAllWall = true;
-        let rightHasDoor = false, rightAllWall = true;
+      for (let dc = 0; dc < wc; dc++) {
+        const t = safeEdgeType(targetGrid, item.r - 1, item.c + dc, item.r, item.c + dc, fn);
+        const b = safeEdgeType(targetGrid, item.r + hc - 1, item.c + dc, item.r + hc, item.c + dc, fn);
+        if (t === E.WALL || t === E.WINDOW || t === E.DOOR) topAnyWall = true;
+        if (t === E.DOOR) topHasDoor = true;
+        if (t === E.WINDOW) topHasWindow = true;
+        if (!isWall(t)) topAllWall = false;
+        if (b === E.WALL || b === E.WINDOW || b === E.DOOR) botAnyWall = true;
+        if (b === E.DOOR) botHasDoor = true;
+        if (!isWall(b)) botAllWall = false;
+      }
+      for (let dr = 0; dr < hc; dr++) {
+        const l = safeEdgeType(targetGrid, item.r + dr, item.c - 1, item.r + dr, item.c, fn);
+        const ri = safeEdgeType(targetGrid, item.r + dr, item.c + wc - 1, item.r + dr, item.c + wc, fn);
+        if (l === E.DOOR) leftHasDoor = true;
+        if (!isWall(l)) leftAllWall = false;
+        if (ri === E.DOOR) rightHasDoor = true;
+        if (!isWall(ri)) rightAllWall = false;
+      }
 
-        for (let dc = 0; dc < wc; dc++) {
-          const t = safeEdgeType(targetGrid, item.r - 1, item.c + dc, item.r, item.c + dc, fn);
-          const b = safeEdgeType(targetGrid, item.r + hc - 1, item.c + dc, item.r + hc, item.c + dc, fn);
-          if (t === E.WALL || t === E.WINDOW || t === E.DOOR) topAnyWall = true;
-          if (t === E.DOOR) topHasDoor = true;
-          if (t === E.WINDOW) topHasWindow = true;
-          if (!isWall(t)) topAllWall = false;
-          if (b === E.DOOR) botHasDoor = true;
-          if (!isWall(b)) botAllWall = false;
+      const hasNorthWallDeco = Boolean(plan?.northWallDecoCells?.has(`${item.r},${item.c}`));
+
+      // 屋外・庭アイテムはグリッド本来の位置そのままに描き、手前(南)の壁が立つ場合は自然に隠す
+      if (!item.roomKey) {
+        return { offX: 0, offY: 0 };
+      }
+
+      if (item.assetId.startsWith('furn_futon')) {
+        const boundsF = getSpriteContentBounds(drawAssetId);
+        if (!boundsF) {
+          return { offX: 0, offY: topHasDoor ? Math.round(cs * 0.10) : 0 };
         }
-        for (let dr = 0; dr < hc; dr++) {
-          const l = safeEdgeType(targetGrid, item.r + dr, item.c - 1, item.r + dr, item.c, fn);
-          const ri = safeEdgeType(targetGrid, item.r + dr, item.c + wc - 1, item.r + dr, item.c + wc, fn);
-          if (l === E.DOOR) leftHasDoor = true;
-          if (!isWall(l)) leftAllWall = false;
-          if (ri === E.DOOR) rightHasDoor = true;
-          if (!isWall(ri)) rightAllWall = false;
+        const sxF = bw / boundsF.w;
+        const syF = bh / boundsF.h;
+        const bLeftF = boundsF.minX * sxF;
+        const bRightF = (boundsF.maxX + 1) * sxF;
+        const bTopF = boundsF.minY * syF;
+        const bBotF = (boundsF.maxY + 1) * syF;
+        const rawTF = Math.round(cs * 0.15);
+        const halfTF = Math.max(4, rawTF % 2 === 0 ? rawTF : rawTF + 1) / 2;
+        let offXF = 0;
+        const minLeftF = (leftAllWall || leftHasDoor) ? (halfTF + 2) : 1;
+        const maxRightF = (rightAllWall || rightHasDoor) ? (bw - halfTF - 2) : (bw - 1);
+        if (bLeftF + offXF < minLeftF) offXF = Math.ceil(minLeftF - bLeftF);
+        if (bRightF + offXF > maxRightF) offXF = Math.floor(maxRightF - bRightF);
+
+        // 南壁に少し隠れる前提で余裕を持たせ、北寄りに不自然に押し上げない
+        const maxBotF = botAnyWall ? (bh - Math.round(wallH25 * 0.42)) : (bh - 2);
+        const normalMinTopF = topHasDoor ? Math.round(cs * 0.10) : 1;
+        let offYF = Math.round(normalMinTopF - bTopF);
+        if (bBotF + offYF > maxBotF) offYF = Math.floor(maxBotF - bBotF);
+        const bodyHF = bBotF - bTopF;
+        const minTopF = (topAnyWall && !hasNorthWallDeco && !topHasDoor && item.r > 0)
+          ? Math.max(-Math.round(wallH25 * 0.18), Math.min(normalMinTopF, Math.floor(maxBotF - bodyHF)))
+          : Math.min(normalMinTopF, Math.max(1, Math.floor(maxBotF - bodyHF)));
+        if (bTopF + offYF < minTopF) offYF = Math.ceil(minTopF - bTopF);
+        return { offX: offXF, offY: offYF };
+      }
+
+      const isCenterOnly = item.floating || item.isFloorRug || item.snap === 'center' || CENTER_SNAP_ASSETS.has(item.assetId);
+      if (isCenterOnly) {
+        if (item.isFloorRug) {
+          return { offX: 0, offY: 0 };
         }
-
-        const hasNorthWallDeco = Boolean(plan?.northWallDecoCells?.has(`${item.r},${item.c}`));
-
-        if (item.assetId.startsWith('furn_futon')) {
-          const boundsF = getSpriteContentBounds(drawAssetId);
-          if (!boundsF) {
-            return { offX: 0, offY: topAnyWall ? Math.round(cs * 0.22) : 0 };
-          }
-          const sxF = bw / boundsF.w;
-          const syF = bh / boundsF.h;
-          const bLeftF = boundsF.minX * sxF;
-          const bRightF = (boundsF.maxX + 1) * sxF;
-          const bTopF = boundsF.minY * syF;
-          const bBotF = (boundsF.maxY + 1) * syF;
-          const rawTF = Math.round(cs * 0.15);
-          const halfTF = Math.max(4, rawTF % 2 === 0 ? rawTF : rawTF + 1) / 2;
-          const wallHF = Math.max(9, Math.round(cs * 0.42));
-          const reqTopF = hasNorthWallDeco
-            ? Math.round(wallHF * 0.90)
-            : (topAnyWall ? Math.round(wallHF * 0.65) : 0);
-          let offXF = 0;
-          const minLeftF = (leftAllWall || leftHasDoor) ? (halfTF + 2) : 1;
-          const maxRightF = (rightAllWall || rightHasDoor) ? (bw - halfTF - 2) : (bw - 1);
-          if (bLeftF + offXF < minLeftF) offXF = Math.ceil(minLeftF - bLeftF);
-          if (bRightF + offXF > maxRightF) offXF = Math.floor(maxRightF - bRightF);
-          let offYF = 0;
-          if (reqTopF > 0 && bTopF + offYF < reqTopF) {
-            offYF = Math.ceil(reqTopF - bTopF);
-          }
-          const maxBotF = (botAllWall || botHasDoor) ? (bh - halfTF - 3) : (bh - 2);
-          if (bBotF + offYF > maxBotF) {
-            offYF = Math.floor(maxBotF - bBotF);
-          }
-          if (reqTopF > 0 && bTopF + offYF < Math.round(wallHF * 0.45)) {
-            offYF = Math.ceil(Math.round(wallHF * 0.45) - bTopF);
-          }
-          return { offX: offXF, offY: offYF };
+        const boundsC = getSpriteContentBounds(drawAssetId);
+        let offYC = 0;
+        if (boundsC && !item.floating) {
+          const syC = bh / boundsC.h;
+          const bTopC = boundsC.minY * syC;
+          const bBotC = (boundsC.maxY + 1) * syC;
+          const bodyHC = bBotC - bTopC;
+          const maxBotC = botAnyWall ? (bh - Math.round(wallH25 * 0.55)) : (bh - 1);
+          if (bBotC + offYC > maxBotC) offYC = Math.floor(maxBotC - bBotC);
+          const normalTopC = topHasDoor ? Math.round(cs * 0.08) : 0;
+          const minTopC = (topAnyWall && !hasNorthWallDeco && !topHasDoor && item.r > 0)
+            ? Math.max(-Math.round(wallH25 * 0.15), Math.min(normalTopC, Math.floor(maxBotC - bodyHC)))
+            : Math.min(normalTopC, Math.max(0, Math.floor(maxBotC - bodyHC)));
+          if (bTopC + offYC < minTopC) offYC = Math.ceil(minTopC - bTopC);
         }
+        return { offX: 0, offY: offYC };
+      }
 
-        const isCenterOnly = !item.roomKey || item.floating || item.isFloorRug || item.snap === 'center' || CENTER_SNAP_ASSETS.has(item.assetId);
-        if (isCenterOnly) {
-          const boundsC = getSpriteContentBounds(drawAssetId);
-          let offYC = (topAnyWall && !item.floating && !item.isFloorRug) ? Math.round(cs * (hasNorthWallDeco ? 0.34 : 0.20)) : 0;
-          if (boundsC && !item.floating && !item.isFloorRug) {
-            const syC = bh / boundsC.h;
-            const rawTC = Math.round(cs * 0.15);
-            const halfTC = Math.max(4, rawTC % 2 === 0 ? rawTC : rawTC + 1) / 2;
-            const wallHC = Math.max(9, Math.round(cs * 0.42));
-            const bTopC = boundsC.minY * syC;
-            const bBotC = (boundsC.maxY + 1) * syC;
-            if (hasNorthWallDeco && bTopC + offYC < Math.round(wallHC * 0.88)) {
-              offYC = Math.ceil(Math.round(wallHC * 0.88) - bTopC);
-            }
-            const maxBotC = (botAllWall || botHasDoor) ? (bh - halfTC - 1) : (bh - 1);
-            if (bBotC + offYC > maxBotC) {
-              offYC = Math.floor(maxBotC - bBotC);
-            }
-            const minTopC = (topAllWall || topHasDoor) ? Math.round(wallHC * 0.40) : 1;
-            if (bTopC + offYC < minTopC) {
-              offYC = Math.ceil(minTopC - bTopC);
-            }
-          }
-          return { offX: 0, offY: offYC };
-        }
+      const bounds = getSpriteContentBounds(drawAssetId);
+      if (!bounds) {
+        return { offX: 0, offY: topHasDoor ? Math.round(cs * 0.08) : 0 };
+      }
 
-        const bounds = getSpriteContentBounds(drawAssetId);
-        if (!bounds) {
-          return { offX: 0, offY: topAnyWall ? Math.round(cs * 0.22) : 0 };
-        }
+      const sx = bw / bounds.w;
+      const sy = bh / bounds.h;
+      const bodyLeft = bounds.minX * sx;
+      const bodyRight = (bounds.maxX + 1) * sx;
+      const bodyTop = bounds.minY * sy;
+      const bodyBot = (bounds.maxY + 1) * sy;
 
-        const sx = bw / bounds.w;
-        const sy = bh / bounds.h;
-        const bodyLeft = bounds.minX * sx;
-        const bodyRight = (bounds.maxX + 1) * sx;
-        const bodyTop = bounds.minY * sy;
-        const bodyBot = (bounds.maxY + 1) * sy;
+      const rawT = Math.round(cs * 0.15);
+      const wallThick = Math.max(4, rawT % 2 === 0 ? rawT : rawT + 1);
+      const halfT = wallThick / 2;
+      const bodyH = bodyBot - bodyTop;
+      // 南壁がある側でも壁天面直下〜壁裏へ少し差し込む自然な位置（下半身が極端に切れない範囲）を許す
+      const maxBot = botAnyWall ? (bh - Math.round(wallH25 * 0.62)) : (bh - 1);
 
-        const rawT = Math.round(cs * 0.15);
-        const wallThick = Math.max(4, rawT % 2 === 0 ? rawT : rawT + 1);
-        const halfT = wallThick / 2;
-        const wallH = Math.max(9, Math.round(cs * 0.42));
-        const bodyH = bodyBot - bodyTop;
-        const maxBot = (botAllWall || botHasDoor) ? (bh - halfT) : (bh - 1);
+      const westTargetX = halfT;
+      const eastTargetRight = bw - halfT;
+      const insetRaw = (NORTH_BASE_INSET[drawAssetId] ?? NORTH_BASE_INSET[item.assetId] ?? 5) * (cs / 48);
+      const maxSolidTuck = -(wallH25 - halfT - 2);
+      const northWallTuck = (hasNorthWallDeco || item.r === 0)
+        ? 0
+        : (topHasWindow
+          ? -Math.round(Math.min(5 * (cs / 48), insetRaw))
+          : Math.max(maxSolidTuck, -Math.round(insetRaw)));
+      const northTargetY = topHasDoor ? Math.round(cs * 0.04) : northWallTuck;
+      const southTargetBot = (botAllWall && !botHasDoor) ? (bh - Math.round(wallH25 * 0.68)) : maxBot;
 
-        const westTargetX = halfT;
-        const eastTargetRight = bw - halfT;
-        const isSideSnap = (item.snap === 'west' || item.snap === 'east');
-        const floorLineY = Math.min(wallH - 1, Math.max(halfT, Math.floor(maxBot - bodyH)));
-        const northTargetY = hasNorthWallDeco
-          ? Math.min(Math.round(wallH * 0.90), Math.max(halfT, Math.floor(maxBot - bodyH)))
-          : ((topHasWindow || isSideSnap) ? floorLineY : Math.round(wallH * 0.44));
-        const southTargetBot = bh - halfT;
+      let offX = 0;
+      let offY = 0;
 
-        let offX = 0;
-        let offY = 0;
+      if (item.snap === 'west' && leftAllWall && !leftHasDoor) {
+        offX = Math.round(westTargetX - bodyLeft);
+      } else if (item.snap === 'east' && rightAllWall && !rightHasDoor) {
+        offX = Math.round(eastTargetRight - bodyRight);
+      } else if (leftAllWall && !leftHasDoor && !rightAllWall && !rightHasDoor) {
+        offX = Math.round(westTargetX - bodyLeft);
+      } else if (rightAllWall && !rightHasDoor && !leftAllWall && !leftHasDoor) {
+        offX = Math.round(eastTargetRight - bodyRight);
+      }
 
-        if (item.snap === 'west' && leftAllWall && !leftHasDoor) {
-          offX = Math.round(westTargetX - bodyLeft);
-        } else if (item.snap === 'east' && rightAllWall && !rightHasDoor) {
-          offX = Math.round(eastTargetRight - bodyRight);
-        } else if (leftAllWall && !leftHasDoor && !rightAllWall && !rightHasDoor) {
-          offX = Math.round(westTargetX - bodyLeft);
-        } else if (rightAllWall && !rightHasDoor && !leftAllWall && !leftHasDoor) {
-          offX = Math.round(eastTargetRight - bodyRight);
-        }
-
-        if (item.assetId === 'furn_shoesbox_slim') {
-          if (item.snap === 'south' && botAllWall && !botHasDoor) {
-            offY = Math.round(southTargetBot - bodyBot);
-          } else if (topAllWall && !topHasDoor) {
-            offY = Math.round(northTargetY - bodyTop);
-          } else if (topAnyWall) {
-            offY = Math.round(cs * 0.18);
-          }
-        } else if ((item.snap === 'south' && botAllWall && !botHasDoor) || (topHasDoor && botAllWall && !botHasDoor)) {
-          offY = Math.round(southTargetBot - bodyBot);
-        } else if (item.snap === 'north' && topAllWall && !topHasDoor) {
-          offY = Math.round(northTargetY - bodyTop);
-        } else if (botAllWall && !botHasDoor && !topAllWall) {
+      if (item.assetId === 'furn_shoesbox_slim') {
+        if (item.snap === 'south' && botAllWall && !botHasDoor) {
           offY = Math.round(southTargetBot - bodyBot);
         } else if (topAllWall && !topHasDoor) {
           offY = Math.round(northTargetY - bodyTop);
         } else if (topHasDoor) {
-          offY = Math.max(0, Math.round(wallH * 0.88 - bodyTop));
+          offY = Math.max(0, Math.round(cs * 0.08 - bodyTop));
+        } else if (botAnyWall) {
+          offY = Math.round(southTargetBot - bodyBot);
         }
+      } else if ((item.snap === 'south' && botAllWall && !botHasDoor) || (topHasDoor && botAllWall && !botHasDoor)) {
+        offY = Math.round(southTargetBot - bodyBot);
+      } else if (item.snap === 'north' && topAllWall && !topHasDoor) {
+        offY = Math.round(northTargetY - bodyTop);
+      } else if (botAllWall && !botHasDoor && !topAllWall) {
+        offY = Math.round(southTargetBot - bodyBot);
+      } else if (topAllWall && !topHasDoor) {
+        offY = Math.round(northTargetY - bodyTop);
+      } else if (topHasDoor) {
+        offY = Math.max(0, Math.round(cs * 0.08 - bodyTop));
+      }
 
-        const minLeft = (leftAllWall || leftHasDoor) ? halfT : 1;
-        const maxRight = (rightAllWall || rightHasDoor) ? (bw - halfT) : (bw - 1);
-        if (bodyLeft + offX < minLeft) offX = Math.ceil(minLeft - bodyLeft);
-        if (bodyRight + offX > maxRight) offX = Math.floor(maxRight - bodyRight);
+      const minLeft = (leftAllWall || leftHasDoor) ? halfT : 1;
+      const maxRight = (rightAllWall || rightHasDoor) ? (bw - halfT) : (bw - 1);
+      if (bodyLeft + offX < minLeft) offX = Math.ceil(minLeft - bodyLeft);
+      if (bodyRight + offX > maxRight) offX = Math.floor(maxRight - bodyRight);
 
-        const rawMinTop = hasNorthWallDeco
-          ? Math.round(wallH * 0.88)
-          : (topHasWindow
-            ? (wallH - 1)
-            : ((topAllWall || topHasDoor) ? Math.max(halfT, Math.round(wallH * (isSideSnap ? 0.88 : 0.38))) : 1));
-        const minTop = Math.min(rawMinTop, Math.max(1, Math.floor(maxBot - bodyH)));
-        if (bodyBot + offY > maxBot) offY = Math.floor(maxBot - bodyBot);
-        if (bodyTop + offY < minTop) offY = Math.ceil(minTop - bodyTop);
-
-        return { offX, offY };
-      };
-
-      for (const item of orderedItems) {
-        if (vacantMode && !BUILTIN_ASSET_IDS.has(item.assetId)) continue;
-        const localMs = item.isFloorRug ? 99999 : (furnitureElapsedMs - (item.delayMs || 0));
-        if (localMs <= 0) continue;
-
-        const dur = 240;
-        let t = Math.min(1, localMs / dur);
-        let scale = 1;
-        let yBounce = 0;
-        if (t < 1) {
-          if (t < 0.6) {
-            const p = t / 0.6;
-            scale = 0.15 + 1.03 * Math.sin(p * Math.PI * 0.5);
-          } else {
-            const p = (t - 0.6) / 0.4;
-            scale = 1.18 - 0.18 * Math.sin(p * Math.PI * 0.5);
+      // 東西向き玄関の下駄箱は土間側を外して廊下側壁へ寄せる
+      if (item.assetId === 'furn_shoesbox_slim' && (item.snap === 'north' || item.snap === 'south') && facing) {
+        if (facing.dir === 'left' && !rightAllWall && !rightHasDoor) {
+          const minDomaRight = Math.round(bw * 0.45);
+          if (bodyLeft + offX < minDomaRight) {
+            offX = Math.min(Math.ceil(minDomaRight - bodyLeft), Math.floor(maxRight - bodyRight));
           }
-          yBounce = -Math.sin(t * Math.PI) * cs * 0.22;
-        }
-
-        // 向き別スプライト解決（west / east / north / south）
-        let drawAssetId = item.assetId;
-        if (item.snap && PixelAssets.getSprite(`${item.assetId}_${item.snap}`)) {
-          drawAssetId = `${item.assetId}_${item.snap}`;
-        }
-
-        let bx, by, bw, bh;
-        if (enable25DWalls && item.centerInRoom) {
-          const b = item.centerInRoom;
-          const rawT = Math.round(cs * 0.15);
-          const halfT = Math.max(4, rawT % 2 === 0 ? rawT : rawT + 1) / 2;
-          const wallH = Math.max(9, Math.round(cs * 0.42));
-          let hasTopWall = false;
-          for (let cc = b.minC; cc <= b.maxC; cc++) {
-            const topEt = safeEdgeType(targetGrid, b.minR - 1, cc, b.minR, cc, fn);
-            if (topEt === E.WALL || topEt === E.WINDOW || topEt === E.DOOR) {
-              hasTopWall = true;
-              break;
-            }
+        } else if (facing.dir === 'right' && !leftAllWall && !leftHasDoor) {
+          const maxDomaLeft = Math.round(bw * 0.55);
+          if (bodyRight + offX > maxDomaLeft) {
+            offX = Math.max(Math.floor(maxDomaLeft - bodyRight), Math.ceil(minLeft - bodyLeft));
           }
-          const floorTop = b.minR * cs + (hasTopWall ? wallH : halfT);
-          const floorBot = (b.maxR + 1) * cs - halfT;
-          const floorLeft = b.minC * cs + halfT;
-          const floorRight = (b.maxC + 1) * cs - halfT;
-          const spr = PixelAssets.getSprite(drawAssetId);
-          const targetW = Math.round((spr ? spr.width : 64) * (cs / 48));
-          const targetH = Math.round((spr ? spr.height : 52) * (cs / 48));
-          const availW = Math.max(16, floorRight - floorLeft - 4);
-          const availH = Math.max(16, floorBot - floorTop - 4);
-          const fitScale = Math.min(1, availW / targetW, availH / targetH);
-          bw = Math.round(targetW * fitScale);
-          bh = Math.round(targetH * fitScale);
-          bx = Math.round((floorLeft + floorRight - bw) / 2);
-          by = Math.round((floorTop + floorBot - bh) / 2);
+        }
+      }
+
+      const normalMinTop = topHasDoor ? Math.round(cs * 0.04) : northWallTuck;
+      const allowNorthTuck = (topAnyWall && !hasNorthWallDeco && !topHasDoor && item.r > 0) ? maxSolidTuck : (item.r > 0 ? 0 : 1);
+      const minTop = Math.min(normalMinTop, Math.max(allowNorthTuck, Math.floor(maxBot - bodyH)));
+      if (bodyBot + offY > maxBot) offY = Math.floor(maxBot - bodyBot);
+      if (bodyTop + offY < minTop) offY = Math.ceil(minTop - bodyTop);
+
+      return { offX, offY };
+    };
+
+    const drawFurnitureItem = (item) => {
+      if (vacantMode && !BUILTIN_ASSET_IDS.has(item.assetId)) return;
+      const localMs = item.isFloorRug ? 99999 : (furnitureElapsedMs - (item.delayMs || 0));
+      if (localMs <= 0) return;
+
+      const dur = 240;
+      let t = Math.min(1, localMs / dur);
+      let scale = 1;
+      let yBounce = 0;
+      if (t < 1) {
+        if (t < 0.6) {
+          const p = t / 0.6;
+          scale = 0.15 + 1.03 * Math.sin(p * Math.PI * 0.5);
         } else {
-          // 壁寄せ・2.5D北壁への食い込み防止オフセット
-          let offX = 0, offY = 0;
-          if (enable25DWalls) {
-            const tightOff = computeTightOffset(item, drawAssetId);
-            offX = tightOff.offX;
-            offY = tightOff.offY;
+          const p = (t - 0.6) / 0.4;
+          scale = 1.18 - 0.18 * Math.sin(p * Math.PI * 0.5);
+        }
+        yBounce = -Math.sin(t * Math.PI) * cs * 0.22;
+      }
+
+      // 向き別スプライト解決（west / east / north / south）
+      let drawAssetId = item.assetId;
+      if (item.snap && PixelAssets.getSprite(`${item.assetId}_${item.snap}`)) {
+        drawAssetId = `${item.assetId}_${item.snap}`;
+      }
+
+      let bx, by, bw, bh;
+      if (enable25DWalls && item.centerInRoom) {
+        const b = item.centerInRoom;
+        const rawT = Math.round(cs * 0.15);
+        const halfT = Math.max(4, rawT % 2 === 0 ? rawT : rawT + 1) / 2;
+        const floorTop = b.minR * cs + halfT;
+        const floorBot = (b.maxR + 1) * cs - halfT;
+        const floorLeft = b.minC * cs + halfT;
+        const floorRight = (b.maxC + 1) * cs - halfT;
+        const spr = PixelAssets.getSprite(drawAssetId);
+        const targetW = Math.round((spr ? spr.width : 64) * (cs / 48));
+        const targetH = Math.round((spr ? spr.height : 52) * (cs / 48));
+        const availW = Math.max(16, floorRight - floorLeft - 4);
+        const availH = Math.max(16, floorBot - floorTop - 4);
+        const fitScale = Math.min(1, availW / targetW, availH / targetH);
+        bw = Math.round(targetW * fitScale);
+        bh = Math.round(targetH * fitScale);
+        bx = Math.round((floorLeft + floorRight - bw) / 2);
+        by = Math.round((floorTop + floorBot - bh) / 2);
+      } else {
+        // 壁寄せ・2.5D立体壁への食い込み防止オフセット
+        let offX = 0, offY = 0;
+        if (enable25DWalls) {
+          const tightOff = computeTightOffset(item, drawAssetId);
+          offX = tightOff.offX;
+          offY = tightOff.offY;
+        }
+        bx = item.c * cs + offX;
+        by = item.r * cs + offY;
+        bw = (item.wCells || 1) * cs;
+        bh = (item.hCells || 1) * cs;
+      }
+      const cx = bx + bw / 2;
+      const cy = by + bh / 2;
+
+      if (t < 1) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(cx, by + bh * 0.85, bw * 0.3 * Math.min(1, scale), bh * 0.11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.save();
+      ctx.translate(cx, cy + yBounce);
+      ctx.scale(scale, scale);
+      PixelAssets.drawSprite(ctx, drawAssetId, -bw / 2, -bh / 2, bw, bh);
+      ctx.restore();
+
+      if (!vacantMode && t >= 1 && item.steam) {
+        const phase = ((timeMs / 450) + item.c * 0.4) % 1;
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.55 * (1 - phase)})`;
+        const sx = cx - 4 + Math.sin(timeMs / 300 + item.r) * 3;
+        const sy = by + bh * 0.35 - phase * (cs * 0.35);
+        ctx.fillRect(Math.round(sx), Math.round(sy), Math.max(2, cs * 0.08), Math.max(2, cs * 0.08));
+        ctx.fillRect(Math.round(sx + 6), Math.round(sy + 4), Math.max(2, cs * 0.06), Math.max(2, cs * 0.06));
+      }
+      if (!vacantMode && t >= 1 && item.candle) {
+        const flicker = 0.2 + 0.1 * Math.sin(timeMs / 110);
+        ctx.fillStyle = `rgba(251, 146, 60, ${flicker})`;
+        ctx.beginPath();
+        ctx.arc(cx, cy - cs * 0.1, cs * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    if (enable25DWalls) {
+      // 上伸び2.5D時：床ラグ→行ごと(境界壁→その南側家具)のペインター順で奥行き整合を取る
+      const rugItems = (showFurniture && plan.items) ? plan.items.filter(it => it.isFloorRug) : [];
+      for (const item of rugItems) {
+        drawFurnitureItem(item);
+      }
+      const nonRugByBotRow = new Map();
+      if (showFurniture && plan.items) {
+        for (const item of plan.items) {
+          if (item.isFloorRug) continue;
+          const rawBotR = item.centerInRoom ? item.centerInRoom.maxR : (item.r + (item.hCells || 1) - 1);
+          const botR = Math.max(0, Math.min(gSize - 1, rawBotR));
+          if (!nonRugByBotRow.has(botR)) nonRugByBotRow.set(botR, []);
+          nonRugByBotRow.get(botR).push(item);
+        }
+      }
+      for (let r = 0; r <= gSize; r++) {
+        draw25DWallsAndDeco(ctx, targetGrid, cs, plan, stageObj, facing, vacantMode, { minR: r, maxR: r, includeSideDoors: false });
+        if (r < gSize && showFurniture && nonRugByBotRow.has(r)) {
+          for (const item of nonRugByBotRow.get(r)) {
+            drawFurnitureItem(item);
           }
-          bx = item.c * cs + offX;
-          by = item.r * cs + offY;
-          bw = (item.wCells || 1) * cs;
-          bh = (item.hCells || 1) * cs;
         }
-        const cx = bx + bw / 2;
-        const cy = by + bh / 2;
-
-        if (t < 1) {
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
-          ctx.beginPath();
-          ctx.ellipse(cx, by + bh * 0.85, bw * 0.3 * Math.min(1, scale), bh * 0.11, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        ctx.save();
-        ctx.translate(cx, cy + yBounce);
-        ctx.scale(scale, scale);
-        PixelAssets.drawSprite(ctx, drawAssetId, -bw / 2, -bh / 2, bw, bh);
-        ctx.restore();
-
-        if (!vacantMode && t >= 1 && item.steam) {
-          const phase = ((timeMs / 450) + item.c * 0.4) % 1;
-          ctx.fillStyle = `rgba(255, 255, 255, ${0.55 * (1 - phase)})`;
-          const sx = cx - 4 + Math.sin(timeMs / 300 + item.r) * 3;
-          const sy = by + bh * 0.35 - phase * (cs * 0.35);
-          ctx.fillRect(Math.round(sx), Math.round(sy), Math.max(2, cs * 0.08), Math.max(2, cs * 0.08));
-          ctx.fillRect(Math.round(sx + 6), Math.round(sy + 4), Math.max(2, cs * 0.06), Math.max(2, cs * 0.06));
-        }
-        if (!vacantMode && t >= 1 && item.candle) {
-          const flicker = 0.2 + 0.1 * Math.sin(timeMs / 110);
-          ctx.fillStyle = `rgba(251, 146, 60, ${flicker})`;
-          ctx.beginPath();
-          ctx.arc(cx, cy - cs * 0.1, cs * 0.55, 0, Math.PI * 2);
-          ctx.fill();
-        }
+      }
+      draw25DWallsAndDeco(ctx, targetGrid, cs, plan, stageObj, facing, vacantMode, { minR: -1, maxR: -2, includeSideDoors: true });
+    } else if (showFurniture && plan.items) {
+      // パズル実物プレビュー（フラット表示）：床ラグ→家具描画
+      const orderedItems = [
+        ...plan.items.filter(it => it.isFloorRug),
+        ...plan.items.filter(it => !it.isFloorRug)
+      ];
+      for (const item of orderedItems) {
+        drawFurnitureItem(item);
       }
     }
 
     // 4. 境界壁（天面・縦壁・室内ドア）描画（base→top の2パスで壁角をシームレス接続）
+    const capYOff = enable25DWalls ? -wallH25 : 0;
     for (const pass of ['base', 'top']) {
       for (let r = 0; r < gSize; r++) {
         for (let c = 0; c < gSize; c++) {
-          const x = c * cs, y = r * cs;
+          const x = c * cs, y = r * cs + capYOff;
           drawPixelWallEdge(ctx, x + cs, y, x + cs, y + cs, r, c, r, c + 1, 'v', cs, targetGrid, showSolidRedOverlay, enable25DWalls, pass, plan.doorPlan);
           drawPixelWallEdge(ctx, x, y + cs, x + cs, y + cs, r, c, r + 1, c, 'h', cs, targetGrid, showSolidRedOverlay, enable25DWalls, pass, plan.doorPlan);
           if (r === 0) drawPixelWallEdge(ctx, x, y, x + cs, y, -1, c, r, c, 'h', cs, targetGrid, showSolidRedOverlay, enable25DWalls, pass, plan.doorPlan);
@@ -3993,7 +4129,7 @@
         if (rm.type === T.CORRIDOR && rm.cells.length <= 1) continue;
         const ax = (rm.cells.reduce((s, p) => s + p.c, 0) / rm.cells.length + 0.5) * cs;
         let ay = (rm.cells.reduce((s, p) => s + p.r, 0) / rm.cells.length + 0.5) * cs;
-        if (enable25DWalls && rm.minR === rm.maxR) ay += cs * 0.14;
+        if (enable25DWalls && rm.minR === rm.maxR) ay += -cs * 0.16;
         const entTxt = (showRoomLabels && !showBlueprintOverlay) ? `${facing.arrow}玄関` : '玄関';
         const txt = rm.type === T.ENTRANCE ? entTxt : (rm.label || fallbackNames[rm.type] || '');
         if (!txt) continue;
@@ -4841,18 +4977,19 @@
         const isJoy = currentMood === 'love';
         const emoMarkMap = { love: '💕', shock: '😱', bad: '🤢', weird: '❗', good: '♪' };
         const emoBadge = currentMood ? emoMarkMap[currentMood] : null;
+        const actorYOff = -Math.round(get25DWallHeight(cs) * 0.65);
         for (let ai = actors.length - 1; ai >= 0; ai--) {
           const trailIdx = Math.min(actorTrail.length - 1, ai * 5);
           const pos = (ai === 0) ? headPos : actorTrail[trailIdx];
           const shakeX = isShock ? Math.sin(now / 32 + ai * 1.3) * 2.2 : 0;
           const joyHop = isJoy ? -Math.abs(Math.sin(now / 150 + ai * 0.7)) * 3.5 : 0;
           const ax = pos.c * cs + shakeX;
-          const ay = pos.r * cs + joyHop;
+          const ay = pos.r * cs + actorYOff + joyHop;
           const spriteId = `${actors[ai]}_${walkFrame}`;
           // 接地影
           tctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
           tctx.beginPath();
-          tctx.ellipse(pos.c * cs + cs * 0.5, pos.r * cs + cs * 0.86, cs * 0.28, cs * 0.1, 0, 0, Math.PI * 2);
+          tctx.ellipse(pos.c * cs + cs * 0.5, pos.r * cs + actorYOff + cs * 0.86, cs * 0.28, cs * 0.1, 0, 0, Math.PI * 2);
           tctx.fill();
           PixelAssets.drawSprite(tctx, spriteId, ax + cs * 0.04, ay + cs * 0.02, cs * 0.92, cs * 0.92);
           if (emoBadge && (ai > 0 || !currentSpeech)) {
@@ -4879,7 +5016,7 @@
 
         // 吹き出し描画（先頭キャラの頭上）
         if (currentSpeech) {
-          drawPixelSpeechBubble(tctx, headPos.c * cs + cs * 0.5, headPos.r * cs, currentSpeech, total);
+          drawPixelSpeechBubble(tctx, headPos.c * cs + cs * 0.5, headPos.r * cs + actorYOff, currentSpeech, total);
         }
       }
 

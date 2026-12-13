@@ -564,18 +564,28 @@
       g.rect(17, 11, 4, 3, '#bae6fd');
     });
 
-    // ダイニングテーブル＆椅子 (48x48)
+    // ダイニングテーブル＆椅子 (48x48・2.5D脚＋天板側面厚)
     registerCanvasAsset('furn_dining', 48, 48, (g) => {
-      g.shadow(9, 39, 30, 4);
-      g.roundBox(17, 6, 14, 7, WOOD_MD, WOOD_DK, 2);
-      g.roundBox(17, 35, 14, 7, WOOD_MD, WOOD_DK, 2);
-      g.roundBox(8, 13, 32, 22, WOOD_LT, WOOD_DK, 2);
-      g.rect(10, 15, 28, 16, WOOD_HI);
+      g.roundBox(17, 5, 14, 7, WOOD_MD, WOOD_DK, 2);
+      g.hline(19, 6, 10, WOOD_LT);
+      // 椅子(南側)＋背もたれ厚み
+      g.shadow(17, 41, 14, 3);
+      g.rect(18, 39, 3, 4, WOOD_DK); g.rect(27, 39, 3, 4, WOOD_DK);
+      g.roundBox(17, 34, 14, 7, WOOD_MD, WOOD_DK, 2);
+      g.rect(19, 38, 10, 2, WOOD_DK);
+      // テーブル影＋前脚2本
+      g.shadow(9, 36, 30, 4);
+      g.rect(11, 31, 4, 7, WOOD_DK); g.rect(33, 31, 4, 7, WOOD_DK);
+      g.px(12, 32, WOOD_MD); g.px(34, 32, WOOD_MD);
+      // 天板＆前縁厚み
+      g.roundBox(8, 12, 32, 21, WOOD_LT, WOOD_DK, 2);
+      g.rect(10, 14, 28, 15, WOOD_HI);
+      g.rect(10, 29, 28, 3, WOOD_MD);
       // ランチョンマット＋お皿＋ティーポット
-      g.roundBox(13, 19, 7, 7, '#ffffff', '#cbd5e1');
-      g.roundBox(28, 21, 7, 7, '#ffffff', '#cbd5e1');
-      g.roundBox(21, 17, 5, 5, '#ef4444', '#991b1b');
-      g.rect(22, 18, 2, 2, '#fecaca');
+      g.roundBox(13, 18, 7, 7, '#ffffff', '#cbd5e1');
+      g.roundBox(28, 20, 7, 7, '#ffffff', '#cbd5e1');
+      g.roundBox(21, 16, 5, 5, '#ef4444', '#991b1b');
+      g.rect(22, 17, 2, 2, '#fecaca');
     });
 
     // ソファ (96x48: ふかふかクッション＋ひじ掛け＋ステッチ)
@@ -657,32 +667,39 @@
       });
     });
 
-    // 和室: ちゃぶ台＆座布団 (48x48)
+    // 和室: ちゃぶ台＆座布団 (48x48・2.5D前脚＋天板側面厚)
     registerCanvasAsset('furn_chabudai', 48, 48, (g) => {
-      g.roundBox(17, 6, 14, 9, '#15803d', '#14532d', 2);
-      g.roundBox(17, 33, 14, 9, '#15803d', '#14532d', 2);
-      g.shadow(11, 30, 26, 4);
-      g.roundBox(11, 13, 26, 20, WOOD_LT, WOOD_DK, 2);
-      g.rect(13, 15, 22, 15, WOOD_HI);
+      g.roundBox(17, 5, 14, 9, '#15803d', '#14532d', 2);
+      g.hline(19, 12, 10, '#0f5132');
+      g.roundBox(17, 34, 14, 9, '#15803d', '#14532d', 2);
+      g.hline(19, 41, 10, '#0f5132');
+      g.shadow(11, 32, 26, 4);
+      // ちゃぶ台 前脚2本
+      g.rect(14, 29, 3, 6, WOOD_DK); g.rect(31, 29, 3, 6, WOOD_DK);
+      g.px(15, 30, WOOD_MD); g.px(32, 30, WOOD_MD);
+      // 天板＆側面
+      g.roundBox(11, 12, 26, 19, WOOD_LT, WOOD_DK, 2);
+      g.rect(13, 14, 22, 13, WOOD_HI);
+      g.rect(13, 27, 22, 3, WOOD_MD);
       // 急須＆湯呑み2つ
-      g.roundBox(17, 19, 5, 5, '#f8fafc', '#94a3b8');
-      g.roundBox(26, 18, 4, 4, '#16a34a', '#14532d');
-      g.roundBox(25, 24, 4, 4, '#16a34a', '#14532d');
+      g.roundBox(17, 17, 5, 5, '#f8fafc', '#94a3b8');
+      g.roundBox(26, 16, 4, 4, '#16a34a', '#14532d');
+      g.roundBox(25, 22, 4, 4, '#16a34a', '#14532d');
     });
 
-    // 和室: こたつ＆みかん (48x48)
+    // 和室: こたつ＆みかん (48x48・元絵の布団そのまま、天板＋お盆のみ北へ-3pxシフト)
     registerCanvasAsset('furn_kotatsu', 48, 48, (g) => {
       g.shadow(7, 37, 34, 4);
       g.roundBox(7, 11, 34, 28, '#dc2626', '#7f1d1d', 2);
       g.box(9, 13, 30, 24, '#ef4444', '#b91c1c');
-      g.roundBox(12, 16, 24, 18, WOOD_LT, WOOD_DK, 2);
-      g.rect(14, 18, 20, 14, WOOD_HI);
+      g.roundBox(12, 13, 24, 18, WOOD_LT, WOOD_DK, 2);
+      g.rect(14, 15, 20, 14, WOOD_HI);
       // お盆＋みかん盛り
-      g.roundBox(19, 20, 10, 9, '#78350f', WOOD_DK);
-      g.rect(21, 22, 3, 3, '#f97316');
-      g.rect(24, 23, 3, 3, '#fb923c');
-      g.rect(22, 20, 3, 3, '#f97316');
-      g.px(23, 20, '#22c55e');
+      g.roundBox(19, 17, 10, 9, '#78350f', WOOD_DK);
+      g.rect(21, 19, 3, 3, '#f97316');
+      g.rect(24, 20, 3, 3, '#fb923c');
+      g.rect(22, 17, 3, 3, '#f97316');
+      g.px(23, 17, '#22c55e');
     });
 
     // 和室: お布団 (48x48)
@@ -893,7 +910,7 @@
       g.roundBox(15, 29, 18, 8, '#fbbf24', '#92400e', 2);
     });
 
-    // 玄関土間: 揃えて脱いだ靴 (48x24)
+    // 玄関土間: 揃えて脱いだ靴 (48x24 / 24x48 東西玄関用)
     registerCanvasAsset('furn_shoes_pair', 48, 24, (g) => {
       // 革靴ペア
       g.roundBox(9, 5, 7, 13, '#b45309', '#451a03');
@@ -906,33 +923,52 @@
       g.roundBox(37, 7, 7, 11, '#3b82f6', '#1e3a8a');
       g.rect(39, 8, 3, 3, '#ffffff');
     });
+    registerCanvasAsset('furn_shoes_pair_west', 24, 48, (g) => {
+      // 革靴ペア（つま先が西/外向き、踵が東/廊下側）
+      g.roundBox(5, 8, 13, 6, '#b45309', '#451a03');
+      g.rect(13, 9, 3, 4, '#fde68a');
+      g.roundBox(5, 16, 13, 6, '#b45309', '#451a03');
+      g.rect(13, 17, 3, 4, '#fde68a');
+      // スニーカーペア
+      g.roundBox(7, 27, 11, 6, '#3b82f6', '#1e3a8a');
+      g.rect(10, 28, 3, 4, '#ffffff');
+      g.roundBox(7, 35, 11, 6, '#3b82f6', '#1e3a8a');
+      g.rect(10, 36, 3, 4, '#ffffff');
+    });
+    registerMirroredX('furn_shoes_pair_east', 'furn_shoes_pair_west');
 
-    // 玄関隅: スリム下駄箱 (4方向壁密着・48x48)
+    // 玄関隅: スリム下駄箱 (4方向壁密着・48x48・2.5D立面付)
     registerCanvasAsset('furn_shoesbox_slim_north', 48, 48, (g) => {
       g.shadow(11, 21, 26, 3);
-      g.roundBox(11, 2, 26, 18, WOOD_MD, WOOD_DK, 2);
-      g.rect(13, 4, 22, 5, WOOD_LT);
-      g.rect(13, 10, 22, 2, WOOD_DK);
-      g.rect(17, 13, 5, 2, WOOD_HI); g.rect(26, 13, 5, 2, WOOD_HI);
+      g.roundBox(11, 1, 26, 19, WOOD_MD, WOOD_DK, 2);
+      g.rect(13, 3, 22, 5, WOOD_LT);
+      g.rect(13, 9, 22, 9, WOOD_MD);
+      g.rect(13, 9, 22, 1, WOOD_DK);
+      g.rect(17, 12, 5, 2, WOOD_HI); g.rect(26, 12, 5, 2, WOOD_HI);
       g.roundBox(31, 0, 5, 4, '#16a34a', '#14532d');
     });
     registerCanvasAsset('furn_shoesbox_slim_west', 48, 48, (g) => {
-      // 左壁にピッタリ寄せた薄型木製シューズ棚
-      g.shadow(2, 37, 15, 3);
-      g.roundBox(1, 9, 15, 28, WOOD_MD, WOOD_DK, 2);
-      g.rect(3, 11, 8, 24, WOOD_LT); // 上面天板
-      g.rect(11, 11, 3, 24, WOOD_DK); // 正面縦パネルエッジ
-      g.rect(13, 17, 2, 4, WOOD_HI);
-      g.rect(13, 26, 2, 4, WOOD_HI);
-      // 上に載せた鍵トレイ＆小鉢
-      g.roundBox(3, 24, 6, 6, '#e07a5f', '#7c2d12');
-      g.rect(4, 15, 5, 6, '#16a34a'); g.px(6, 14, '#4ade80');
+      // 正立2.5D：奥行き狭い上面＋南側縦木板＋東側扉フレーム（横に倒さない）
+      g.shadow(1, 38, 16, 3);
+      g.roundBox(1, 7, 15, 31, WOOD_MD, WOOD_DK, 2);
+      g.rect(3, 9, 10, 14, WOOD_LT);   // 上面天板（北〜南）
+      g.rect(3, 23, 10, 13, WOOD_MD);  // 南側面（立ち上がり高さ）
+      g.hline(3, 23, 10, WOOD_DK);
+      g.rect(3, 36, 10, 2, WOOD_DK);   // 台輪
+      // 東正面の薄い縦扉エッジ＆真鍮ノブ
+      g.rect(13, 9, 2, 27, '#a16207');
+      g.px(15, 26, WOOD_HI); g.px(15, 31, WOOD_HI);
+      // 天板上の小鉢・トレイ
+      g.roundBox(4, 15, 5, 5, '#e07a5f', '#7c2d12');
+      g.rect(7, 10, 4, 5, '#16a34a'); g.px(9, 9, '#4ade80');
     });
     registerMirroredX('furn_shoesbox_slim_east', 'furn_shoesbox_slim_west');
     registerCanvasAsset('furn_shoesbox_slim_south', 48, 48, (g) => {
-      g.roundBox(11, 29, 26, 17, WOOD_MD, WOOD_DK, 2);
-      g.rect(13, 31, 22, 9, WOOD_LT);
-      g.rect(30, 33, 6, 4, '#16a34a');
+      g.shadow(11, 44, 26, 3);
+      g.roundBox(11, 24, 26, 21, WOOD_MD, WOOD_DK, 2);
+      g.rect(13, 26, 22, 7, WOOD_LT); // 上面天板
+      g.rect(13, 33, 22, 10, '#78350f'); // 背面立面
+      g.rect(30, 27, 6, 4, '#16a34a');
     });
     registry.set('furn_shoesbox_slim', registry.get('furn_shoesbox_slim_north'));
 
@@ -977,24 +1013,35 @@
       });
     });
     registerCanvasAsset('furn_bookshelf_west', 48, 48, (g) => {
-      g.shadow(1, 39, 17, 3);
-      g.roundBox(1, 7, 17, 32, WOOD_MD, WOOD_DK, 2);
-      g.rect(3, 9, 8, 28, WOOD_LT); // 上面天板
-      const cols = ['#ef4444', '#3b82f6', '#eab308', '#22c55e', '#a855f7', '#fb923c'];
-      for (let by = 9; by < 36; by += 3) {
-        g.rect(12, by, 4, 2, cols[by % cols.length]);
-      }
-      g.rect(16, 9, 2, 28, WOOD_DK);
+      g.shadow(1, 40, 17, 3);
+      // 正立2.5D本棚（幅細・上面木板＋南側閉鎖側板＋東縁に棚段の先端が少し覗く）
+      g.roundBox(1, 5, 16, 35, WOOD_MD, WOOD_DK, 2);
+      g.rect(3, 7, 11, 14, WOOD_LT);   // 上面天板（本は倒さずきれいな天板）
+      g.rect(3, 21, 11, 16, WOOD_MD);  // 南側の縦板（木製側板のみ）
+      g.hline(3, 21, 11, WOOD_DK);
+      g.vline(7, 23, 12, '#7c2d12');   // 側板木目
+      g.rect(3, 37, 11, 2, WOOD_DK);   // 台輪
+      // 東向き正面縁：上から下へ3段（Z方向の立ち段！横倒し禁止）
+      g.rect(14, 7, 2, 30, '#451a03');
+      // 棚板断面（最上・中・下）と直立した背表紙先端のみ
+      g.rect(14, 20, 2, 5, '#ef4444');
+      g.hline(14, 25, 2, WOOD_LT);
+      g.rect(14, 26, 2, 5, '#3b82f6');
+      g.hline(14, 31, 2, WOOD_LT);
+      g.rect(14, 32, 2, 5, '#eab308');
+      g.hline(14, 37, 2, WOOD_DK);
     });
     registerMirroredX('furn_bookshelf_east', 'furn_bookshelf_west');
     registerCanvasAsset('furn_bookshelf_south', 48, 48, (g) => {
-      g.roundBox(9, 27, 30, 19, WOOD_MD, WOOD_DK, 2);
-      g.rect(11, 29, 26, 10, WOOD_LT);
-      g.rect(11, 41, 26, 3, WOOD_DK);
+      g.shadow(9, 43, 30, 3);
+      g.roundBox(9, 22, 30, 22, WOOD_MD, WOOD_DK, 2);
+      g.rect(11, 24, 26, 7, WOOD_LT);
+      g.rect(11, 31, 26, 11, '#78350f');
+      g.hline(11, 31, 26, WOOD_DK);
     });
     registry.set('furn_bookshelf', registry.get('furn_bookshelf_north'));
 
-    // 壁向き別: 洗濯機 (48x48)
+    // 壁向き別: 洗濯機 (48x48・2.5D側面高さ＋操作部)
     registerCanvasAsset('furn_washer_north', 48, 48, (g) => {
       g.shadow(11, 34, 26, 3);
       g.roundBox(11, 3, 26, 29, '#ffffff', '#64748b', 2);
@@ -1003,11 +1050,14 @@
       g.rect(20, 17, 4, 4, '#e0f2fe');
     });
     registerCanvasAsset('furn_washer_west', 48, 48, (g) => {
-      g.shadow(1, 35, 23, 3);
-      g.roundBox(1, 11, 23, 23, '#ffffff', '#64748b', 2);
-      g.rect(3, 13, 6, 19, '#cbd5e1');
-      g.roundBox(11, 15, 10, 15, '#38bdf8', '#475569', 2);
-      g.rect(13, 18, 3, 4, '#e0f2fe');
+      g.shadow(1, 39, 19, 3);
+      g.roundBox(1, 7, 18, 32, '#ffffff', '#64748b', 2);
+      g.rect(3, 9, 14, 14, '#f8fafc');    // 上面蓋
+      g.rect(3, 9, 4, 14, '#cbd5e1');     // 奥操作部
+      g.roundBox(8, 11, 8, 10, '#38bdf8', '#475569', 2);
+      g.rect(3, 23, 14, 13, '#e2e8f0');   // 南側面立ち上がり
+      g.hline(3, 23, 14, '#94a3b8');
+      g.rect(3, 36, 14, 2, '#64748b');
     });
     registerMirroredX('furn_washer_east', 'furn_washer_west');
     registerCanvasAsset('furn_washer_south', 48, 48, (g) => {
@@ -1017,7 +1067,7 @@
     });
     registry.set('furn_washer', registry.get('furn_washer_north'));
 
-    // 壁向き別: TV台 (48x48)
+    // 壁向き別: TV台 (48x48・2.5D立面キャビネット＋画面傾斜)
     registerCanvasAsset('furn_tv_north', 48, 48, (g) => {
       g.shadow(7, 31, 34, 3);
       g.roundBox(7, 17, 34, 13, WOOD_MD, WOOD_DK, 2);
@@ -1028,9 +1078,15 @@
     });
     registerCanvasAsset('furn_tv_west', 48, 48, (g) => {
       g.shadow(1, 39, 17, 3);
-      g.roundBox(1, 9, 15, 30, WOOD_MD, WOOD_DK, 2);
-      g.rect(3, 11, 11, 26, WOOD_LT);
-      g.box(4, 13, 8, 22, '#38bdf8', INK, 2);
+      // ローボード本体（細長上面＋南側面＋脚）
+      g.roundBox(1, 10, 15, 29, WOOD_MD, WOOD_DK, 2);
+      g.rect(3, 12, 11, 17, WOOD_LT);
+      g.rect(3, 29, 11, 8, WOOD_MD);
+      g.hline(3, 29, 11, WOOD_DK);
+      g.rect(4, 37, 3, 2, WOOD_DK); g.rect(10, 37, 3, 2, WOOD_DK);
+      // 直立する薄型テレビ側面パネル（上へ立ち上がる）
+      g.box(5, 5, 5, 22, '#1e293b', INK, 2);
+      g.rect(8, 7, 2, 18, '#38bdf8');
     });
     registerMirroredX('furn_tv_east', 'furn_tv_west');
     registerCanvasAsset('furn_tv_south', 48, 48, (g) => {
@@ -1039,26 +1095,46 @@
     });
     registry.set('furn_tv', registry.get('furn_tv_north'));
 
-    // 壁向き別: 冷蔵庫 (48x48)
+    // 壁向き別: 冷蔵庫 (48x48・北壁時は白頭面＋2段正面扉、東西壁時はコンパクトな2.5D)
     registerCanvasAsset('furn_fridge_north', 48, 48, (g) => {
-      g.shadow(13, 33, 22, 3);
-      g.roundBox(13, 1, 22, 31, '#f8fafc', '#64748b', 2);
-      g.rect(15, 3, 18, 10, '#ffffff');
-      g.rect(15, 13, 18, 2, '#94a3b8');
-      g.rect(15, 15, 18, 15, '#f1f5f9');
-      g.rect(29, 6, 2, 5, '#94a3b8');
-      g.rect(29, 18, 2, 8, '#94a3b8');
+      g.shadow(13, 30, 22, 3);
+      g.roundBox(13, 1, 22, 29, '#f8fafc', '#64748b', 2);
+      // 頭面（白上面天板）
+      g.rect(15, 3, 18, 9, '#ffffff');
+      g.hline(15, 3, 18, '#f1f5f9');
+      g.hline(15, 11, 18, '#cbd5e1');
+      g.hline(15, 12, 18, '#94a3b8'); // 天板と正面扉の角ライン
+      // 正面（上段冷蔵＋下段冷凍）
+      g.rect(15, 13, 18, 8, '#f8fafc');
+      g.hline(15, 21, 18, '#94a3b8');
+      g.rect(15, 22, 18, 6, '#e2e8f0');
+      g.rect(29, 15, 2, 4, '#94a3b8');
+      g.rect(29, 23, 2, 3, '#94a3b8');
     });
     registerCanvasAsset('furn_fridge_west', 48, 48, (g) => {
-      g.shadow(1, 35, 21, 3);
-      g.roundBox(1, 13, 21, 22, '#f8fafc', '#64748b', 2);
-      g.rect(3, 15, 17, 18, '#ffffff');
-      g.rect(18, 17, 2, 13, '#94a3b8');
+      g.shadow(1, 35, 19, 3);
+      // コンパクト正立冷蔵庫：頭面(11px)＋南側面(10px)で寝そべり感を解消
+      g.roundBox(1, 11, 19, 25, '#f8fafc', '#64748b', 2);
+      g.rect(3, 13, 14, 11, '#ffffff');   // 頭面（上面天板）
+      g.hline(3, 13, 14, '#f1f5f9');
+      g.hline(3, 23, 14, '#cbd5e1');       // 角折れハイライト
+      g.rect(3, 24, 14, 10, '#e2e8f0');  // 南側面（高さ10pxに抑える）
+      g.hline(3, 33, 14, '#cbd5e1');
+      // 東正面縁：2段ドアのスリット＆ハンドル
+      g.vline(16, 13, 21, '#cbd5e1');
+      g.rect(17, 14, 1, 12, '#ffffff');
+      g.px(17, 26, '#94a3b8');
+      g.rect(17, 27, 1, 6, '#f1f5f9');
+      g.rect(18, 17, 2, 4, '#94a3b8');
+      g.rect(18, 28, 2, 3, '#94a3b8');
     });
     registerMirroredX('furn_fridge_east', 'furn_fridge_west');
     registerCanvasAsset('furn_fridge_south', 48, 48, (g) => {
-      g.roundBox(13, 23, 22, 23, '#e2e8f0', '#64748b', 2);
-      g.rect(15, 25, 18, 19, '#f1f5f9');
+      g.shadow(13, 44, 22, 3);
+      g.roundBox(13, 19, 22, 26, '#e2e8f0', '#64748b', 2);
+      g.rect(15, 21, 18, 8, '#ffffff');   // 上面天板
+      g.rect(15, 29, 18, 14, '#cbd5e1');  // 背面パネル
+      g.hline(15, 29, 18, '#94a3b8');
     });
     registry.set('furn_fridge', registry.get('furn_fridge_north'));
 
@@ -1090,7 +1166,7 @@
     });
     registry.set('furn_bed_s', registry.get('furn_bed_s_north'));
 
-    // 壁向き別: 収納ラック & スチールラック (48x48)
+    // 壁向き別: 収納ラック & スチールラック (48x48・2.5D立面付)
     registerCanvasAsset('furn_closet_rack_north', 48, 48, (g) => {
       g.rect(9, 5, 30, 2, '#475569');
       g.rect(11, 7, 2, 12, '#64748b'); g.rect(35, 7, 2, 12, '#64748b');
@@ -1102,24 +1178,39 @@
       g.rect(13, 26, 22, 2, WOOD_MD);
     });
     registerCanvasAsset('furn_closet_rack_west', 48, 48, (g) => {
-      g.shadow(1, 37, 16, 3);
-      g.roundBox(1, 9, 15, 28, WOOD_LT, WOOD_DK, 2);
-      g.roundBox(3, 13, 9, 6, '#ef4444', '#991b1b');
-      g.roundBox(3, 21, 9, 6, '#3b82f6', '#1e3a8a');
-      g.roundBox(3, 29, 9, 5, '#eab308', '#a16207');
+      g.shadow(1, 39, 17, 3);
+      // 正立2.5D：下段木製チェスト（上面＋南側面）の上にハンガーパイプ＆縦垂れ衣類
+      g.rect(4, 5, 2, 22, '#475569'); g.rect(12, 5, 2, 22, '#475569');
+      g.hline(4, 5, 10, '#64748b');
+      // 縦に吊るされたジャケット類（上から下へ垂れる形）
+      g.roundBox(4, 8, 4, 15, '#ef4444', '#991b1b');
+      g.roundBox(7, 10, 4, 15, '#3b82f6', '#1e3a8a');
+      g.roundBox(10, 12, 4, 14, '#eab308', '#a16207');
+      // 下段木製収納ボックス（上面＋南側面高さ）
+      g.roundBox(1, 23, 15, 16, WOOD_MD, WOOD_DK, 2);
+      g.rect(3, 25, 11, 6, WOOD_LT);
+      g.rect(3, 31, 11, 6, WOOD_MD);
+      g.hline(3, 31, 11, WOOD_DK);
     });
     registerMirroredX('furn_closet_rack_east', 'furn_closet_rack_west');
     registerCanvasAsset('furn_closet_rack_south', 48, 48, (g) => {
-      g.roundBox(11, 29, 26, 16, WOOD_LT, WOOD_DK, 2);
-      g.rect(13, 35, 22, 2, WOOD_MD);
+      g.shadow(11, 43, 26, 3);
+      g.roundBox(11, 25, 26, 20, WOOD_MD, WOOD_DK, 2);
+      g.rect(13, 27, 22, 6, WOOD_LT);
+      g.rect(13, 33, 22, 10, '#78350f');
     });
     registry.set('furn_closet_rack', registry.get('furn_closet_rack_north'));
 
     registerCanvasAsset('furn_rack_steel_west', 48, 48, (g) => {
       g.shadow(1, 39, 17, 3);
-      g.box(1, 7, 17, 32, '#94a3b8', '#475569', 2);
-      g.roundBox(3, 11, 11, 9, WOOD_LT, WOOD_DK);
-      g.roundBox(3, 23, 11, 9, '#3b82f6', '#1e3a8a');
+      // 正立スチールラック：4本風フレーム支柱＋上中下の3段棚（上面板＋物）
+      g.rect(2, 6, 2, 33, '#475569'); g.rect(14, 6, 2, 33, '#475569');
+      g.box(1, 6, 16, 10, '#cbd5e1', '#475569', 2);  // 上段棚上面
+      g.roundBox(4, 8, 9, 6, WOOD_LT, WOOD_DK);
+      g.roundBox(4, 17, 9, 6, '#3b82f6', '#1e3a8a'); // 中段上の箱
+      g.rect(2, 23, 14, 3, '#64748b');               // 中段棚板厚み
+      g.roundBox(4, 27, 10, 6, '#eab308', '#a16207');// 下段上の箱
+      g.rect(2, 33, 14, 3, '#475569');               // 下段棚板厚み
     });
     registerMirroredX('furn_rack_steel_east', 'furn_rack_steel_west');
     registry.set('furn_rack_steel_north', registry.get('furn_rack_steel'));
@@ -1535,19 +1626,24 @@
     });
     registerMirroredX('furn_bonsai_east', 'furn_bonsai_west');
 
-    // 7. カフェ風丸テーブル＆椅子2脚
+    // 7. カフェ風丸テーブル＆椅子2脚（2.5D前脚＋側面厚）
     registerCanvasAsset('furn_cafe_table', 48, 48, (g) => {
-      g.roundBox(5, 18, 9, 12, WOOD_MD, WOOD_DK, 2);
-      g.roundBox(34, 18, 9, 12, WOOD_MD, WOOD_DK, 2);
-      g.shadow(11, 35, 26, 4);
-      g.roundBox(11, 11, 26, 25, WOOD_HI, WOOD_DK, 2);
-      g.rect(14, 14, 20, 19, WOOD_LT);
+      g.shadow(5, 31, 9, 3); g.shadow(34, 31, 9, 3);
+      g.rect(6, 29, 2, 4, WOOD_DK); g.rect(11, 29, 2, 4, WOOD_DK);
+      g.rect(35, 29, 2, 4, WOOD_DK); g.rect(40, 29, 2, 4, WOOD_DK);
+      g.roundBox(5, 17, 9, 12, WOOD_MD, WOOD_DK, 2);
+      g.roundBox(34, 17, 9, 12, WOOD_MD, WOOD_DK, 2);
+      g.shadow(11, 37, 26, 4);
+      g.rect(14, 33, 3, 6, WOOD_DK); g.rect(31, 33, 3, 6, WOOD_DK);
+      g.roundBox(11, 10, 26, 24, WOOD_HI, WOOD_DK, 2);
+      g.rect(14, 13, 20, 17, WOOD_LT);
+      g.rect(13, 30, 22, 3, WOOD_MD);
       // コーヒーカップ2客＋小皿
-      g.roundBox(16, 17, 6, 6, '#ffffff', '#64748b');
-      g.rect(18, 19, 2, 2, '#78350f');
-      g.roundBox(26, 24, 6, 6, '#ffffff', '#64748b');
-      g.rect(28, 26, 2, 2, '#78350f');
-      g.roundBox(22, 16, 5, 5, '#fde047', '#b45309');
+      g.roundBox(16, 15, 6, 6, '#ffffff', '#64748b');
+      g.rect(18, 17, 2, 2, '#78350f');
+      g.roundBox(26, 22, 6, 6, '#ffffff', '#64748b');
+      g.rect(28, 24, 2, 2, '#78350f');
+      g.roundBox(22, 14, 5, 5, '#fde047', '#b45309');
     });
 
     // 8. ローズアーチ（イングリッシュガーデン用）
@@ -1646,18 +1742,23 @@
       }
     });
 
-    // 4. PCデスク＆チェア 方向別 (west / east / south)
+    // 4. PCデスク＆チェア 方向別 (west / east / south・2.5D机側面高さ付)
     registerCanvasAsset('furn_desk_west', 48, 48, (g) => {
-      g.shadow(1, 38, 22, 3);
-      g.roundBox(1, 7, 19, 34, WOOD_LT, WOOD_DK, 2);
-      g.rect(14, 9, 4, 30, WOOD_MD);
-      g.box(3, 15, 9, 18, '#38bdf8', INK, 2);
-      g.rect(5, 17, 3, 7, '#bae6fd');
-      g.rect(13, 17, 3, 12, '#e2e8f0');
-      g.rect(13, 31, 3, 3, '#94a3b8');
-      g.rect(6, 9, 4, 4, '#d97706');
-      g.roundBox(22, 17, 11, 14, '#475569', INK, 2);
-      g.rect(24, 19, 6, 10, '#64748b');
+      g.shadow(1, 39, 22, 3);
+      g.rect(3, 35, 3, 6, WOOD_DK); g.rect(15, 35, 3, 6, WOOD_DK);
+      g.roundBox(1, 6, 19, 31, WOOD_LT, WOOD_DK, 2);
+      g.rect(14, 8, 4, 22, WOOD_MD);
+      g.rect(3, 30, 15, 5, WOOD_MD); // 手前側面幕板
+      g.hline(3, 30, 15, WOOD_DK);
+      g.box(3, 12, 9, 16, '#38bdf8', INK, 2);
+      g.rect(5, 14, 3, 6, '#bae6fd');
+      g.rect(13, 14, 3, 11, '#e2e8f0');
+      g.rect(13, 26, 3, 3, '#94a3b8');
+      g.rect(6, 8, 4, 3, '#d97706');
+      g.shadow(22, 32, 11, 3);
+      g.rect(24, 31, 2, 3, INK); g.rect(29, 31, 2, 3, INK);
+      g.roundBox(22, 16, 11, 15, '#475569', INK, 2);
+      g.rect(24, 18, 6, 10, '#64748b');
     });
     registerMirroredX('furn_desk_east', 'furn_desk_west');
     registerCanvasAsset('furn_desk_south', 48, 48, (g) => {
@@ -1880,56 +1981,69 @@
     });
 
     registerCanvasAsset('furn_chabudai_lr', 48, 48, (g) => {
-      g.roundBox(5, 17, 9, 14, '#15803d', '#14532d', 2);
-      g.roundBox(34, 17, 9, 14, '#15803d', '#14532d', 2);
-      g.shadow(14, 34, 20, 4);
-      g.roundBox(14, 11, 20, 26, WOOD_LT, WOOD_DK, 2);
-      g.rect(16, 13, 16, 20, WOOD_HI);
+      g.roundBox(5, 16, 9, 14, '#15803d', '#14532d', 2);
+      g.hline(7, 28, 5, '#0f5132');
+      g.roundBox(34, 16, 9, 14, '#15803d', '#14532d', 2);
+      g.hline(36, 28, 5, '#0f5132');
+      g.shadow(14, 37, 20, 4);
+      g.rect(16, 35, 3, 5, WOOD_DK); g.rect(29, 35, 3, 5, WOOD_DK);
+      g.roundBox(14, 9, 20, 27, WOOD_LT, WOOD_DK, 2);
+      g.rect(16, 11, 16, 20, WOOD_HI);
+      g.rect(16, 31, 16, 3, WOOD_MD);
       // 急須＆湯呑み2つ
-      g.roundBox(20, 16, 5, 5, '#f8fafc', '#94a3b8');
-      g.roundBox(18, 25, 4, 4, '#16a34a', '#14532d');
-      g.roundBox(25, 24, 4, 4, '#16a34a', '#14532d');
+      g.roundBox(20, 15, 5, 5, '#f8fafc', '#94a3b8');
+      g.roundBox(18, 24, 4, 4, '#16a34a', '#14532d');
+      g.roundBox(25, 23, 4, 4, '#16a34a', '#14532d');
     });
 
     registerCanvasAsset('furn_dining_lr', 48, 48, (g) => {
+      g.shadow(6, 31, 7, 3); g.shadow(35, 31, 7, 3);
+      g.rect(7, 29, 2, 4, WOOD_DK); g.rect(10, 29, 2, 4, WOOD_DK);
+      g.rect(36, 29, 2, 4, WOOD_DK); g.rect(39, 29, 2, 4, WOOD_DK);
+      g.roundBox(6, 16, 7, 14, WOOD_MD, WOOD_DK, 2);
+      g.roundBox(35, 16, 7, 14, WOOD_MD, WOOD_DK, 2);
       g.shadow(13, 39, 22, 4);
-      g.roundBox(6, 17, 7, 14, WOOD_MD, WOOD_DK, 2);
-      g.roundBox(35, 17, 7, 14, WOOD_MD, WOOD_DK, 2);
-      g.roundBox(13, 8, 22, 32, WOOD_LT, WOOD_DK, 2);
-      g.rect(15, 10, 18, 26, WOOD_HI);
+      g.rect(15, 36, 3, 6, WOOD_DK); g.rect(30, 36, 3, 6, WOOD_DK);
+      g.roundBox(13, 7, 22, 31, WOOD_LT, WOOD_DK, 2);
+      g.rect(15, 9, 18, 24, WOOD_HI);
+      g.rect(15, 33, 18, 3, WOOD_MD);
       // お皿2枚＋赤いティーポット
-      g.roundBox(16, 13, 7, 7, '#ffffff', '#cbd5e1');
-      g.roundBox(25, 27, 7, 7, '#ffffff', '#cbd5e1');
-      g.roundBox(21, 21, 5, 5, '#ef4444', '#991b1b');
-      g.rect(22, 22, 2, 2, '#fecaca');
+      g.roundBox(16, 12, 7, 7, '#ffffff', '#cbd5e1');
+      g.roundBox(25, 25, 7, 7, '#ffffff', '#cbd5e1');
+      g.roundBox(21, 19, 5, 5, '#ef4444', '#991b1b');
+      g.rect(22, 20, 2, 2, '#fecaca');
     });
 
     registerCanvasAsset('furn_cafe_table_tb', 48, 48, (g) => {
-      g.roundBox(18, 5, 12, 9, WOOD_MD, WOOD_DK, 2);
-      g.roundBox(18, 34, 12, 9, WOOD_MD, WOOD_DK, 2);
-      g.shadow(12, 34, 24, 4);
-      g.roundBox(12, 11, 24, 25, WOOD_HI, WOOD_DK, 2);
-      g.rect(15, 14, 18, 19, WOOD_LT);
+      g.roundBox(18, 4, 12, 8, WOOD_MD, WOOD_DK, 2);
+      g.shadow(18, 42, 12, 3);
+      g.rect(19, 40, 3, 4, WOOD_DK); g.rect(26, 40, 3, 4, WOOD_DK);
+      g.roundBox(18, 34, 12, 8, WOOD_MD, WOOD_DK, 2);
+      g.shadow(12, 35, 24, 4);
+      g.rect(14, 32, 3, 6, WOOD_DK); g.rect(31, 32, 3, 6, WOOD_DK);
+      g.roundBox(12, 10, 24, 24, WOOD_HI, WOOD_DK, 2);
+      g.rect(15, 13, 18, 17, WOOD_LT);
+      g.rect(14, 30, 20, 3, WOOD_MD);
       // コーヒーカップ2客＋小皿
-      g.roundBox(18, 15, 6, 6, '#ffffff', '#64748b');
-      g.rect(20, 17, 2, 2, '#78350f');
-      g.roundBox(24, 25, 6, 6, '#ffffff', '#64748b');
-      g.rect(26, 27, 2, 2, '#78350f');
-      g.roundBox(16, 23, 5, 5, '#fde047', '#b45309');
+      g.roundBox(18, 14, 6, 6, '#ffffff', '#64748b');
+      g.rect(20, 16, 2, 2, '#78350f');
+      g.roundBox(24, 23, 6, 6, '#ffffff', '#64748b');
+      g.rect(26, 25, 2, 2, '#78350f');
+      g.roundBox(16, 21, 5, 5, '#fde047', '#b45309');
     });
 
     registerCanvasAsset('furn_kotatsu_v', 48, 48, (g) => {
       g.shadow(10, 40, 28, 4);
       g.roundBox(10, 7, 28, 34, '#dc2626', '#7f1d1d', 2);
       g.box(12, 9, 24, 30, '#ef4444', '#b91c1c');
-      g.roundBox(15, 12, 18, 24, WOOD_LT, WOOD_DK, 2);
-      g.rect(17, 14, 14, 20, WOOD_HI);
+      g.roundBox(15, 9, 18, 24, WOOD_LT, WOOD_DK, 2);
+      g.rect(17, 11, 14, 20, WOOD_HI);
       // お盆＋みかん盛り
-      g.roundBox(19, 19, 10, 9, '#78350f', WOOD_DK);
-      g.rect(21, 21, 3, 3, '#f97316');
-      g.rect(24, 22, 3, 3, '#fb923c');
-      g.rect(22, 19, 3, 3, '#f97316');
-      g.px(23, 19, '#22c55e');
+      g.roundBox(19, 16, 10, 9, '#78350f', WOOD_DK);
+      g.rect(21, 18, 3, 3, '#f97316');
+      g.rect(24, 19, 3, 3, '#fb923c');
+      g.rect(22, 16, 3, 3, '#f97316');
+      g.px(23, 16, '#22c55e');
     });
 
     registerCanvasAsset('furn_tea_set_center_v', 52, 64, (g) => {
@@ -2148,12 +2262,17 @@
       g.roundBox(16, 2, 16, 5, '#f472b6', '#be185d');
     });
     registerCanvasAsset('furn_drum_washer_west', 48, 48, (g) => {
-      g.shadow(2, 39, 25, 4);
-      g.roundBox(2, 9, 25, 30, '#f8fafc', '#475569', 2);
-      g.rect(4, 11, 16, 26, '#e2e8f0');
-      g.roundBox(22, 15, 7, 18, '#64748b', INK, 2);
-      g.rect(23, 18, 4, 12, '#0ea5e9');
-      g.rect(16, 12, 3, 5, '#38bdf8');
+      g.shadow(1, 39, 19, 3);
+      // 正立2.5D：奥行き細身（白上面＋南側面高さ）＋東正面ドラム扉断面
+      g.roundBox(1, 6, 18, 33, '#f8fafc', '#475569', 2);
+      g.rect(3, 8, 13, 13, '#ffffff');   // 上面天板
+      g.rect(10, 10, 4, 4, '#38bdf8');
+      g.rect(3, 21, 13, 14, '#e2e8f0');  // 南側面ボディ高さ
+      g.hline(3, 21, 13, '#94a3b8');
+      g.rect(3, 35, 13, 2, '#475569');   // 台座
+      // 東面の丸ドア立ち上がりエッジ
+      g.roundBox(17, 20, 4, 15, '#64748b', INK, 2);
+      g.rect(18, 22, 2, 11, '#0ea5e9');
     });
     registerMirroredX('furn_drum_washer_east', 'furn_drum_washer_west');
     registerCanvasAsset('furn_drum_washer_south', 48, 48, (g) => {
@@ -2182,55 +2301,59 @@
       g.rect(32, 30, 8, 3, '#99f6e4');
     });
 
-    // 11. 愛車のクラシックカー (横 96x48 / 縦 48x96)
+    // 11. 愛車のクラシックカー (横 96x48 / 縦 48x96・元絵ベースで北不可視部カット＋北寄せ＋南パーツ微延長)
     registerCanvasAsset('furn_classic_car', 96, 48, (g) => {
-      g.shadow(8, 36, 80, 5);
-      // 4タイヤ
-      g.roundBox(16, 6, 14, 5, '#0f172a', '#020617');
-      g.roundBox(64, 6, 14, 5, '#0f172a', '#020617');
-      g.roundBox(16, 37, 14, 5, '#0f172a', '#020617');
-      g.roundBox(64, 37, 14, 5, '#0f172a', '#020617');
-      // 赤い車体
-      g.roundBox(8, 10, 80, 28, '#dc2626', '#7f1d1d', 3);
-      g.rect(11, 13, 74, 22, '#ef4444');
-      g.hline(12, 14, 70, '#fca5a5');
-      // 白レーシングストライプ
-      g.hline(10, 22, 76, '#f8fafc');
-      g.hline(10, 25, 76, '#f8fafc');
-      // キャビン＆ガラス
-      g.roundBox(26, 13, 38, 22, '#991b1b', '#450a0a', 2);
-      g.rect(52, 15, 9, 18, '#38bdf8');
-      g.rect(54, 17, 3, 14, '#bae6fd');
-      g.rect(28, 15, 7, 18, '#38bdf8');
-      g.rect(37, 15, 13, 18, '#dc2626');
-      // 銀バンパー＆ヘッドライト
-      g.rect(85, 13, 4, 22, '#e2e8f0');
-      g.rect(84, 13, 4, 5, '#fef08a');
-      g.rect(84, 30, 4, 5, '#fef08a');
-      g.rect(6, 13, 3, 22, '#94a3b8');
+      g.shadow(8, 38, 80, 5);
+      // 南側2タイヤ（北タイヤはボディに隠れるためカット＋南側タイヤは少し厚めに）
+      g.roundBox(16, 34, 14, 7, '#0f172a', '#020617');
+      g.roundBox(64, 34, 14, 7, '#0f172a', '#020617');
+      g.rect(20, 37, 6, 2, '#64748b');
+      g.rect(68, 37, 6, 2, '#64748b');
+      // 赤い車体（元より-3px北へずらし、南側へ+2px延長して立体厚み）
+      g.roundBox(8, 7, 80, 30, '#dc2626', '#7f1d1d', 3);
+      g.rect(11, 10, 74, 24, '#ef4444');
+      g.rect(11, 31, 74, 3, '#dc2626');
+      g.hline(12, 11, 70, '#fca5a5');
+      // 白レーシングストライプ（-4px北寄りライン）
+      g.hline(10, 18, 76, '#f8fafc');
+      g.hline(10, 21, 76, '#f8fafc');
+      // キャビン＆ガラス（-4px北寄せで元フォルムそのまま）
+      g.roundBox(26, 9, 38, 22, '#991b1b', '#450a0a', 2);
+      g.rect(52, 11, 9, 18, '#38bdf8');
+      g.rect(54, 13, 3, 14, '#bae6fd');
+      g.rect(28, 11, 7, 18, '#38bdf8');
+      g.rect(37, 11, 13, 18, '#dc2626');
+      // 銀バンパー＆ヘッドライト（南側少し長め）
+      g.rect(85, 10, 4, 24, '#e2e8f0');
+      g.rect(84, 10, 4, 5, '#fef08a');
+      g.rect(84, 28, 4, 5, '#fef08a');
+      g.rect(6, 10, 3, 24, '#94a3b8');
     });
     registerCanvasAsset('furn_classic_car_v', 48, 96, (g) => {
-      g.shadow(10, 82, 28, 5);
-      g.roundBox(6, 16, 5, 14, '#0f172a', '#020617');
-      g.roundBox(37, 16, 5, 14, '#0f172a', '#020617');
-      g.roundBox(6, 64, 5, 14, '#0f172a', '#020617');
-      g.roundBox(37, 64, 5, 14, '#0f172a', '#020617');
-      g.roundBox(10, 8, 28, 80, '#dc2626', '#7f1d1d', 3);
-      g.rect(13, 11, 22, 74, '#ef4444');
-      g.vline(22, 10, 76, '#f8fafc');
-      g.vline(25, 10, 76, '#f8fafc');
-      g.roundBox(13, 26, 22, 38, '#991b1b', '#450a0a', 2);
-      g.rect(15, 52, 18, 9, '#38bdf8');
-      g.rect(17, 54, 14, 3, '#bae6fd');
-      g.rect(15, 28, 18, 7, '#38bdf8');
-      g.rect(15, 37, 18, 13, '#dc2626');
-      g.rect(13, 85, 22, 4, '#e2e8f0');
-      g.rect(13, 84, 5, 4, '#fef08a');
-      g.rect(30, 84, 5, 4, '#fef08a');
-      g.rect(13, 6, 22, 3, '#94a3b8');
+      g.shadow(10, 84, 28, 5);
+      // 北側リアバンパー飛び出しをカットして-2px北寄せ、前輪・フロント（南端）を少し伸ばす
+      g.roundBox(7, 14, 4, 12, '#0f172a', '#020617');
+      g.roundBox(37, 14, 4, 12, '#0f172a', '#020617');
+      g.roundBox(6, 62, 5, 17, '#0f172a', '#020617');
+      g.roundBox(37, 62, 5, 17, '#0f172a', '#020617');
+      g.roundBox(10, 6, 28, 82, '#dc2626', '#7f1d1d', 3);
+      g.rect(13, 9, 22, 76, '#ef4444');
+      g.rect(13, 82, 22, 3, '#dc2626');
+      g.vline(22, 8, 77, '#f8fafc');
+      g.vline(25, 8, 77, '#f8fafc');
+      g.roundBox(13, 22, 22, 38, '#991b1b', '#450a0a', 2);
+      g.rect(15, 48, 18, 9, '#38bdf8');
+      g.rect(17, 50, 14, 3, '#bae6fd');
+      g.rect(15, 24, 18, 7, '#38bdf8');
+      g.rect(15, 33, 18, 13, '#dc2626');
+      // 前バンパー＆ライト（南側に気持ち厚み延長）
+      g.rect(13, 85, 22, 5, '#e2e8f0');
+      g.hline(13, 89, 22, '#94a3b8');
+      g.rect(13, 83, 5, 5, '#fef08a');
+      g.rect(30, 83, 5, 5, '#fef08a');
     });
 
-    // 12. 工具ワークベンチ 4方向
+    // 12. 工具ワークベンチ 4方向（正立2.5D：南側面赤チェスト・東正面引き出し線）
     registerCanvasAsset('furn_tool_bench', 48, 48, (g) => {
       g.shadow(6, 34, 36, 4);
       g.roundBox(6, 8, 36, 25, WOOD_LT, WOOD_DK, 2);
@@ -2244,12 +2367,17 @@
       g.rect(30, 11, 6, 4, '#0284c7');
     });
     registerCanvasAsset('furn_tool_bench_west', 48, 48, (g) => {
-      g.shadow(2, 40, 22, 4);
-      g.roundBox(2, 6, 22, 36, WOOD_LT, WOOD_DK, 2);
-      g.rect(4, 8, 12, 32, WOOD_HI);
-      g.rect(17, 8, 5, 32, '#dc2626');
-      g.vline(8, 14, 12, '#cbd5e1');
-      g.rect(7, 30, 5, 6, '#0284c7');
+      g.shadow(1, 39, 19, 3);
+      g.rect(3, 36, 3, 4, '#1e293b'); g.rect(14, 36, 3, 4, '#1e293b');
+      g.roundBox(1, 6, 18, 31, WOOD_LT, WOOD_DK, 2);
+      g.rect(3, 8, 13, 13, WOOD_HI);   // 天板上面（奥〜手前）
+      g.rect(3, 21, 13, 14, '#dc2626'); // 南側面（平らな赤スチールパネル＋取っ手）
+      g.hline(3, 21, 13, '#991b1b');
+      g.vline(5, 25, 6, '#7f1d1d');
+      g.rect(16, 21, 2, 14, '#991b1b'); // 東正面引き出しエッジ
+      g.px(17, 25, '#f8fafc'); g.px(17, 30, '#f8fafc');
+      g.vline(8, 10, 8, '#cbd5e1');
+      g.rect(11, 11, 4, 5, '#0284c7');
     });
     registerMirroredX('furn_tool_bench_east', 'furn_tool_bench_west');
     registerCanvasAsset('furn_tool_bench_south', 48, 48, (g) => {
