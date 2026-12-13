@@ -5498,7 +5498,7 @@
       if (wallRemoveCost > 0) rows.push(`<div style="display:flex; justify-content:space-between;"><span>赤壁(耐力壁)撤去費:</span><strong>+${wallRemoveCost.toFixed(1)}万</strong></div>`);
       if (encroachCost > 0) rows.push(`<div style="display:flex; justify-content:space-between; color:#d97706;"><span>障害物(✕)造成費 (${stats.encroachedCells}ﾏｽ):</span><strong>+${encroachCost.toFixed(1)}万</strong></div>`);
       if (demolishCost > 0) rows.push(`<div style="display:flex; justify-content:space-between; color:#ea580c;"><span>既存間取り解体費:</span><strong>+${demolishCost.toFixed(1)}万</strong></div>`);
-      if (rows.length === 1) rows.push(`<div style="display:flex; justify-content:space-between; opacity:0.75;"><span>追加経費・造成費:</span><span>0.0万</span></div>`);
+      if (rows.length === 1) rows.push(`<div style="display:flex; justify-content:space-between; opacity:0.75;"><span>追加経費:</span><span>0.0万</span></div>`);
       return `<div style="font-weight:bold; margin-bottom:3px; border-bottom:1px dashed rgba(148,163,184,0.35); padding-bottom:2px;">💰 建築費の内訳（計 ${totalCost.toFixed(1)}万）</div>` + rows.join('');
     }
 

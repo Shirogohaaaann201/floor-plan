@@ -39,7 +39,7 @@
       allowedSides: ['south', 'east', 'west'],
       maintMult: 1.0,
       noEncroach: true,
-      desc: '海岸沿いのリゾート立地。海側への窓や独立ビューバスに高評価（※海へ造成不可）。'
+      desc: '海岸沿いのリゾート立地。海側への窓や独立ビューバスに高評価。'
     },
     highway_road: {
       id: 'highway_road',
@@ -53,7 +53,7 @@
       allowedSides: ['west', 'east', 'north'],
       maintMult: 1.0,
       noEncroach: true,
-      desc: '交通量の多い道路沿い。道路側に居室/LDK窓があると騒音NG！収納や赤壁で防音すると+1.2万（※道路へ造成不可）。'
+      desc: '交通量の多い道路沿い。道路側に居室/LDK窓があると騒音NG！収納や赤壁で防音すると+1.2万。'
     },
     sakura_alley: {
       id: 'sakura_alley',
@@ -203,7 +203,7 @@
         return {
           blocked: true,
           shortLabel: '海には建築不可',
-          detailText: `${getSideLabel(loc.side)}の海エリアには造成・建築できません`
+          detailText: `${getSideLabel(loc.side)}の海エリアには建築できません`
         };
       }
       if (loc.id === 'highway_road') {
@@ -224,7 +224,7 @@
         return {
           blocked: true,
           shortLabel: '公園・道路側不可',
-          detailText: '玄関の前面（公園アプローチ・道路側）には造成・建築できません'
+          detailText: '玄関の前面（公園アプローチ・道路側）には建築できません'
         };
       }
       return {

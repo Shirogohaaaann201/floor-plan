@@ -4856,31 +4856,9 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
     return Math.max(1, (GRID * GRID) - obsSet.size);
   }
 
-  // 指定位置にshapeを置いた際に重なる T.OBSTACLE（✕マス）の数と造成費用を算出
-  // 1マスあたり: (造成後の総面積 = baseLotArea + 既存造成数 + 1) × (1.0 + 既存造成数 × 0.2) 万円
+  // 造成機能廃止により常に追加コスト0を返す（互換性維持のため関数は残す）
   function getEncroachCostForPlacement(gr, gc, shape) {
-    if (!shape || !grid || !grid.length) return { count: 0, cost: 0 };
-    const sr = shape.length, sc = shape[0].length;
-    if (gr < 0 || gc < 0 || gr + sr > GRID || gc + sc > GRID) return { count: 0, cost: 0 };
-    let count = 0;
-    for (let r = 0; r < sr; r++) {
-      for (let c = 0; c < sc; c++) {
-        if (shape[r][c] === 1 && grid[gr + r]?.[gc + c]?.type === T.OBSTACLE) {
-          count++;
-        }
-      }
-    }
-    if (count === 0) return { count: 0, cost: 0 };
-    const baseArea = getBaseLotArea(STAGE);
-    const curCount = encroachCount || 0;
-    let totalCost = 0;
-    for (let i = 0; i < count; i++) {
-      const n = curCount + i;
-      const expandedArea = baseArea + n + 1;
-      const mult = 1.0 + n * 0.2;
-      totalCost += Math.round((expandedArea * mult) * 10) / 10;
-    }
-    return { count, cost: Math.round(totalCost * 10) / 10 };
+    return { count: 0, cost: 0 };
   }
 
   function updatePieceLabel() {
@@ -5247,19 +5225,15 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
         const gr = hoverCell.r + r, gc = hoverCell.c + c;
         const x = gc * cellSize;
         const y = gr * cellSize;
-        const isObs = grid[gr]?.[gc]?.type === T.OBSTACLE;
         if (!valid) {
           ctx.fillStyle = 'rgba(239,68,68,0.35)';
           ctx.strokeStyle = '#dc2626';
         } else if (!previewConnects) {
           // 仮置きは可能だがこの向きでは未接続になる場合、文字を出さず控えめなくすみ色で知らせる
-          ctx.fillStyle = isObs ? 'rgba(146, 64, 14, 0.28)' : 'rgba(51, 65, 85, 0.30)';
-          ctx.strokeStyle = isObs ? '#92400e' : '#475569';
+          ctx.fillStyle = 'rgba(51, 65, 85, 0.30)';
+          ctx.strokeStyle = '#475569';
         } else if (tutOrientMismatch) {
           ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
-          ctx.strokeStyle = '#d97706';
-        } else if (isObs) {
-          ctx.fillStyle = 'rgba(245,158,11,0.45)';
           ctx.strokeStyle = '#d97706';
         } else {
           ctx.fillStyle = 'rgba(59,130,246,0.35)';
@@ -5693,14 +5667,17 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
       for (let c = 0; c < sc; c++) {
         if (shape[r][c] !== 1) continue;
         const targetType = grid[gr + r][gc + c].type;
-        if (targetType !== T.EMPTY && targetType !== T.OBSTACLE) {
-          return { ok: false, reason: 'overlap', shortLabel: '部屋と重なっています', detailText: '他の部屋と重なっています' };
-        }
-        if (targetType === T.OBSTACLE && typeof DXStage2 !== 'undefined' && DXStage2.isNonEncroachableObstacle) {
-          const envBlock = DXStage2.isNonEncroachableObstacle(STAGE, gr + r, gc + c, grid);
-          if (envBlock && envBlock.blocked) {
-            return { ok: false, reason: 'env_blocked', shortLabel: envBlock.shortLabel, detailText: envBlock.detailText };
+        if (targetType === T.OBSTACLE) {
+          if (typeof DXStage2 !== 'undefined' && DXStage2.isNonEncroachableObstacle) {
+            const envBlock = DXStage2.isNonEncroachableObstacle(STAGE, gr + r, gc + c, grid);
+            if (envBlock && envBlock.blocked) {
+              return { ok: false, reason: 'env_blocked', shortLabel: envBlock.shortLabel, detailText: envBlock.detailText };
+            }
           }
+          return { ok: false, reason: 'obstacle', shortLabel: '敷地の外です', detailText: '敷地外・障害物（✕マス）には建築できません' };
+        }
+        if (targetType !== T.EMPTY) {
+          return { ok: false, reason: 'overlap', shortLabel: '部屋と重なっています', detailText: '他の部屋と重なっています' };
         }
         if (isCellAdjacentToStructure(gr + r, gc + c)) {
           hasAdjacent = true;
@@ -5835,18 +5812,10 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
     buildPiecePaidCost = Math.round((buildPiecePaidCost + pieceCost) * 10) / 10;
     buildCycleExtraCost = Math.round((buildCycleExtraCost + cycleExtra) * 10) / 10;
     buildMirrorExtraCost = Math.round((buildMirrorExtraCost + mirrorExtra) * 10) / 10;
-    if (enc.count > 0) {
-      buildEncroachCost = Math.round((buildEncroachCost + enc.cost) * 10) / 10;
-      encroachCount = (encroachCount || 0) + enc.count;
-    }
 
     budget = Math.round((budget - totalPlaceCost) * 10) / 10;
     updateBudgetUI();
-    if (enc.count > 0) {
-      showFloatingText(`⛏️造成${enc.count}マス (-${totalPlaceCost.toFixed(1)}万)`, '#f59e0b');
-    } else {
-      showFloatingText(`-${pieceCost.toFixed(1)}万`, 'var(--c-rose)');
-    }
+    showFloatingText(`-${pieceCost.toFixed(1)}万`, 'var(--c-rose)');
 
     let cellsCount = 0;
     for (let r = 0; r < shape.length; r++) {
@@ -5854,18 +5823,17 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
         if (shape[r][c] === 1) cellsCount++;
       }
     }
-    // 建築予算からは特注加工費・2周目以降の追加発注割増・造成費を含めた金額を引き落とすが、
-    // 基礎家賃や物件の資産価値(リセール)には割増料金や造成費を含めないため、定価(piece.cost)で按分する
+    // 建築予算からは特注加工費・2周目以降の追加発注割増を含めた金額を引き落とすが、
+    // 基礎家賃や物件の資産価値(リセール)には割増料金を含めないため、定価(piece.cost)で按分する
     const costPerCell = basePieceCost / cellsCount;
 
     const rid = nextRoomId++;
     for (let r = 0; r < shape.length; r++) {
       for (let c = 0; c < shape[0].length; c++) {
         if (shape[r][c] === 1) {
-          const wasObstacle = (grid[gr+r][gc+c].type === T.OBSTACLE);
           const cell = makeCell(piece.cat, rid, piece.label, costPerCell);
           cell.pieceLibId = piece.id;
-          cell.encroached = wasObstacle;
+          cell.encroached = false;
           for (const w of rw) {
             if (w.r === r && w.c === c) cell.walls[w.dir] = true;
           }
@@ -6743,10 +6711,6 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
             btn.classList.add('confirm-btn-invalid');
             btn.innerHTML = `<i class="ph-bold ph-warning"></i> 資金不足 (${totalPlaceCost.toFixed(1)}万)`;
             btn.style.background = '';
-          } else if (enc.count > 0) {
-            btn.classList.remove('confirm-btn-invalid');
-            btn.innerHTML = `<i class="ph-bold ph-pickaxe"></i> 確定 (+造成${enc.cost.toFixed(1)}万)`;
-            btn.style.background = '#f59e0b';
           } else {
             btn.classList.remove('confirm-btn-invalid');
             btn.innerHTML = `<i class="ph-bold ph-check"></i> 確定`;
