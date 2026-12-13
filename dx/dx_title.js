@@ -176,7 +176,9 @@
     if (!flash) return;
     flash.classList.add('is-flashing');
     void flash.offsetWidth;
-    requestAnimationFrame(() => flash.classList.remove('is-flashing'));
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => flash.classList.remove('is-flashing'));
+    });
   }
 
   function switchBackdrop() {
