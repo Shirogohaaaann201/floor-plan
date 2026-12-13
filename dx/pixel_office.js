@@ -563,6 +563,25 @@
     };
   }
 
+  function computeOfficeMetrics(cSize) {
+    const wH = Math.max(10, Math.round(cSize * 0.46));
+    const rT = Math.round(cSize * 0.14);
+    const wT = Math.max(4, rT % 2 === 0 ? rT : rT + 1);
+    const hT = wT / 2;
+    const tP = wH + hT + Math.max(4, Math.round(cSize * 0.08));
+    const bP = hT + Math.round(cSize * 0.42);
+    return {
+      cs: cSize,
+      wallH: wH,
+      wallThick: wT,
+      halfT: hT,
+      topPad: tP,
+      botPad: bP,
+      lW: COLS * cSize,
+      lH: ROWS * cSize + tP + bP
+    };
+  }
+
   function resizeOfficeCanvas() {
     canvasEl = document.getElementById('office-canvas');
     if (!canvasEl) return false;
@@ -573,33 +592,14 @@
     const maxCs = isWide ? 60 : 46;
     const minCs = 20;
 
-    const computeDims = (cSize) => {
-      const wH = Math.max(10, Math.round(cSize * 0.46));
-      const rT = Math.round(cSize * 0.14);
-      const wT = Math.max(4, rT % 2 === 0 ? rT : rT + 1);
-      const hT = wT / 2;
-      const tP = wH + hT + Math.max(4, Math.round(cSize * 0.08));
-      const bP = hT + Math.round(cSize * 0.42);
-      return {
-        cs: cSize,
-        wallH: wH,
-        wallThick: wT,
-        halfT: hT,
-        topPad: tP,
-        botPad: bP,
-        lW: COLS * cSize,
-        lH: ROWS * cSize + tP + bP
-      };
-    };
-
     let cs = Math.max(
       minCs,
       Math.min(maxCs, Math.floor((availW - 4) / COLS), Math.floor((availH - 6) / 9.15))
     );
-    let dims = computeDims(cs);
+    let dims = computeOfficeMetrics(cs);
     while (dims.lH > availH - 2 && cs > minCs) {
       cs -= 1;
-      dims = computeDims(cs);
+      dims = computeOfficeMetrics(cs);
     }
 
     const { wallH, wallThick, halfT, topPad, botPad } = dims;
@@ -614,7 +614,7 @@
       canvasEl.style.width = `${logicalW}px`;
       canvasEl.style.height = `${logicalH}px`;
     }
-    return { canvas: canvasEl, cs, wallH, wallThick, halfT, topPad, botPad, dpr };
+    return { canvas: canvasEl, cs, wallH, wallThick, halfT, topPad, botPad, lW: logicalW, lH: logicalH, dpr };
   }
 
   // チラシと同じトーンの 2.5D アルミサッシ窓 / 都市夜景窓
@@ -840,12 +840,111 @@
     if (!dim || !global.PixelAssets) return;
     global.PixelAssets.initAllAssets();
 
-    const { canvas, cs, wallH, wallThick, halfT, topPad, botPad, dpr } = dim;
+    const { canvas, dpr } = dim;
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
 
     const snap = getOfficeSnapshot();
+    drawOfficeScene(ctx, dim, snap, now, { interactive: true });
+  }
+
+  function fillBackdropSurrounding(ctx, layout, cs, wallH, oy, offsetX, offsetY, viewW, viewH) {
+    const totalOy = offsetY + oy;
+    if (layout.extStyle === 'home_yard' || layout.extStyle === 'street' || layout.extStyle === 'plaza') {
+      const startC = Math.floor(-offsetX / cs) - 1;
+      const endC = Math.ceil((viewW - offsetX) / cs) + 1;
+      const startR = Math.floor(-totalOy / cs) - 1;
+      const endR = Math.ceil((viewH - totalOy) / cs) + 1;
+      for (let r = startR; r <= endR; r++) {
+        for (let c = startC; c <= endC; c++) {
+          global.PixelAssets.drawSprite(ctx, 'floor_outside', offsetX + c * cs, totalOy + r * cs, cs, cs);
+        }
+      }
+      if (layout.extStyle === 'street' || layout.extStyle === 'plaza') {
+        const roadY = totalOy + ROWS * cs - 2;
+        if (roadY < viewH) {
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(0, roadY, viewW, viewH - roadY);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(0, roadY, viewW, 4);
+        }
+      }
+      return;
+    }
+
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+    skyGrad.addColorStop(0, '#0f172a');
+    skyGrad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, viewW, viewH);
+    const startBx = Math.floor(-offsetX / cs) * cs + offsetX;
+    for (let bx = startBx; bx < viewW + cs; bx += cs) {
+      const idx = Math.abs(Math.round((bx - offsetX) / cs));
+      const bh = 22 + ((idx * 19) % 34);
+      const by = viewH - bh;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(bx + 2, by, cs - 4, bh);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(bx + 3, by + 1, cs - 6, 2);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(bx + 6, by + 6, 2, 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(bx + Math.max(8, cs - 10), by + 11, 2, 2);
+    }
+  }
+
+  function renderOfficeBackdrop(targetCanvas, viewW, viewH, now = performance.now(), opts = {}) {
+    if (!targetCanvas || !global.PixelAssets || viewW <= 0 || viewH <= 0) return null;
+    global.PixelAssets.initAllAssets();
+
+    const snap = getOfficeSnapshot();
+    const { layout } = snap;
+    const isWide = viewW >= 769;
+    const minCs = 22;
+    const maxCs = isWide ? 56 : 52;
+    const spanCols = Math.max(layout.cols + 2.0, 6.2);
+    const spanRows = Math.max(layout.rows + 2.2, 6.2);
+    const availW = viewW * 0.92;
+    const availH = Math.max(180, (opts.windowHeight || viewH * 0.56));
+    const cs = Math.max(minCs, Math.min(maxCs, Math.floor(availW / spanCols), Math.floor(availH / spanRows)));
+    const dims = computeOfficeMetrics(cs);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+    if (targetCanvas.width !== Math.round(viewW * dpr) || targetCanvas.height !== Math.round(viewH * dpr)) {
+      targetCanvas.width = Math.round(viewW * dpr);
+      targetCanvas.height = Math.round(viewH * dpr);
+      targetCanvas.style.width = `${viewW}px`;
+      targetCanvas.style.height = `${viewH}px`;
+    }
+
+    const ctx = targetCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, viewW, viewH);
+
+    const buildingCx = (layout.c0 + layout.cols * 0.5) * cs;
+    const buildingCy = dims.topPad + (layout.r0 + layout.rows * 0.5) * cs - dims.wallH * 0.3;
+    const targetCx = viewW * 0.5;
+    const targetCy = typeof opts.centerY === 'number' ? opts.centerY : (viewH * 0.45);
+    const offsetX = Math.round(targetCx - buildingCx);
+    const offsetY = Math.round(targetCy - buildingCy);
+
+    fillBackdropSurrounding(ctx, layout, cs, dims.wallH, dims.topPad, offsetX, offsetY, viewW, viewH);
+
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    drawOfficeScene(ctx, dims, snap, now, { interactive: false, isBackdrop: true });
+    ctx.restore();
+    return snap;
+  }
+
+  function drawOfficeScene(ctx, dim, snap, now, opts = {}) {
+    const interactive = opts.interactive !== false;
+    const isBackdrop = Boolean(opts.isBackdrop);
+    const { cs, wallH, wallThick, halfT, topPad, botPad } = dim;
+    const sceneW = dim.lW || logicalW;
+    const sceneH = dim.lH || logicalH;
     const { layout } = snap;
     const tick = Math.floor(now / 420);
     const fastTick = Math.floor(now / 260);
@@ -853,9 +952,11 @@
 
     // 1. 周辺外構エリア
     if (layout.extStyle === 'home_yard') {
-      for (let r = -1; r <= ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          global.PixelAssets.drawSprite(ctx, 'floor_outside', c * cs, oy + r * cs, cs, cs);
+      if (!isBackdrop) {
+        for (let r = -1; r <= ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            global.PixelAssets.drawSprite(ctx, 'floor_outside', c * cs, oy + r * cs, cs, cs);
+          }
         }
       }
       for (let r = 1; r <= 6; r++) {
@@ -879,40 +980,44 @@
         ctx.fillRect(ax + 2, oy + r * cs + cs * 0.16 + 2, cs * 0.64 - 4, cs * 0.56 - 4);
       }
     } else if (layout.extStyle === 'street' || layout.extStyle === 'plaza') {
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(0, 0, logicalW, logicalH);
-      for (let r = -1; r <= ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          global.PixelAssets.drawSprite(ctx, 'floor_outside', c * cs, oy + r * cs, cs, cs);
+      if (!isBackdrop) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, 0, sceneW, sceneH);
+        for (let r = -1; r <= ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            global.PixelAssets.drawSprite(ctx, 'floor_outside', c * cs, oy + r * cs, cs, cs);
+          }
         }
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(0, oy + ROWS * cs - 2, sceneW, botPad + 2);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(0, oy + ROWS * cs - 2, sceneW, 4);
       }
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(0, oy + ROWS * cs - 2, logicalW, botPad + 2);
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(0, oy + ROWS * cs - 2, logicalW, 4);
     } else {
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, logicalH);
-      skyGrad.addColorStop(0, '#0f172a');
-      skyGrad.addColorStop(1, '#1e293b');
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, logicalW, logicalH);
-      // 夜景ビルシルエット＋窓明かり
-      for (let bx = 0; bx < logicalW; bx += cs) {
-        const bh = 20 + ((bx * 7) % 28);
-        const by = logicalH - bh;
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(bx + 2, by, cs - 4, bh);
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(bx + 3, by + 1, cs - 6, 2);
-        ctx.fillStyle = '#fde047';
-        ctx.fillRect(bx + 6, by + 5, 2, 2);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(bx + cs - 10, by + 9, 2, 2);
+      if (!isBackdrop) {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, sceneH);
+        skyGrad.addColorStop(0, '#0f172a');
+        skyGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, sceneW, sceneH);
+        // 夜景ビルシルエット＋窓明かり
+        for (let bx = 0; bx < sceneW; bx += cs) {
+          const bh = 20 + ((bx * 7) % 28);
+          const by = sceneH - bh;
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(bx + 2, by, cs - 4, bh);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(bx + 3, by + 1, cs - 6, 2);
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(bx + 6, by + 5, 2, 2);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(bx + cs - 10, by + 9, 2, 2);
+        }
       }
       // Rank 4 屋上テラス右端デッキ（9x7時の東側バルコニー表現）
       if (layout.level === 3) {
         const tx = (layout.c0 + layout.cols) * cs;
-        const tw = logicalW - tx;
+        const tw = sceneW - tx;
         const ty = oy + layout.r0 * cs - wallH;
         const th = layout.rows * cs + wallH + Math.round(cs * 0.34);
         ctx.fillStyle = '#1e293b';
@@ -1138,7 +1243,7 @@
       sortY: cabDraw.vis.y + cabDraw.vis.h,
       draw: () => {
         global.PixelAssets.drawSprite(ctx, cabCfg.spr || 'off_cabinet', cabDraw.dx, cabDraw.dy, cabDraw.dw, cabDraw.dh);
-        if (snap.vacantCount > 0) {
+        if (interactive && snap.vacantCount > 0) {
           // 掲示ボード上部LEDランプ赤点滅
           ctx.fillStyle = (fastTick % 2 === 0) ? '#ef4444' : '#fca5a5';
           ctx.fillRect(Math.round(cabDraw.vis.x + cabDraw.vis.w * 0.80), Math.round(cabDraw.vis.y + 2), 4, 2);
@@ -1181,7 +1286,7 @@
         sortY: compDraw.vis.y + compDraw.vis.h,
         draw: () => {
           global.PixelAssets.drawSprite(ctx, compCfg.spr || 'off_stand', compDraw.dx, compDraw.dy, compDraw.dw, compDraw.dh);
-          if (snap.compHeldNow) {
+          if (interactive && snap.compHeldNow) {
             const bob = (fastTick % 2 === 0) ? -2 : 0;
             drawAlertBadge(ctx, compDraw.vis.x + compDraw.vis.w * 0.5, compDraw.vis.y - 4, '🏆開催', '#d97706', '#fef08a', bob);
           }
@@ -1220,7 +1325,7 @@
     });
 
     // 5f. スタッフデスク＋雇用社員
-    hitStaffBoxes = [];
+    if (interactive) hitStaffBoxes = [];
     for (let i = 0; i < snap.deskCount; i++) {
       const slot = layout.staffSlots[i];
       if (!slot) break;
@@ -1263,17 +1368,19 @@
         }
       });
 
-      hitStaffBoxes.push({
-        id: `staff_${i}`,
-        index: i,
-        staff,
-        x: Math.round(sDraw.vis.x - 1),
-        y: Math.round(charY + 3),
-        w: Math.round(sDraw.vis.w + 2),
-        h: Math.round((sDraw.vis.y + sDraw.vis.h) - (charY + 3) + 2),
-        anchorX: sDraw.dx + dw * seatFrac,
-        anchorY: charY + 2
-      });
+      if (interactive) {
+        hitStaffBoxes.push({
+          id: `staff_${i}`,
+          index: i,
+          staff,
+          x: Math.round(sDraw.vis.x - 1),
+          y: Math.round(charY + 3),
+          w: Math.round(sDraw.vis.w + 2),
+          h: Math.round((sDraw.vis.y + sDraw.vis.h) - (charY + 3) + 2),
+          anchorX: sDraw.dx + dw * seatFrac,
+          anchorY: charY + 2
+        });
+      }
     }
 
     // 5g. 受付カウンター & 来店客
@@ -1302,18 +1409,20 @@
         const cliFrame = (snap.missionMode === 'result' || snap.missionMode === 'search' || snap.missionMode === 'tutorial_start') ? (fastTick % 2) : (tick % 2);
         const cliBob = (snap.missionMode === 'result' || snap.missionMode === 'tutorial_start') ? -((fastTick % 2) * 2) : 0;
         global.PixelAssets.drawSprite(ctx, `${cliPrefix}_${cliFrame}`, cliX, cliY + cliBob, cs, cs);
-        if (snap.missionMode === 'result') {
-          drawAlertBadge(ctx, cliX + cs * 0.5, cliY - 6, '★引渡', '#d97706', '#fef08a', cliBob);
-        } else if (snap.missionMode === 'tutorial_start') {
-          drawAlertBadge(ctx, cliX + cs * 0.5, cliY - 6, '★初回', '#d97706', '#fef08a', cliBob);
-        } else if (snap.missionMode === 'resume' || snap.missionMode === 'current') {
-          drawAlertBadge(ctx, cliX + cs * 0.5, cliY - 6, '設計中', '#2563eb', '#bfdbfe', cliBob);
-        } else if (snap.isAtCap) {
-          drawAlertBadge(ctx, cliX + cs * 0.5, cliY - 6, '! 上限', '#be123c', '#fecdd3', 0);
-        } else if (snap.hasSpecialWaiting) {
-          drawAlertBadge(ctx, cliX + cs * 0.5, cliY - 6, '★特注', '#7c3aed', '#e9d5ff', (fastTick % 2 === 0 ? -1 : 0));
-        } else {
-          drawAlertBadge(ctx, cliX + cs * 0.5, cliY - 6, '!', '#059669', '#a7f3d0', (fastTick % 2 === 0 ? -1 : 0));
+        if (interactive) {
+          if (snap.missionMode === 'result') {
+            drawAlertBadge(ctx, cliX + cs * 0.5, cliY - 6, '★引渡', '#d97706', '#fef08a', cliBob);
+          } else if (snap.missionMode === 'tutorial_start') {
+            drawAlertBadge(ctx, cliX + cs * 0.5, cliY - 6, '★初回', '#d97706', '#fef08a', cliBob);
+          } else if (snap.missionMode === 'resume' || snap.missionMode === 'current') {
+            drawAlertBadge(ctx, cliX + cs * 0.5, cliY - 6, '設計中', '#2563eb', '#bfdbfe', cliBob);
+          } else if (snap.isAtCap) {
+            drawAlertBadge(ctx, cliX + cs * 0.5, cliY - 6, '! 上限', '#be123c', '#fecdd3', 0);
+          } else if (snap.hasSpecialWaiting) {
+            drawAlertBadge(ctx, cliX + cs * 0.5, cliY - 6, '★特注', '#7c3aed', '#e9d5ff', (fastTick % 2 === 0 ? -1 : 0));
+          } else {
+            drawAlertBadge(ctx, cliX + cs * 0.5, cliY - 6, '!', '#059669', '#a7f3d0', (fastTick % 2 === 0 ? -1 : 0));
+          }
         }
       }
     });
@@ -1374,6 +1483,8 @@
       ctx.fillStyle = layout.level >= 4 ? '#be123c' : '#0284c7';
       ctx.fillRect(doorStartX + 1, extTopY + extH + 1, doorEndX - doorStartX - 2, Math.max(3, Math.round(cs * 0.11)));
     }
+
+    if (!interactive) return;
 
     // 7. 実描画境界ベースの 5大リンクホットスポット構築
     const missionLabelMap = {
@@ -1836,6 +1947,7 @@
     init,
     refresh,
     renderOffice,
+    renderOfficeBackdrop,
     startLoop,
     stopLoop,
     isGuidesEnabled: () => guidesEnabled

@@ -12,19 +12,93 @@
   <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
   <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js"></script>
-  <link rel="stylesheet" href="style.css?v=d3">
+  <link rel="stylesheet" href="style.css?v=t1">
 
 </head>
 
 <body>
 
   <!-- ==============================
-       SCREEN 1: MISSION BRIEFING
+       SCREEN -1: TITLE
   ============================== -->
-    <!-- ==============================
+  <section id="screen-title" class="screen active title-screen" aria-label="タイトル画面">
+    <canvas id="title-bg-canvas" class="title-bg-canvas"></canvas>
+    <div id="title-bg-veil" class="title-bg-veil" aria-hidden="true"></div>
+    <div id="title-bg-flash" class="title-bg-flash" aria-hidden="true"></div>
+
+    <div id="title-content" class="title-content">
+      <div class="title-top-bar">
+        <div class="title-top-actions">
+          <button id="btn-title-sound" class="title-util-btn" type="button" title="サウンド ON/OFF">
+            <i id="icon-sound-title" class="ph-bold ph-speaker-high"></i>
+          </button>
+          <button id="btn-title-help" class="title-util-btn title-util-btn--wiki" type="button" title="遊び方・攻略Wiki">
+            <i class="ph-bold ph-book-open-text"></i>
+            <span>Wiki</span>
+          </button>
+        </div>
+      </div>
+
+      <header id="title-logo-zone" class="title-logo-zone">
+        <div class="title-logo-board">
+          <div class="title-logo-row">
+            <canvas id="title-logo-mascot" class="title-logo-mascot" width="44" height="44" aria-hidden="true"></canvas>
+            <h1 class="title-logo-wordmark" aria-label="マドリビルダー DX">
+              <span class="title-logo-main">
+                <span class="tl-ch tl-ch--up">マ</span><span class="tl-ch">ド</span><span class="tl-ch tl-ch--up">リ</span><span class="tl-ch">ビ</span><span class="tl-ch tl-ch--up">ル</span><span class="tl-ch">ダ</span><span class="tl-ch tl-ch--up">ー</span>
+              </span>
+              <span class="title-logo-dx">DX</span>
+            </h1>
+          </div>
+          <div id="title-status-ribbon" class="title-status-ribbon" style="display:none;"></div>
+        </div>
+      </header>
+
+      <div id="title-backdrop-tapzone" class="title-backdrop-tapzone" role="button" tabindex="0" aria-label="背景のオフィス・物件を切り替える"></div>
+
+      <div id="title-bottom-dock" class="title-bottom-dock">
+        <canvas id="title-parade-canvas" class="title-parade-canvas" aria-hidden="true"></canvas>
+
+        <div class="title-bg-control-row">
+          <button id="btn-title-switch-bg" type="button" class="title-bg-pill" title="背景のオフィス・所有物件を切り替えます">
+            <span id="title-bg-badge-text">🏢 オフィス</span>
+            <span class="title-bg-pill-hint"><i class="ph-bold ph-arrows-clockwise"></i> タップで切替</span>
+          </button>
+          <button id="btn-title-peek" type="button" class="title-peek-btn" title="背景をはっきり見る（フィルター切替）" aria-pressed="false">
+            <i id="icon-title-peek" class="ph-bold ph-eye"></i>
+          </button>
+        </div>
+
+        <div class="title-menu-stack">
+          <button id="btn-title-primary" type="button" class="title-btn title-btn--primary">
+            <span class="title-btn-main"><i id="icon-title-primary" class="ph-fill ph-play"></i> <span id="label-title-primary">はじめから</span></span>
+            <span id="sub-title-primary" class="title-btn-sub">新しい不動産会社を設立しよう！</span>
+          </button>
+
+          <div class="title-menu-row">
+            <button id="btn-title-secondary-left" type="button" class="title-btn title-btn--cream">
+              <i id="icon-title-sec-left" class="ph-bold ph-book-open-text"></i>
+              <span id="label-title-sec-left">遊び方</span>
+            </button>
+            <button id="btn-title-records" type="button" class="title-btn title-btn--gold">
+              <i class="ph-fill ph-trophy"></i>
+              <span>図鑑・記録帳</span>
+              <span id="title-records-pill" class="title-btn-count">0/124</span>
+            </button>
+          </div>
+        </div>
+
+        <footer class="title-footer">
+          <span class="title-version-text">マドリビルダー DX v1.22</span>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==============================
        SCREEN 0: HOME
   ============================== -->
-  <section id="screen-home" class="screen active blueprint-bg">
+  <section id="screen-home" class="screen blueprint-bg">
     <header class="home-panel-header">
       <div class="home-co-header">
         <div class="home-co-top-row">
@@ -43,6 +117,9 @@
             </button>
             <button id="btn-sound-mission" class="btn btn-slate home-icon-btn" type="button" title="サウンド ON/OFF">
               <i id="icon-sound-mission" class="ph-bold ph-speaker-high" style="font-size:15px;"></i>
+            </button>
+            <button id="btn-back-title" class="btn btn-slate home-icon-btn" type="button" title="タイトル画面へ戻る">
+              <i class="ph-bold ph-house-line" style="font-size:15px;"></i>
             </button>
           </div>
         </div>
@@ -1908,8 +1985,9 @@
   <script src="dx_competition.js?v=d5"></script>
   <script src="pixel_env.js?v=env11"></script>
   <script src="pixel_renderer.js?v=env9"></script>
-  <script src="pixel_office.js?v=d3"></script>
-  <script src="game-1.js?v=d4"></script>
-  <script src="game-2.js?v=d5"></script>
+  <script src="pixel_office.js?v=t1"></script>
+  <script src="dx_title.js?v=t1"></script>
+  <script src="game-1.js?v=t1"></script>
+  <script src="game-2.js?v=t1"></script>
 </body>
 </html>

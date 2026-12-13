@@ -9923,25 +9923,55 @@ function updateHomeUI() {
   backfillDiscoveredFurnitureFromProperties();
   updateHomeUI();
 
-  let resumed = false;
-  if (GameState.activeBuild && GameState.activeBuild.stage) {
-    try {
-      resumed = restoreActiveBuild();
-    } catch(e) {
-      console.error('Failed to restore active build:', e);
-      clearActiveBuild();
-      resumed = false;
+  function hasPlayableSaveData() {
+    if (!GameState) return false;
+    return Boolean(
+      GameState.hasNamedCompany ||
+      (GameState.month || 1) > 1 ||
+      (Array.isArray(GameState.properties) && GameState.properties.length > 0) ||
+      (GameState.tutorialPhase && GameState.tutorialPhase !== 'start_home') ||
+      (GameState.activeBuild && GameState.activeBuild.stage) ||
+      GameState.currentMission
+    );
+  }
+
+  function enterFromTitleContinue() {
+    let resumed = false;
+    if (GameState.activeBuild && GameState.activeBuild.stage) {
+      try {
+        resumed = restoreActiveBuild();
+      } catch(e) {
+        console.error('Failed to restore active build:', e);
+        clearActiveBuild();
+        resumed = false;
+      }
+    }
+    if (!resumed) {
+      updateHomeUI();
+      showScreen('home');
+      const initialDeadEnd = checkDeadEndBankruptcy();
+      if (initialDeadEnd.isBankrupt) {
+        showGameOverModal(initialDeadEnd.reason);
+      } else if (!GameState.hasNamedCompany) {
+        openCompanyNameModal(true);
+      }
     }
   }
 
-  if (!resumed) {
-    showScreen('home');
-    const initialDeadEnd = checkDeadEndBankruptcy();
-    if (initialDeadEnd.isBankrupt) {
-      showGameOverModal(initialDeadEnd.reason);
-    } else if (!GameState.hasNamedCompany) {
-      openCompanyNameModal(true);
+  function enterFromTitleStartNew() {
+    if (hasPlayableSaveData()) {
+      openResetConfirmModal();
+      return;
     }
+    updateHomeUI();
+    showScreen('home');
+    openCompanyNameModal(true);
+  }
+
+  if (window.DXTitle) {
+    showScreen('title');
+  } else {
+    enterFromTitleContinue();
   }
 
   /* ============================================================
@@ -10285,6 +10315,13 @@ function updateHomeUI() {
       if (window.DXCompetition) window.DXCompetition.debugJumpToNextCompMonth();
     });
 
+    document.getElementById('btn-back-title')?.addEventListener('click', () => {
+      initAudio();
+      playSound('tap');
+      saveGame();
+      showScreen('title');
+    });
+
     syncTogglePixelBtn();
     if (window.PixelOffice) window.PixelOffice.init();
     if (window.DXStaff && typeof window.DXStaff.init === 'function') {
@@ -10375,6 +10412,29 @@ function updateHomeUI() {
           const mRes = processMonthEnd();
           showMonthEndModal({ type: kind, month: GameState.month - 1, reward: 0, ...mRes, onConfirm: () => { GameState.availableMissions = generateMissionPool(GameState.level); saveGame(); updateHomeUI(); showScreen('home'); if (window.DXCompetition && typeof window.DXCompetition.flushPendingEnding === 'function') window.DXCompetition.flushPendingEnding(); } });
         }
+      });
+    }
+    if (window.DXTitle && typeof window.DXTitle.init === 'function') {
+      window.DXTitle.init({
+        getGameState: () => GameState,
+        getT: () => T,
+        hasPlayableSave: hasPlayableSaveData,
+        getComboFound: getDiscoveredMasterComboCount,
+        getComboTotal: () => (typeof COMBO_MASTER_LIST !== 'undefined' ? COMBO_MASTER_LIST.length : 46),
+        getFurnitureFound: getDiscoveredFurnitureCount,
+        getFurnitureTotal: () => (window.FurnitureCatalog && Array.isArray(window.FurnitureCatalog.ITEMS) ? window.FurnitureCatalog.ITEMS.length : 78),
+        getPropertyRank,
+        calcPropertyStats,
+        buildMockStageFromProperty,
+        formatCalendarMonth: formatYearMonth,
+        onContinue: enterFromTitleContinue,
+        onStartNew: enterFromTitleStartNew,
+        onOpenRecords: () => openRecordsModal(),
+        onOpenHelp: () => openHelpModal('basic'),
+        onToggleSound: () => toggleSound('icon-sound-mission'),
+        getSoundEnabled: () => soundEnabled,
+        initAudio,
+        playSound
       });
     }
   })();

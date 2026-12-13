@@ -3877,6 +3877,7 @@
      SCREEN TRANSITIONS
   ============================================================ */
   const screens = {
+    title:         document.getElementById('screen-title'),
     home:          document.getElementById('screen-home'),
     missionSelect: document.getElementById('screen-mission-select'),
     mission:       document.getElementById('screen-mission'),
@@ -3925,6 +3926,17 @@
         });
       }
     }
+    if (window.DXTitle) {
+      if (name === 'title') {
+        window.DXTitle.refresh();
+        requestAnimationFrame(() => {
+          syncAppViewport();
+          if (window.DXTitle) window.DXTitle.refresh();
+        });
+      } else {
+        window.DXTitle.stopLoop();
+      }
+    }
     if (window.PixelOffice) {
       if (name === 'home') {
         window.PixelOffice.refresh();
@@ -3956,6 +3968,9 @@
       syncAppViewport();
       if (screens.game && screens.game.classList.contains('active') && typeof resizeCanvas === 'function') {
         requestAnimationFrame(() => resizeCanvas());
+      }
+      if (screens.title && screens.title.classList.contains('active') && window.DXTitle) {
+        requestAnimationFrame(() => window.DXTitle.refresh());
       }
       if (screens.home && screens.home.classList.contains('active') && window.PixelOffice) {
         requestAnimationFrame(() => window.PixelOffice.refresh());
