@@ -9,10 +9,10 @@
   <meta name="description" content="壁・部屋・ドア・動線で間取り図を構築するパズルゲーム。不動産チラシ風のリザルトを楽しもう！">
   <title>マドリビルダー DX 〜間取り図パズル〜 v1.22</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Lilita+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
   <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js"></script>
-  <link rel="stylesheet" href="style.css?v=t2">
+  <link rel="stylesheet" href="style.css?v=t13">
 
 </head>
 
@@ -40,17 +40,36 @@
       </div>
 
       <header id="title-logo-zone" class="title-logo-zone">
-        <div class="title-logo-board">
-          <div class="title-logo-row">
-            <canvas id="title-logo-mascot" class="title-logo-mascot" width="44" height="44" aria-hidden="true"></canvas>
-            <h1 class="title-logo-wordmark" aria-label="マドリビルダー DX">
-              <span class="title-logo-main">
-                <span class="tl-ch tl-ch--up">マ</span><span class="tl-ch">ド</span><span class="tl-ch tl-ch--up">リ</span><span class="tl-ch">ビ</span><span class="tl-ch tl-ch--up">ル</span><span class="tl-ch">ダ</span><span class="tl-ch tl-ch--up">ー</span>
-              </span>
-              <span class="title-logo-dx">DX</span>
-            </h1>
-          </div>
-          <div id="title-status-ribbon" class="title-status-ribbon" style="display:none;"></div>
+        <div class="title-logo-stage">
+          <svg id="title-logo-svg" class="title-logo-svg" viewBox="16 7 296 68" role="img" aria-label="マドリビルダー DX">
+            <defs>
+              <linearGradient id="titleLogoWarmGrad" gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="0" y2="60">
+                <stop offset="0%" stop-color="#ffd54f" />
+                <stop offset="38%" stop-color="#ffb300" />
+                <stop offset="76%" stop-color="#f57c00" />
+                <stop offset="100%" stop-color="#e65100" />
+              </linearGradient>
+              <linearGradient id="titleDxGoldGrad" gradientUnits="userSpaceOnUse" x1="274" y1="15" x2="280" y2="37">
+                <stop offset="0%" stop-color="#fffef5" />
+                <stop offset="28%" stop-color="#fde047" />
+                <stop offset="58%" stop-color="#f59e0b" />
+                <stop offset="71%" stop-color="#b45309" />
+                <stop offset="86%" stop-color="#facc15" />
+                <stop offset="100%" stop-color="#fef08a" />
+              </linearGradient>
+              <clipPath id="titleLogoTopClip">
+                <rect x="0" y="0" width="340" height="35" />
+              </clipPath>
+              <mask id="titleDxShimmerMask" maskUnits="userSpaceOnUse" x="245" y="0" width="95" height="55"></mask>
+            </defs>
+            <g id="title-logo-layers"></g>
+            <g id="title-logo-dx-layer"></g>
+          </svg>
+          <canvas id="title-logo-mascot" class="title-logo-mascot" width="48" height="48" aria-hidden="true"></canvas>
+          <canvas id="title-logo-prop-a" class="title-logo-prop title-logo-prop--a" width="48" height="48" aria-hidden="true"></canvas>
+          <canvas id="title-logo-prop-b" class="title-logo-prop title-logo-prop--b" width="48" height="48" aria-hidden="true"></canvas>
+          <span class="title-logo-sparkle title-logo-sparkle--l" aria-hidden="true"></span>
+          <span class="title-logo-sparkle title-logo-sparkle--r" aria-hidden="true"></span>
         </div>
       </header>
 
@@ -72,7 +91,6 @@
         <div class="title-menu-stack">
           <button id="btn-title-primary" type="button" class="title-btn title-btn--primary">
             <span class="title-btn-main"><i id="icon-title-primary" class="ph-fill ph-play"></i> <span id="label-title-primary">はじめから</span></span>
-            <span id="sub-title-primary" class="title-btn-sub">新しい不動産会社を設立しよう！</span>
           </button>
 
           <div class="title-menu-row">
@@ -670,6 +688,55 @@
         <button id="btn-gameover-reset" class="btn btn-primary" style="width:100%; padding:14px; font-size:14px; font-weight:bold; cursor:pointer; background:linear-gradient(135deg, #f43f5e, #e11d48); border:none; color:#fff; justify-content:center; gap:6px;">
           <i class="ph-bold ph-arrows-clockwise"></i> 新会社を設立して再挑戦
         </button>
+      </div>
+    </div>
+
+    <!-- つづきから・セーブデータ確認モーダル -->
+    <div id="title-continue-modal" class="title-modal-overlay" style="display:none;">
+      <div class="title-continue-card" role="dialog" aria-modal="true" aria-labelledby="tcm-title">
+        <button id="btn-close-title-continue" type="button" class="title-continue-close" aria-label="閉じる">
+          <i class="ph-bold ph-x"></i>
+        </button>
+        <div id="tcm-title" class="title-continue-heading">
+          <i class="ph-fill ph-folder-open"></i> <span>このデータで続けますか？</span>
+        </div>
+        <div class="title-save-slot-box">
+          <div class="title-save-slot-top">
+            <div class="title-save-co-wrap">
+              <i class="ph-fill ph-buildings" style="color:#0284c7; font-size:17px;"></i>
+              <span id="tcm-co-name" class="title-save-co-name">焼飯不動産</span>
+            </div>
+            <span id="tcm-rank-badge" class="title-save-rank-badge">Rank 1</span>
+          </div>
+          <div id="tcm-meta-line" class="title-save-meta-line">1年目 1月</div>
+          <div class="title-save-stats-grid">
+            <div class="title-save-stat">
+              <span class="title-save-stat-label">総資産</span>
+              <strong id="tcm-funds" class="title-save-stat-val">100.0万</strong>
+            </div>
+            <div class="title-save-stat">
+              <span class="title-save-stat-label">月間収支</span>
+              <strong id="tcm-income" class="title-save-stat-val">+0.0万</strong>
+            </div>
+            <div class="title-save-stat">
+              <span class="title-save-stat-label">所有物件</span>
+              <strong id="tcm-props" class="title-save-stat-val">0棟</strong>
+            </div>
+            <div class="title-save-stat">
+              <span class="title-save-stat-label">図鑑記録</span>
+              <strong id="tcm-records" class="title-save-stat-val">0/124</strong>
+            </div>
+          </div>
+          <div id="tcm-resume-pill" class="title-save-resume-pill" style="display:none;">
+            <i class="ph-fill ph-lightning"></i> <span>設計中の間取りデータがあります（そのまま再開）</span>
+          </div>
+        </div>
+        <div class="title-continue-actions">
+          <button id="btn-title-continue-cancel" type="button" class="title-btn title-btn--cream">もどる</button>
+          <button id="btn-title-continue-confirm" type="button" class="title-btn title-btn--primary title-continue-go">
+            <span class="title-btn-main"><i class="ph-fill ph-play"></i> このデータで続ける</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -1986,8 +2053,8 @@
   <script src="pixel_env.js?v=env11"></script>
   <script src="pixel_renderer.js?v=env9"></script>
   <script src="pixel_office.js?v=t1"></script>
-  <script src="dx_title.js?v=t2"></script>
-  <script src="game-1.js?v=t1"></script>
-  <script src="game-2.js?v=t1"></script>
+  <script src="dx_title.js?v=t14"></script>
+  <script src="game-1.js?v=t4"></script>
+  <script src="game-2.js?v=t4"></script>
 </body>
 </html>

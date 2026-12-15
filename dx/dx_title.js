@@ -19,6 +19,16 @@
   let cachedPropertyScene = null;
   let offscreenBoardCanvas = null;
   let modelRoomsCache = null;
+  let logoCacheReady = false;
+  let selectedLogoProps = ['furn_plant', 'furn_kotatsu'];
+
+  const TITLE_PROP_POOL = [
+    'furn_plant', 'furn_bonsai', 'furn_kotatsu', 'furn_chabudai',
+    'furn_tv', 'furn_dining', 'furn_bookshelf', 'furn_cafe_table',
+    'furn_toy_box', 'furn_cat_tower', 'furn_gold_cat', 'furn_bench',
+    'furn_desk', 'furn_gaming_desk', 'furn_tree', 'furn_shoesbox',
+    'furn_drum_washer', 'furn_hammock_chair', 'furn_sunroom_planter'
+  ];
 
   const PARADE_ACTORS = [];
 
@@ -423,6 +433,275 @@
     }
   }
 
+  function pickRandomLogoProps() {
+    const pool = TITLE_PROP_POOL.filter(id =>
+      !global.PixelAssets || !global.PixelAssets.getSprite || global.PixelAssets.getSprite(id)
+    );
+    const src = pool.length >= 2 ? pool : TITLE_PROP_POOL;
+    const idxA = Math.floor(Math.random() * src.length);
+    let idxB = Math.floor(Math.random() * src.length);
+    if (src.length > 1 && idxB === idxA) {
+      idxB = (idxA + 1 + Math.floor(Math.random() * (src.length - 1))) % src.length;
+    }
+    selectedLogoProps = [src[idxA], src[idxB]];
+  }
+
+  function renderLogoProps() {
+    if (!global.PixelAssets) return;
+    global.PixelAssets.initAllAssets();
+    const ids = ['title-logo-prop-a', 'title-logo-prop-b'];
+    ids.forEach((domId, i) => {
+      const c = document.getElementById(domId);
+      if (!c) return;
+      if (c.width !== 48 || c.height !== 48) {
+        c.width = 48;
+        c.height = 48;
+      }
+      const pctx = c.getContext('2d');
+      pctx.imageSmoothingEnabled = false;
+      pctx.clearRect(0, 0, 48, 48);
+      const sprId = selectedLogoProps[i] || 'furn_plant';
+      global.PixelAssets.drawSprite(pctx, sprId, 0, 0, 48, 48);
+    });
+  }
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const LOGO_CHARS = ['マ', 'ド', 'リ', 'ビ', 'ル', 'ダ', 'ー'];
+  const LOGO_LAYOUT_MAIN = {
+    fontFamily: 'Dela Gothic One',
+    fontSize: 37,
+    navyStroke: 11.5,
+    whiteStroke: 6.5,
+    fillStroke: 0,
+    cutWhiteStroke: 3.4,
+    drawOrder: [0, 2, 4, 6, 1, 3, 5],
+    xs: [60, 94, 125, 156, 190, 226, 262],
+    ys: [55, 58, 54, 58, 55, 58, 56],
+    rots: [-3.5, 2.5, -2.5, 2, -3, 2.5, -1.5]
+  };
+  const DX_BADGE_CONFIG = {
+    family: 'Lilita One',
+    fontSize: 27,
+    dxGap: 18.8,
+    centerX: 285,
+    baseY: 34.5,
+    rot: 8,
+    layers: [
+      { dy: 1.8, color: '#78350f' },
+      { dy: 0.9, color: '#92400e' },
+      { dy: 0,   color: '#92400e' }
+    ],
+    outerStroke: 6.4,
+    whiteStroke: 4.1,
+    innerRimColor: '#b45309',
+    innerRimStroke: 0.7,
+    cutWhiteStroke: 2.4
+  };
+  let logoSvgRendered = false;
+
+  function createSvgGlyph(ch, x, y, rot, fontStack, fontSize) {
+    const t = document.createElementNS(SVG_NS, 'text');
+    t.setAttribute('x', String(x));
+    t.setAttribute('y', String(y));
+    t.setAttribute('transform', `rotate(${rot} ${x} ${y - 14})`);
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('font-family', fontStack);
+    t.setAttribute('font-weight', '400');
+    t.setAttribute('font-size', String(fontSize));
+    t.style.fontFamily = fontStack;
+    t.textContent = ch;
+    return t;
+  }
+
+  function createStyledSvgLayer(id, dy, fill, stroke, strokeWidth, fontStack, fontSize, opacity, clipPath) {
+    const g = document.createElementNS(SVG_NS, 'g');
+    if (id) g.setAttribute('id', id);
+    if (dy) g.setAttribute('transform', `translate(0, ${dy})`);
+    g.setAttribute('text-anchor', 'middle');
+    g.setAttribute('font-family', fontStack);
+    g.setAttribute('font-weight', '400');
+    g.setAttribute('font-size', String(fontSize));
+    g.style.fontFamily = fontStack;
+    g.setAttribute('fill', fill);
+    if (stroke && stroke !== 'none' && strokeWidth > 0) {
+      g.setAttribute('stroke', stroke);
+      g.setAttribute('stroke-width', String(strokeWidth));
+      g.setAttribute('stroke-linejoin', 'round');
+      g.setAttribute('stroke-linecap', 'round');
+      g.setAttribute('paint-order', 'stroke fill');
+    } else {
+      g.setAttribute('stroke', 'none');
+    }
+    if (opacity) g.setAttribute('opacity', opacity);
+    if (clipPath) g.setAttribute('clip-path', clipPath);
+    return g;
+  }
+
+  function renderDxSvgBadge(dxRoot) {
+    const maskEl = document.getElementById('titleDxShimmerMask');
+    const cfg = DX_BADGE_CONFIG;
+    if (!dxRoot) return;
+
+    const dxStack = `'${cfg.family}', 'Space Grotesk', 'Zen Kaku Gothic New', sans-serif`;
+    const halfGap = cfg.dxGap / 2;
+    const dxPositions = [
+      { ch: 'D', x: cfg.centerX - halfGap, y: cfg.baseY, rot: -2 },
+      { ch: 'X', x: cfg.centerX + halfGap, y: cfg.baseY + 0.5, rot: 2.5 }
+    ];
+
+    const dxGroup = document.createElementNS(SVG_NS, 'g');
+    dxGroup.setAttribute('id', 'title-logo-dx-group');
+    dxGroup.setAttribute('transform', `rotate(${cfg.rot} ${cfg.centerX} ${cfg.baseY - 10})`);
+    dxGroup.setAttribute('font-family', dxStack);
+    dxGroup.setAttribute('font-weight', '400');
+    dxGroup.setAttribute('font-size', String(cfg.fontSize));
+    dxGroup.style.fontFamily = dxStack;
+
+    cfg.layers.forEach((l) => {
+      const g = createStyledSvgLayer(null, l.dy, l.color, l.color, cfg.outerStroke, dxStack, cfg.fontSize);
+      dxPositions.forEach((p) => {
+        g.appendChild(createSvgGlyph(p.ch, p.x, p.y, p.rot, dxStack, cfg.fontSize));
+      });
+      dxGroup.appendChild(g);
+    });
+
+    const whiteRim = createStyledSvgLayer(null, 0, '#ffffff', '#ffffff', cfg.whiteStroke, dxStack, cfg.fontSize);
+    dxPositions.forEach((p) => {
+      whiteRim.appendChild(createSvgGlyph(p.ch, p.x, p.y, p.rot, dxStack, cfg.fontSize));
+    });
+    dxGroup.appendChild(whiteRim);
+
+    dxPositions.forEach((p, idx) => {
+      if (idx > 0) {
+        const sepWhite = createStyledSvgLayer(null, 0, 'none', '#ffffff', cfg.cutWhiteStroke + cfg.innerRimStroke, dxStack, cfg.fontSize);
+        sepWhite.appendChild(createSvgGlyph(p.ch, p.x, p.y, p.rot, dxStack, cfg.fontSize));
+        dxGroup.appendChild(sepWhite);
+      }
+      const goldFace = createStyledSvgLayer(null, 0, 'url(#titleDxGoldGrad)', cfg.innerRimColor, cfg.innerRimStroke, dxStack, cfg.fontSize);
+      goldFace.appendChild(createSvgGlyph(p.ch, p.x, p.y, p.rot, dxStack, cfg.fontSize));
+      dxGroup.appendChild(goldFace);
+    });
+
+    if (maskEl) {
+      const maskRotGroup = document.createElementNS(SVG_NS, 'g');
+      maskRotGroup.setAttribute('transform', `rotate(${cfg.rot} ${cfg.centerX} ${cfg.baseY - 10})`);
+      dxPositions.forEach((p) => {
+        const mt = createSvgGlyph(p.ch, p.x, p.y, p.rot, dxStack, cfg.fontSize);
+        mt.setAttribute('fill', '#ffffff');
+        mt.setAttribute('stroke', 'none');
+        maskRotGroup.appendChild(mt);
+      });
+      maskEl.textContent = '';
+      maskEl.appendChild(maskRotGroup);
+
+      const shimmerWrap = document.createElementNS(SVG_NS, 'g');
+      shimmerWrap.setAttribute('mask', 'url(#titleDxShimmerMask)');
+      const skewWrap = document.createElementNS(SVG_NS, 'g');
+      skewWrap.setAttribute('transform', 'translate(242, 0) skewX(-20)');
+      const shimmerRect = document.createElementNS(SVG_NS, 'rect');
+      shimmerRect.setAttribute('class', 'title-logo-dx-shimmer');
+      shimmerRect.setAttribute('x', '0');
+      shimmerRect.setAttribute('y', '0');
+      shimmerRect.setAttribute('width', '13');
+      shimmerRect.setAttribute('height', '48');
+      shimmerRect.setAttribute('fill', 'rgba(255, 255, 255, 0.72)');
+      skewWrap.appendChild(shimmerRect);
+      shimmerWrap.appendChild(skewWrap);
+      dxRoot.textContent = '';
+      dxRoot.appendChild(dxGroup);
+      dxRoot.appendChild(shimmerWrap);
+      return;
+    }
+
+    dxRoot.textContent = '';
+    dxRoot.appendChild(dxGroup);
+  }
+
+  function applySvgLogoPreset() {
+    const svg = document.getElementById('title-logo-svg');
+    const layersRoot = document.getElementById('title-logo-layers');
+    const dxRoot = document.getElementById('title-logo-dx-layer');
+    if (!svg || !layersRoot) return;
+
+    const layout = LOGO_LAYOUT_MAIN;
+    const fontStack = `'${layout.fontFamily}', 'Zen Kaku Gothic New', sans-serif`;
+    svg.classList.add('is-font-dela');
+    svg.style.fontFamily = fontStack;
+
+    if (logoSvgRendered && layersRoot.childElementCount > 0) return;
+    logoSvgRendered = true;
+
+    const baseLayers = [
+      { id: 'shadow5', dy: 5, fill: '#0f172a', stroke: '#0f172a', strokeWidth: layout.navyStroke },
+      { id: 'shadow4', dy: 4, fill: '#1e293b', stroke: '#1e293b', strokeWidth: layout.navyStroke },
+      { id: 'shadow3', dy: 3, fill: '#1e293b', stroke: '#1e293b', strokeWidth: layout.navyStroke },
+      { id: 'shadow2', dy: 2, fill: '#1e293b', stroke: '#1e293b', strokeWidth: layout.navyStroke },
+      { id: 'shadow1', dy: 1, fill: '#1e293b', stroke: '#1e293b', strokeWidth: layout.navyStroke },
+      { id: 'shadow0', dy: 0, fill: '#1e293b', stroke: '#1e293b', strokeWidth: layout.navyStroke },
+      { id: 'white', dy: 0, fill: '#ffffff', stroke: '#ffffff', strokeWidth: layout.whiteStroke }
+    ];
+
+    const frag = document.createDocumentFragment();
+    baseLayers.forEach((def) => {
+      const g = createStyledSvgLayer(`title-layer-${def.id}`, def.dy, def.fill, def.stroke, def.strokeWidth, fontStack, layout.fontSize);
+      LOGO_CHARS.forEach((ch, i) => {
+        g.appendChild(createSvgGlyph(ch, layout.xs[i], layout.ys[i], layout.rots[i], fontStack, layout.fontSize));
+      });
+      frag.appendChild(g);
+    });
+
+    const fgGroup = createStyledSvgLayer('title-layer-fg', 0, 'none', 'none', 0, fontStack, layout.fontSize);
+    layout.drawOrder.forEach((idx) => {
+      const ch = LOGO_CHARS[idx];
+      const x = layout.xs[idx];
+      const y = layout.ys[idx];
+      const rot = layout.rots[idx];
+      const charGroup = document.createElementNS(SVG_NS, 'g');
+      charGroup.setAttribute('data-char-idx', String(idx));
+
+      const sep = createStyledSvgLayer(null, 0, 'none', '#ffffff', layout.cutWhiteStroke, fontStack, layout.fontSize);
+      sep.appendChild(createSvgGlyph(ch, x, y, rot, fontStack, layout.fontSize));
+      charGroup.appendChild(sep);
+
+      const fillLayer = createStyledSvgLayer(null, 0, 'url(#titleLogoWarmGrad)', 'none', 0, fontStack, layout.fontSize);
+      fillLayer.appendChild(createSvgGlyph(ch, x, y, rot, fontStack, layout.fontSize));
+      charGroup.appendChild(fillLayer);
+
+      const hiLayer = createStyledSvgLayer(null, 0, '#fef08a', 'none', 0, fontStack, layout.fontSize, '0.45', 'url(#titleLogoTopClip)');
+      hiLayer.appendChild(createSvgGlyph(ch, x, y, rot, fontStack, layout.fontSize));
+      charGroup.appendChild(hiLayer);
+
+      fgGroup.appendChild(charGroup);
+    });
+    frag.appendChild(fgGroup);
+
+    layersRoot.textContent = '';
+    layersRoot.appendChild(frag);
+    renderDxSvgBadge(dxRoot);
+  }
+
+  function syncSvgLogoFontFallback() {
+    const svg = document.getElementById('title-logo-svg');
+    if (!svg) return;
+    applySvgLogoPreset();
+
+    svg.classList.remove('is-fallback-font');
+    if (document.fonts && typeof document.fonts.load === 'function') {
+      document.fonts.load(`400 ${LOGO_LAYOUT_MAIN.fontSize}px "${LOGO_LAYOUT_MAIN.fontFamily}"`, 'マドリビルダー').then((faces) => {
+        if (!Array.isArray(faces) || faces.length === 0) {
+          const ok = typeof document.fonts.check === 'function' &&
+            document.fonts.check(`400 ${LOGO_LAYOUT_MAIN.fontSize}px "${LOGO_LAYOUT_MAIN.fontFamily}"`, 'マドリビルダー');
+          svg.classList.toggle('is-fallback-font', !ok);
+          if (!ok) svg.style.fontFamily = "'Zen Kaku Gothic New', sans-serif";
+        }
+      }).catch(() => {
+        svg.classList.add('is-fallback-font');
+        svg.style.fontFamily = "'Zen Kaku Gothic New', sans-serif";
+      });
+      document.fonts.load(`400 ${DX_BADGE_CONFIG.fontSize}px "${DX_BADGE_CONFIG.family}"`, 'DX').catch(() => {});
+    }
+  }
+
   function renderMascotAndParade(now = performance.now()) {
     if (!global.PixelAssets) return;
     global.PixelAssets.initAllAssets();
@@ -434,26 +713,19 @@
     const officeLv = (gs && gs.company && typeof gs.company.officeLevel === 'number') ? gs.company.officeLevel : 0;
     const bossSpr = officeLv >= 3 ? 'boss_2' : (officeLv >= 1 ? 'boss_1' : 'boss_0');
 
-    // 1. ロゴ横のマスコット（社長がぴょこぴょこ）
+    // 1. ロゴ左脇の社長マスコット（2フレーム待機アニメ）
     const mCanvas = document.getElementById('title-logo-mascot');
     if (mCanvas) {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const size = 44;
-      if (mCanvas.width !== size * dpr) {
-        mCanvas.width = size * dpr;
-        mCanvas.height = size * dpr;
+      const size = 48;
+      if (mCanvas.width !== size || mCanvas.height !== size) {
+        mCanvas.width = size;
+        mCanvas.height = size;
       }
       const mctx = mCanvas.getContext('2d');
-      mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       mctx.imageSmoothingEnabled = false;
       mctx.clearRect(0, 0, size, size);
-      const frame = Math.floor(now / 380) % 2;
-      const bob = frame === 1 ? -2 : 0;
-      mctx.fillStyle = 'rgba(30, 41, 59, 0.14)';
-      mctx.beginPath();
-      mctx.ellipse(size * 0.5, size - 4, 13, 3.5, 0, 0, Math.PI * 2);
-      mctx.fill();
-      global.PixelAssets.drawSprite(mctx, `${bossSpr}_${frame}`, 3, 2 + bob, 38, 38);
+      const frame = Math.floor(now / 420) % 2;
+      global.PixelAssets.drawSprite(mctx, `${bossSpr}_${frame}`, 0, 0, size, size);
     }
 
     // 2. メニュー上端をとことこ歩くミニパレード
@@ -568,6 +840,66 @@
     }
   }
 
+  function openContinueModal() {
+    if (!deps) return;
+    const modal = document.getElementById('title-continue-modal');
+    if (!modal) return;
+    const gs = deps.getGameState ? deps.getGameState() : null;
+    if (!gs) return;
+
+    const coName = gs.companyName || '焼飯不動産';
+    const offLv = (gs.company && typeof gs.company.officeLevel === 'number') ? gs.company.officeLevel : 0;
+    const rankInfo = (typeof deps.getOfficeRankInfo === 'function') ? deps.getOfficeRankInfo(offLv) : null;
+    const rankLabel = rankInfo && rankInfo.name
+      ? `Rank ${offLv + 1}・${rankInfo.name}`
+      : `Rank ${offLv + 1}`;
+    const monthStr = deps.formatCalendarMonth ? deps.formatCalendarMonth(gs.month || 1) : `${gs.month || 1}ヶ月目`;
+    const staffCount = (gs.company && Array.isArray(gs.company.hiredStaff)) ? gs.company.hiredStaff.length : 0;
+    const propCount = Array.isArray(gs.properties) ? gs.properties.filter(p => p && !p.sold).length : 0;
+    const fin = (typeof deps.getFinanceSummary === 'function') ? deps.getFinanceSummary() : null;
+    const fundsVal = Number(gs.funds || 0);
+    const netInc = fin ? Number(fin.netIncome || 0) : 0;
+
+    const cFound = deps.getComboFound
+      ? deps.getComboFound()
+      : (Array.isArray(gs.discovered?.combos) ? gs.discovered.combos.length : 0);
+    const fFound = deps.getFurnitureFound
+      ? deps.getFurnitureFound()
+      : (Array.isArray(gs.discovered?.furniture) ? gs.discovered.furniture.length : 0);
+    const cTot = deps.getComboTotal ? deps.getComboTotal() : 46;
+    const fTot = deps.getFurnitureTotal ? deps.getFurnitureTotal() : 78;
+
+    const nameEl = document.getElementById('tcm-co-name');
+    const rankEl = document.getElementById('tcm-rank-badge');
+    const metaEl = document.getElementById('tcm-meta-line');
+    const fundsEl = document.getElementById('tcm-funds');
+    const incomeEl = document.getElementById('tcm-income');
+    const propsEl = document.getElementById('tcm-props');
+    const recEl = document.getElementById('tcm-records');
+    const resumeEl = document.getElementById('tcm-resume-pill');
+
+    if (nameEl) nameEl.textContent = gs.hasCleared ? `👑 ${coName}` : coName;
+    if (rankEl) rankEl.textContent = rankLabel;
+    if (metaEl) metaEl.textContent = `${monthStr}｜社員 ${staffCount}人`;
+    if (fundsEl) fundsEl.textContent = `${fundsVal.toFixed(1)}万`;
+    if (incomeEl) {
+      incomeEl.textContent = `${netInc >= 0 ? '+' : ''}${netInc.toFixed(1)}万/月`;
+      incomeEl.style.color = netInc >= 0 ? '#059669' : '#e11d48';
+    }
+    if (propsEl) propsEl.textContent = `${propCount}棟`;
+    if (recEl) recEl.textContent = `${cFound + fFound}/${cTot + fTot}`;
+    if (resumeEl) {
+      resumeEl.style.display = (gs.activeBuild && gs.activeBuild.stage) ? 'flex' : 'none';
+    }
+
+    modal.style.display = 'flex';
+  }
+
+  function closeContinueModal() {
+    const modal = document.getElementById('title-continue-modal');
+    if (modal) modal.style.display = 'none';
+  }
+
   function syncMenuUI() {
     if (!deps) return;
     const gs = deps.getGameState();
@@ -575,41 +907,20 @@
 
     const iconPrim = document.getElementById('icon-title-primary');
     const labelPrim = document.getElementById('label-title-primary');
-    const subPrim = document.getElementById('sub-title-primary');
     const iconLeft = document.getElementById('icon-title-sec-left');
     const labelLeft = document.getElementById('label-title-sec-left');
-    const ribbon = document.getElementById('title-status-ribbon');
     const recPill = document.getElementById('title-records-pill');
 
     if (hasSave && gs) {
-      const coName = gs.companyName || '焼飯不動産';
-      const monthStr = deps.formatCalendarMonth ? deps.formatCalendarMonth(gs.month || 1) : `${gs.month || 1}ヶ月目`;
-      const propCount = Array.isArray(gs.properties) ? gs.properties.filter(p => !p.sold).length : 0;
-      const hasResume = Boolean(gs.activeBuild && gs.activeBuild.stage);
-
       if (iconPrim) iconPrim.className = 'ph-fill ph-play';
       if (labelPrim) labelPrim.textContent = 'つづきから';
-      if (subPrim) {
-        subPrim.textContent = hasResume
-          ? `${coName}｜⚡ 設計中のデータあり`
-          : `${coName}｜${monthStr}・物件${propCount}棟`;
-      }
       if (iconLeft) iconLeft.className = 'ph-bold ph-arrow-counter-clockwise';
       if (labelLeft) labelLeft.textContent = 'はじめから';
-
-      if (ribbon) {
-        const offLv = (gs.company && typeof gs.company.officeLevel === 'number') ? gs.company.officeLevel : 0;
-        const fundsVal = Number(gs.funds || 0).toFixed(1);
-        ribbon.style.display = 'inline-flex';
-        ribbon.textContent = `★ ${coName}｜Rank ${offLv + 1}・資金 ${fundsVal}万 ★`;
-      }
     } else {
       if (iconPrim) iconPrim.className = 'ph-fill ph-play';
       if (labelPrim) labelPrim.textContent = 'はじめから';
-      if (subPrim) subPrim.textContent = '新しい不動産会社を設立しよう！';
       if (iconLeft) iconLeft.className = 'ph-bold ph-book-open-text';
       if (labelLeft) labelLeft.textContent = '遊び方';
-      if (ribbon) ribbon.style.display = 'none';
     }
 
     if (recPill && gs && gs.discovered) {
@@ -636,7 +947,7 @@
     if (!screen) return;
 
     screen.addEventListener('click', (e) => {
-      if (e.target.closest('button, a, input, select, .title-bottom-dock')) return;
+      if (e.target.closest('button, a, input, select, .title-bottom-dock, .title-modal-overlay')) return;
       switchBackdrop();
     });
 
@@ -678,9 +989,37 @@
       if (typeof deps.initAudio === 'function') deps.initAudio();
       if (typeof deps.playSound === 'function') deps.playSound('tap');
       if (deps.hasPlayableSave && deps.hasPlayableSave()) {
-        if (typeof deps.onContinue === 'function') deps.onContinue();
+        openContinueModal();
       } else {
         if (typeof deps.onStartNew === 'function') deps.onStartNew();
+      }
+    });
+
+    document.getElementById('btn-title-continue-confirm')?.addEventListener('click', () => {
+      if (!deps) return;
+      if (typeof deps.initAudio === 'function') deps.initAudio();
+      if (typeof deps.playSound === 'function') deps.playSound('tap');
+      closeContinueModal();
+      if (typeof deps.onContinue === 'function') deps.onContinue();
+    });
+
+    document.getElementById('btn-title-continue-cancel')?.addEventListener('click', () => {
+      if (deps && typeof deps.initAudio === 'function') deps.initAudio();
+      if (deps && typeof deps.playSound === 'function') deps.playSound('tap');
+      closeContinueModal();
+    });
+
+    document.getElementById('btn-close-title-continue')?.addEventListener('click', () => {
+      if (deps && typeof deps.initAudio === 'function') deps.initAudio();
+      if (deps && typeof deps.playSound === 'function') deps.playSound('tap');
+      closeContinueModal();
+    });
+
+    document.getElementById('title-continue-modal')?.addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'title-continue-modal') {
+        if (deps && typeof deps.initAudio === 'function') deps.initAudio();
+        if (deps && typeof deps.playSound === 'function') deps.playSound('tap');
+        closeContinueModal();
       }
     });
 
@@ -701,20 +1040,38 @@
       if (deps && typeof deps.onOpenRecords === 'function') deps.onOpenRecords();
     });
 
+    if (document.fonts && document.fonts.ready && !logoCacheReady) {
+      logoCacheReady = true;
+      syncSvgLogoFontFallback();
+      document.fonts.ready.then(() => {
+        syncSvgLogoFontFallback();
+      });
+    }
+
     window.addEventListener('resize', () => {
-      if (isTitleVisible()) {
-        lastBgRenderAt = 0;
-        renderTitleBackground(performance.now(), true);
-      }
+      onResize();
     });
+  }
+
+  function onResize() {
+    if (!deps || !isTitleVisible()) return;
+    lastBgRenderAt = 0;
+    syncSvgLogoFontFallback();
+    renderLogoProps();
+    renderTitleBackground(performance.now(), true);
+    renderMascotAndParade(performance.now());
   }
 
   function refresh() {
     if (!deps) return;
     isPeekMode = false;
+    closeContinueModal();
     setOfficeBackdrop();
+    pickRandomLogoProps();
     syncMenuUI();
     if (isTitleVisible()) {
+      syncSvgLogoFontFallback();
+      renderLogoProps();
       renderTitleBackground(performance.now(), true);
       renderMascotAndParade(performance.now());
       startLoop();
@@ -735,6 +1092,7 @@
   global.DXTitle = {
     init,
     refresh,
+    onResize,
     startLoop,
     stopLoop,
     syncMenuUI,

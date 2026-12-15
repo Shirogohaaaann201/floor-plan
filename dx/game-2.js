@@ -10427,6 +10427,8 @@ function updateHomeUI() {
         calcPropertyStats,
         buildMockStageFromProperty,
         formatCalendarMonth: formatYearMonth,
+        getOfficeRankInfo: (lv) => (UPGRADE_CONFIG.office[lv] || UPGRADE_CONFIG.office[0]),
+        getFinanceSummary: () => latestHomeFinance,
         onContinue: enterFromTitleContinue,
         onStartNew: enterFromTitleStartNew,
         onOpenRecords: () => openRecordsModal(),

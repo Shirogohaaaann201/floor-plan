@@ -3970,7 +3970,10 @@
         requestAnimationFrame(() => resizeCanvas());
       }
       if (screens.title && screens.title.classList.contains('active') && window.DXTitle) {
-        requestAnimationFrame(() => window.DXTitle.refresh());
+        requestAnimationFrame(() => {
+          if (typeof window.DXTitle.onResize === 'function') window.DXTitle.onResize();
+          else window.DXTitle.refresh();
+        });
       }
       if (screens.home && screens.home.classList.contains('active') && window.PixelOffice) {
         requestAnimationFrame(() => window.PixelOffice.refresh());

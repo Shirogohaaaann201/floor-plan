@@ -3824,92 +3824,121 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      margin-top: 4px;
+      margin-top: 2px;
       pointer-events: none;
     }
-    .title-logo-board {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      padding: 10px 16px 8px;
-      border-radius: 16px;
-      background: rgba(255, 253, 247, 0.88);
-      border: 3px solid #1e293b;
-      box-shadow: 0 5px 0 #1e293b, 0 12px 24px rgba(15, 23, 42, 0.16);
-      max-width: min(94vw, 420px);
-    }
-    .title-logo-row {
-      display: flex;
+    .title-logo-stage {
+      position: relative;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      padding: 4px 0 18px;
+      max-width: 97vw;
+      box-sizing: border-box;
+      animation: titleLogoPopIn 0.42s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+    }
+    @keyframes titleLogoPopIn {
+      0% { opacity: 0; transform: translateY(-8px) scale(0.94); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .title-logo-svg {
+      display: block;
+      width: min(490px, calc(100vw - 16px));
+      height: auto;
+      overflow: visible;
+      font-family: 'Dela Gothic One', 'Zen Kaku Gothic New', sans-serif;
+      font-weight: 400;
+      filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.14));
+    }
+    .title-logo-svg text {
+      user-select: none;
+    }
+    #title-logo-layers text {
+      font-family: 'Dela Gothic One', 'Zen Kaku Gothic New', sans-serif;
+      font-weight: 400;
+    }
+    .title-logo-svg.is-fallback-font #title-logo-layers text {
+      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-weight: 900;
     }
     .title-logo-mascot {
-      width: 44px;
-      height: 44px;
-      flex-shrink: 0;
+      position: absolute;
+      left: 2%;
+      bottom: 0;
+      width: 36px;
+      height: 36px;
+      z-index: 3;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      animation: titleMascotBob 1.3s steps(2, end) infinite;
+    }
+    @keyframes titleMascotBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+    .title-logo-prop {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      z-index: 3;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
     }
-    .title-logo-wordmark {
-      margin: 0;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      line-height: 1.05;
+    .title-logo-prop--a {
+      left: 13%;
+      bottom: 0;
     }
-    .title-logo-main {
-      display: inline-flex;
-      align-items: baseline;
-      font-size: clamp(23px, 6vw, 31px);
-      font-weight: 900;
-      letter-spacing: 0.02em;
-      color: #f97316;
-      -webkit-text-stroke: 1.4px #1e293b;
-      paint-order: stroke fill;
-      text-shadow:
-        0 2px 0 #1e293b,
-        0 3px 0 #c2410c;
+    .title-logo-prop--b {
+      right: 4%;
+      bottom: 0;
+      width: 32px;
+      height: 32px;
     }
-    .tl-ch {
-      display: inline-block;
+    .title-logo-dx-shimmer {
+      animation: titleDxSvgShimmer 4.2s ease-in-out infinite;
     }
-    .tl-ch--up {
-      transform: translateY(-2px);
+    @keyframes titleDxSvgShimmer {
+      0%, 72% { transform: translateX(0); opacity: 0; }
+      78% { opacity: 1; }
+      94%, 100% { transform: translateX(92px); opacity: 0; }
     }
-    .title-logo-dx {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2px 8px 3px;
-      border-radius: 8px;
-      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
-      color: #7c2d12;
-      font-family: 'Space Grotesk', 'Zen Kaku Gothic New', sans-serif;
-      font-size: clamp(14px, 3.6vw, 17px);
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      border: 2.5px solid #1e293b;
-      box-shadow: 0 3px 0 #1e293b;
-      transform: rotate(-5deg);
+    .title-logo-sparkle {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      z-index: 5;
+      background: #ffffff;
+      box-shadow:
+        0 -2px 0 #f59e0b,
+        0 2px 0 #f59e0b,
+        -2px 0 0 #f59e0b,
+        2px 0 0 #f59e0b,
+        0 -4px 0 #d97706,
+        0 4px 0 #d97706,
+        -4px 0 0 #d97706,
+        4px 0 0 #d97706;
+      animation: titleSparkleTwinkle 2.4s steps(2, end) infinite;
     }
-    .title-status-ribbon {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 2px 10px;
-      border-radius: 999px;
-      background: #fef3c7;
-      border: 1.5px solid #d97706;
-      color: #78350f;
-      font-size: 11px;
-      font-weight: 800;
-      line-height: 1.35;
-      max-width: 100%;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .title-logo-sparkle--l {
+      top: 6px;
+      left: 4px;
+    }
+    .title-logo-sparkle--r {
+      top: 4px;
+      right: 2px;
+      animation-delay: 1.2s;
+    }
+    @keyframes titleSparkleTwinkle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.28; transform: scale(0.75); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .title-logo-stage,
+      .title-logo-mascot,
+      .title-logo-dx-shimmer,
+      .title-logo-sparkle {
+        animation: none !important;
+      }
     }
     .title-backdrop-tapzone {
       flex: 1;
@@ -4045,9 +4074,7 @@
       box-shadow: 0 2px 0 #1e293b;
     }
     .title-btn--primary {
-      flex-direction: column;
-      gap: 2px;
-      padding: 12px 14px;
+      padding: 13px 16px;
       background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
       color: #1e293b;
     }
@@ -4056,21 +4083,9 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      font-size: 17px;
+      font-size: 16.5px;
       font-weight: 900;
       line-height: 1.15;
-    }
-    .title-btn-sub {
-      font-size: 11px;
-      font-weight: 800;
-      color: #78350f;
-      background: rgba(255, 253, 247, 0.58);
-      padding: 1px 8px;
-      border-radius: 999px;
-      max-width: 100%;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
     .title-btn--cream {
       background: #fffdf7;
@@ -4091,6 +4106,152 @@
       padding: 0 5px;
       line-height: 1.4;
     }
+    .title-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 310;
+      background: rgba(15, 23, 42, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .title-continue-card {
+      position: relative;
+      width: 100%;
+      max-width: 356px;
+      background: #fffdf7;
+      color: #1e293b;
+      border: 3px solid #1e293b;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 6px 0 #1e293b, 0 18px 36px rgba(15, 23, 42, 0.32);
+      box-sizing: border-box;
+      text-align: left;
+    }
+    .title-continue-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: none;
+      border: none;
+      color: #64748b;
+      font-size: 20px;
+      padding: 4px;
+      cursor: pointer;
+    }
+    .title-continue-heading {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 900;
+      color: #0f172a;
+      margin-bottom: 11px;
+      padding-right: 24px;
+    }
+    .title-continue-heading i {
+      color: #f59e0b;
+      font-size: 18px;
+    }
+    .title-save-slot-box {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 14px;
+    }
+    .title-save-slot-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+    .title-save-co-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .title-save-co-name {
+      font-size: 15.5px;
+      font-weight: 900;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .title-save-rank-badge {
+      flex-shrink: 0;
+      font-size: 10.5px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #fef3c7;
+      border: 1.5px solid #d97706;
+      color: #92400e;
+    }
+    .title-save-meta-line {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #475569;
+      margin-bottom: 9px;
+    }
+    .title-save-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .title-save-stat {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .title-save-stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+    }
+    .title-save-stat-val {
+      font-family: 'Space Grotesk', 'Zen Kaku Gothic New', sans-serif;
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #0f172a;
+    }
+    .title-save-resume-pill {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      color: #b45309;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+    .title-continue-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .title-continue-actions .title-btn--cream {
+      flex: 0.9;
+      padding: 11px 8px;
+      font-size: 13px;
+    }
+    .title-continue-actions .title-continue-go {
+      flex: 1.5;
+      padding: 11px 10px;
+    }
+    .title-continue-actions .title-btn-main {
+      font-size: 14px;
+    }
     .title-footer {
       margin-top: 8px;
       text-align: center;
@@ -4107,15 +4268,27 @@
       font-weight: 800;
       letter-spacing: 0.03em;
     }
-    @media (max-height: 540px) {
-      .title-logo-board {
-        padding: 7px 14px 6px;
+    @media (max-height: 580px) {
+      .title-logo-svg {
+        width: min(312px, 80vw);
+      }
+      .title-logo-mascot {
+        width: 36px;
+        height: 36px;
+      }
+      .title-logo-prop {
+        width: 24px;
+        height: 24px;
+      }
+      .title-logo-prop--b {
+        width: 26px;
+        height: 26px;
       }
       .title-parade-canvas {
         height: 28px;
       }
       .title-btn--primary {
-        padding: 9px 12px;
+        padding: 10px 12px;
       }
       .title-btn {
         padding: 8px 8px;
