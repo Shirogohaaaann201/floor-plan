@@ -747,24 +747,21 @@
         seedParadeActors(gs, bossSpr);
       }
 
+      const WALK_CYCLE = [1, 0, 2, 0];
       const sprSize = Math.min(34, pH);
       const span = pW + sprSize * 2;
       PARADE_ACTORS.forEach((act, idx) => {
         const rawX = ((now * act.speed + act.offset * span) % span);
         const x = act.dir > 0 ? (rawX - sprSize) : (pW - rawX);
-        const frame = Math.floor((now / 260) + idx) % 2;
-        const bob = frame === 1 ? -1 : 0;
-        const y = pH - sprSize + 2 + bob;
+        const stepMs = Math.max(120, Math.round(170 * (0.025 / act.speed)));
+        const frame = WALK_CYCLE[(Math.floor(now / stepMs) + idx) % 4];
+        const dirName = act.dir > 0 ? 'right' : 'left';
+        const sprId = global.PixelAssets.getSprite(`${act.spr}_${dirName}_${frame}`)
+          ? `${act.spr}_${dirName}_${frame}`
+          : `${act.spr}_${frame % 2}`;
+        const y = pH - sprSize + 2;
 
-        pctx.save();
-        if (act.dir < 0) {
-          pctx.translate(x + sprSize, y);
-          pctx.scale(-1, 1);
-          global.PixelAssets.drawSprite(pctx, `${act.spr}_${frame}`, 0, 0, sprSize, sprSize);
-        } else {
-          global.PixelAssets.drawSprite(pctx, `${act.spr}_${frame}`, x, y, sprSize, sprSize);
-        }
-        pctx.restore();
+        global.PixelAssets.drawSprite(pctx, sprId, x, y, sprSize, sprSize);
       });
     }
   }

@@ -4605,10 +4605,42 @@
     const orderScore = t => ({ [T.LDK]: 1, [T.ROOM]: 2, [T.BATH]: 3, [T.WASHROOM]: 4, [T.TOILET]: 5, [T.CORRIDOR]: 6, [T.CLOSET]: 7 }[t] || 9);
     visitableRooms.sort((a, b) => orderScore(a.type) - orderScore(b.type));
 
+    const furnOccupiedCells = new Set();
+    if (planForScript && Array.isArray(planForScript.items)) {
+      for (const it of planForScript.items) {
+        if (it.isFloorRug) continue;
+        const w = it.wCells || 1;
+        const h = it.hCells || 1;
+        for (let dr = 0; dr < h; dr++) {
+          for (let dc = 0; dc < w; dc++) {
+            furnOccupiedCells.add(`${it.r + dr},${it.c + dc}`);
+          }
+        }
+      }
+    }
+
+    const pickRoomTargetCell = (rm) => {
+      if (!rm || !Array.isArray(rm.cells) || rm.cells.length === 0) return { r: 0, c: 0 };
+      const avgR = rm.cells.reduce((s, p) => s + p.r, 0) / rm.cells.length;
+      const avgC = rm.cells.reduce((s, p) => s + p.c, 0) / rm.cells.length;
+      const openCells = rm.cells.filter(p => !furnOccupiedCells.has(`${p.r},${p.c}`));
+      const pool = openCells.length > 0 ? openCells : rm.cells;
+      let best = pool[0];
+      let bestDist = Infinity;
+      for (const pt of pool) {
+        const d = Math.hypot(pt.r - avgR, pt.c - avgC);
+        if (d < bestDist) {
+          bestDist = d;
+          best = pt;
+        }
+      }
+      return best;
+    };
+
     const maxVisits = Math.min(visitableRooms.length, 6);
     for (let i = 0; i < maxVisits; i++) {
       const rm = visitableRooms[i];
-      const targetCell = rm.cells[Math.floor(rm.cells.length / 2)];
+      const targetCell = pickRoomTargetCell(rm);
       const path = buildShortestGridPath(targetGrid, cur, targetCell);
       if (path && path.length > 0) {
         const react = isComp
@@ -4768,12 +4800,50 @@
     // 家具ポップバウンス効果音タイミング記録
     const playedSoundFlags = new Set();
 
+    const facingInfo = (typeof getEntranceFacing === 'function') ? getEntranceFacing(stageObj, gridData) : null;
+    const facingToInwardDir = { bottom: 'up', top: 'down', left: 'right', right: 'left' };
+    const initialDir = (facingInfo && facingToInwardDir[facingInfo.dir]) || 'up';
+
     // 各ステップを展開したタイムライン位置
-    const actorTrail = []; // 連隊スネーク用過去座標 { r, c }
-    for (let k = 0; k < 40; k++) actorTrail.push({ r: script.start.r, c: script.start.c });
+    const TRAIL_STEP_DIST = 0.04;
+    const TRAIL_SPACING_IDX = 18; // 18 * 0.04 = 0.72 マス間隔
+    const TRAIL_MAX_LEN = 120;
+    const actorTrail = []; // 連隊スネーク用過去座標 { r, c, dir }
+    for (let k = 0; k < TRAIL_MAX_LEN; k++) {
+      actorTrail.push({ r: script.start.r, c: script.start.c, dir: initialDir });
+    }
+
+    const pushTrailPoint = (targetPos, moveDir) => {
+      const prevHead = actorTrail[0];
+      const dr = targetPos.r - prevHead.r;
+      const dc = targetPos.c - prevHead.c;
+      const dist = Math.hypot(dr, dc);
+      if (dist < TRAIL_STEP_DIST) return;
+      const stepsToPush = Math.floor(dist / TRAIL_STEP_DIST);
+      for (let s = 1; s <= stepsToPush; s++) {
+        const ratio = Math.min(1, (s * TRAIL_STEP_DIST) / dist);
+        actorTrail.unshift({
+          r: prevHead.r + dr * ratio,
+          c: prevHead.c + dc * ratio,
+          dir: moveDir
+        });
+      }
+      while (actorTrail.length > TRAIL_MAX_LEN) actorTrail.pop();
+    };
+
+    const dirFromDelta = (dr, dc, fallbackDir) => {
+      if (Math.abs(dc) >= Math.abs(dr)) {
+        if (dc > 0.001) return 'right';
+        if (dc < -0.001) return 'left';
+      }
+      if (dr > 0.001) return 'down';
+      if (dr < -0.001) return 'up';
+      return fallbackDir || initialDir;
+    };
 
     let stepIdx = 0;
     let stepElapsed = 0; // ms
+    let walkAccumMs = 0; // 実際に歩いている時間のみ加算
     let currentSpeech = '';
     let currentMood = null;
     let speechTimer = 0;
@@ -4874,7 +4944,9 @@
           stageObj
         });
 
-        let headPos = actorTrail[0];
+        let headPos = { ...actorTrail[0] };
+        let isActivelyWalking = false;
+
         if (!tourCompleted && stepIdx < script.steps.length) {
           const curStep = script.steps[stepIdx];
           if (phaseEl) {
@@ -4890,28 +4962,38 @@
             stepElapsed += dt;
 
             if (stepElapsed <= totalWalkMs) {
+              isActivelyWalking = true;
+              walkAccumMs += dt;
               const fracTile = stepElapsed / msPerTile;
               const idx0 = Math.min(curStep.path.length - 1, Math.floor(fracTile));
               const idx1 = Math.min(curStep.path.length - 1, idx0 + 1);
               const sub = fracTile - idx0;
               const p0 = curStep.path[idx0];
               const p1 = curStep.path[idx1];
+              const moveDir = dirFromDelta(p1.r - p0.r, p1.c - p0.c, actorTrail[0].dir);
               headPos = {
                 r: p0.r + (p1.r - p0.r) * sub,
-                c: p0.c + (p1.c - p0.c) * sub
+                c: p0.c + (p1.c - p0.c) * sub,
+                dir: moveDir
               };
-              // トレイル更新（少し距離が動いたら記録）
-              const prevHead = actorTrail[0];
-              if (Math.hypot(headPos.r - prevHead.r, headPos.c - prevHead.c) >= 0.14) {
-                actorTrail.unshift({ r: headPos.r, c: headPos.c });
-                if (actorTrail.length > 60) actorTrail.pop();
-              }
+              pushTrailPoint(headPos, moveDir);
             } else if (stepElapsed <= totalWalkMs + speechPauseMs) {
               const lastPt = curStep.path[curStep.path.length - 1];
-              headPos = { r: lastPt.r, c: lastPt.c };
+              const prevPt = curStep.path.length >= 2 ? curStep.path[curStep.path.length - 2] : lastPt;
+              const arriveDir = dirFromDelta(lastPt.r - prevPt.r, lastPt.c - prevPt.c, actorTrail[0].dir);
+              pushTrailPoint(lastPt, arriveDir);
+              actorTrail[0] = { r: lastPt.r, c: lastPt.c, dir: arriveDir };
+              const pauseElapsed = stepElapsed - totalWalkMs;
+              const headTalkDir = pauseElapsed >= 240 ? 'down' : arriveDir;
+              headPos = { r: lastPt.r, c: lastPt.c, dir: headTalkDir };
               currentSpeech = curStep.speech || '';
               currentMood = curStep.mood || null;
             } else {
+              const lastPt = curStep.path[curStep.path.length - 1];
+              const prevPt = curStep.path.length >= 2 ? curStep.path[curStep.path.length - 2] : lastPt;
+              const arriveDir = dirFromDelta(lastPt.r - prevPt.r, lastPt.c - prevPt.c, actorTrail[0].dir);
+              pushTrailPoint(lastPt, arriveDir);
+              actorTrail[0] = { r: lastPt.r, c: lastPt.c, dir: arriveDir };
               currentSpeech = '';
               currentMood = null;
               stepIdx++;
@@ -4926,8 +5008,10 @@
               currentSpeech = '💨 フッ…';
               currentMood = 'weird';
             } else {
-              headPos = { r: curStep.target.r, c: curStep.target.c };
-              actorTrail.fill(headPos);
+              headPos = { r: curStep.target.r, c: curStep.target.c, dir: 'down' };
+              for (let k = 0; k < actorTrail.length; k++) {
+                actorTrail[k] = { r: headPos.r, c: headPos.c, dir: 'down' };
+              }
               warpEffect = stepElapsed < 850 ? { r: headPos.r, c: headPos.c, p: 1 - (stepElapsed - 450) / 400 } : null;
               currentSpeech = curStep.speech || '';
               currentMood = curStep.mood || 'love';
@@ -4941,6 +5025,8 @@
             }
           } else if (curStep.type === 'pause') {
             stepElapsed += dt;
+            const talkDir = stepElapsed >= 240 ? 'down' : actorTrail[0].dir;
+            headPos = { r: actorTrail[0].r, c: actorTrail[0].c, dir: talkDir };
             currentSpeech = curStep.speech || '';
             currentMood = curStep.mood || null;
             if (stepElapsed >= (curStep.durationMs || 900)) {
@@ -4968,24 +5054,40 @@
             if (replayBtn) replayBtn.style.display = 'inline-flex';
             if (typeof playSound === 'function') playSound('clear');
           }
+          headPos = { r: actorTrail[0].r, c: actorTrail[0].c, dir: 'down' };
         }
 
-        // 連隊キャラクター描画（後ろの仲間から順に描く＋感情アクション）
-        const walkFrame = Math.floor(elapsedTotal / 180) % 2;
+        // 連隊キャラクター描画（Yソートで奥行き整合＋歩行停止切替＋感情アクション）
+        const WALK_CYCLE = [1, 0, 2, 0];
+        const baseCycleIdx = Math.floor(walkAccumMs / 125);
         const actors = actorInfo.actors;
         const isShock = currentMood === 'shock' || currentMood === 'bad';
         const isJoy = currentMood === 'love';
         const emoMarkMap = { love: '💕', shock: '😱', bad: '🤢', weird: '❗', good: '♪' };
         const emoBadge = currentMood ? emoMarkMap[currentMood] : null;
         const actorYOff = -Math.round(get25DWallHeight(cs) * 0.65);
-        for (let ai = actors.length - 1; ai >= 0; ai--) {
-          const trailIdx = Math.min(actorTrail.length - 1, ai * 5);
+
+        const renderList = actors.map((sprBase, ai) => {
+          const trailIdx = Math.min(actorTrail.length - 1, ai * TRAIL_SPACING_IDX);
           const pos = (ai === 0) ? headPos : actorTrail[trailIdx];
+          const drawDir = tourCompleted ? 'down' : (pos.dir || initialDir);
+          const walkFrame = isActivelyWalking ? WALK_CYCLE[(baseCycleIdx + ai) % 4] : 0;
+          return { sprBase, ai, pos, drawDir, walkFrame };
+        });
+
+        // 奥（r小）から手前（r大）へ、同じrなら後続（ai大）から先頭（ai=0）へ描画
+        renderList.sort((a, b) => (a.pos.r - b.pos.r) || (b.ai - a.ai));
+
+        for (const item of renderList) {
+          const { sprBase, ai, pos, drawDir, walkFrame } = item;
           const shakeX = isShock ? Math.sin(now / 32 + ai * 1.3) * 2.2 : 0;
           const joyHop = isJoy ? -Math.abs(Math.sin(now / 150 + ai * 0.7)) * 3.5 : 0;
           const ax = pos.c * cs + shakeX;
           const ay = pos.r * cs + actorYOff + joyHop;
-          const spriteId = `${actors[ai]}_${walkFrame}`;
+          const dirSprId = `${sprBase}_${drawDir}_${walkFrame}`;
+          const spriteId = PixelAssets.getSprite(dirSprId)
+            ? dirSprId
+            : `${sprBase}_${walkFrame % 2}`;
           // 接地影
           tctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
           tctx.beginPath();
