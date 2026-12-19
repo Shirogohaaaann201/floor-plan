@@ -419,7 +419,7 @@
     const viewH = (sc && sc.clientHeight > 0) ? sc.clientHeight : window.innerHeight;
     if (viewW <= 0 || viewH <= 0) return;
 
-    const interval = currentBackdrop.kind === 'office' ? 80 : 60;
+    const interval = 60;
     if (!force && now - lastBgRenderAt < interval) return;
     lastBgRenderAt = now;
 
