@@ -355,6 +355,10 @@
   let canvasEl = null;
   let logicalW = 360;
   let logicalH = 320;
+  let viewW = 360;
+  let viewH = 320;
+  let officeOriginX = 0;
+  let officeOriginY = 0;
   let cellSize = 36;
   let hoverTargetId = null;
   let hitHotspots = [];
@@ -362,6 +366,114 @@
   let activeBubble = null;
   let bubbleTapCounts = {};
   const spriteBoundsCache = new Map();
+
+  // 将来の全画面「時間帯切替」対応用の受け口（Phase 1 は昼トーン統一）
+  const ENV_THEMES = {
+    day: {
+      id: 'day',
+      windowStyle: 'day',
+      lampGlowAlpha: 0.09,
+      lampGlowColor: 'rgba(254,240,138,0.22)',
+      desatOverlay: 'rgba(248, 250, 252, 0.14)',
+      ambientOverlay: null
+    }
+  };
+  function resolveEnvTheme() {
+    return ENV_THEMES.day;
+  }
+
+  // 季節判定（北壁カレンダー monthInYear と自動連動）
+  const SEASON_DEFS = {
+    spring: {
+      id: 'spring',
+      baseBg: '#dfeee2',
+      lawnA: '#b8efc0',
+      lawnB: '#a4e6b1',
+      hedgeOut: '#15803d',
+      hedgeMid: '#22c55e',
+      hedgeHi: '#86efac',
+      pavingTint: 'rgba(244, 114, 182, 0.04)',
+      blossom: true,
+      scatterColors: ['#fbcfe8', '#f9a8d4', '#f472b6', '#fce7f3'],
+      particleColors: ['#fbcfe8', '#f9a8d4', '#fce7f3'],
+      flowerColors: ['#f472b6', '#fde047', '#fb7185', '#ffffff'],
+      treePalettes: [
+        { out: '#831843', shd: '#be185d', mid: '#f472b6', hi: '#f9a8d4', dot: '#fce7f3' },
+        { out: '#14532d', shd: '#15803d', mid: '#22c55e', hi: '#4ade80', dot: '#bbf7d0' }
+      ],
+      hasSnow: false
+    },
+    summer: {
+      id: 'summer',
+      baseBg: '#dcece0',
+      lawnA: '#9ee6a8',
+      lawnB: '#8bd99a',
+      hedgeOut: '#14532d',
+      hedgeMid: '#16a34a',
+      hedgeHi: '#4ade80',
+      pavingTint: null,
+      blossom: false,
+      scatterColors: ['#bbf7d0', '#fef08a', '#f8fafc'],
+      particleColors: null,
+      flowerColors: ['#facc15', '#38bdf8', '#fb923c', '#f8fafc'],
+      treePalettes: [
+        { out: '#14532d', shd: '#15803d', mid: '#16a34a', hi: '#4ade80', dot: '#bbf7d0' },
+        { out: '#14532d', shd: '#166534', mid: '#2f8540', hi: '#4ade80', dot: '#dcfce7' }
+      ],
+      hasSnow: false
+    },
+    autumn: {
+      id: 'autumn',
+      baseBg: '#e8e5d8',
+      lawnA: '#cbdaa0',
+      lawnB: '#b9ca8e',
+      hedgeOut: '#78350f',
+      hedgeMid: '#b45309',
+      hedgeHi: '#f59e0b',
+      pavingTint: 'rgba(217, 119, 6, 0.05)',
+      blossom: false,
+      scatterColors: ['#f97316', '#eab308', '#dc2626', '#fbbf24'],
+      particleColors: ['#f97316', '#eab308', '#ef4444'],
+      flowerColors: ['#f97316', '#facc15', '#e11d48', '#c084fc'],
+      treePalettes: [
+        { out: '#7c2d12', shd: '#c2410c', mid: '#f97316', hi: '#fdba74', dot: '#ffedd5' },
+        { out: '#713f12', shd: '#a16207', mid: '#eab308', hi: '#fde047', dot: '#fef9c3' },
+        { out: '#7f1d1d', shd: '#b91c1c', mid: '#ef4444', hi: '#fca5a5', dot: '#fee2e2' }
+      ],
+      hasSnow: false
+    },
+    winter: {
+      id: 'winter',
+      baseBg: '#e2eaf0',
+      lawnA: '#dcebe3',
+      lawnB: '#cbe0d6',
+      hedgeOut: '#1e3a2f',
+      hedgeMid: '#2f6f52',
+      hedgeHi: '#e2e8f0',
+      pavingTint: 'rgba(241, 245, 249, 0.12)',
+      blossom: false,
+      scatterColors: ['#f8fafc', '#e2e8f0', '#f1f5f9', '#cbd5e1'],
+      particleColors: ['#ffffff', '#e0f2fe', '#f8fafc'],
+      flowerColors: ['#e2e8f0', '#a78bfa', '#60a5fa', '#fef08a'],
+      treePalettes: [
+        { out: '#1e293b', shd: '#1e4d3b', mid: '#2f6f52', hi: '#cbd5e1', dot: '#f8fafc' },
+        { out: '#334155', shd: '#155e44', mid: '#3a7d60', hi: '#e2e8f0', dot: '#ffffff' }
+      ],
+      hasSnow: true
+    }
+  };
+  function getSeasonDef(monthInYear) {
+    const m = ((Math.floor(Number(monthInYear) || 1) - 1 + 12) % 12) + 1;
+    if (m >= 3 && m <= 5) return SEASON_DEFS.spring;
+    if (m >= 6 && m <= 8) return SEASON_DEFS.summer;
+    if (m >= 9 && m <= 11) return SEASON_DEFS.autumn;
+    return SEASON_DEFS.winter;
+  }
+  function extHash(a, b, c) {
+    let h = ((a | 0) * 374761393 + (b | 0) * 668265263 + (c | 0) * 2147483647) | 0;
+    h = ((h ^ (h >> 13)) * 1274126177) | 0;
+    return (h ^ (h >> 16)) >>> 0;
+  }
 
   function getSpriteBounds(sprId) {
     if (spriteBoundsCache.has(sprId)) return spriteBoundsCache.get(sprId);
@@ -582,49 +694,83 @@
     };
   }
 
-  function resizeOfficeCanvas() {
+  function getExteriorPadUnits(level, isWide) {
+    if (level === 0) return { side: isWide ? 2.5 : 1.5, top: isWide ? 1.85 : 1.35, bot: isWide ? 2.55 : 2.10 };
+    if (level === 1) return { side: isWide ? 2.15 : 1.25, top: isWide ? 1.65 : 1.25, bot: isWide ? 2.45 : 2.00 };
+    if (level === 2) return { side: isWide ? 1.75 : 0.95, top: isWide ? 2.35 : 1.90, bot: isWide ? 2.40 : 1.95 };
+    if (level === 3) return { side: isWide ? 1.65 : 0.90, top: isWide ? 1.55 : 1.15, bot: isWide ? 2.30 : 1.85 };
+    return { side: isWide ? 1.55 : 0.90, top: isWide ? 1.45 : 1.05, bot: isWide ? 2.45 : 1.95 };
+  }
+
+  function resizeOfficeCanvas(layoutOverride) {
     canvasEl = document.getElementById('office-canvas');
     if (!canvasEl) return false;
     const wrap = canvasEl.parentElement;
     const availW = (wrap && wrap.clientWidth > 100) ? wrap.clientWidth : Math.min(window.innerWidth - 24, 620);
-    const availH = (wrap && wrap.clientHeight > 100) ? wrap.clientHeight : Math.max(220, window.innerHeight - 190);
-    const isWide = window.innerWidth >= 769;
-    const maxCs = isWide ? 60 : 46;
-    const minCs = 20;
+    const availH = (wrap && wrap.clientHeight > 100) ? wrap.clientHeight : Math.max(240, window.innerHeight - 190);
+    const isWide = availW >= 560;
+    const lv = layoutOverride ? layoutOverride.level : (
+      (typeof GameState !== 'undefined' && GameState?.company?.officeLevel) ? GameState.company.officeLevel : 0
+    );
+    const layout = layoutOverride || RANK_LAYOUTS[Math.max(0, Math.min(RANK_LAYOUTS.length - 1, lv))];
+    const padU = getExteriorPadUnits(layout.level, isWide);
+
+    const maxCs = isWide ? 54 : 44;
+    const minCs = 18;
+    const totalColsNeed = layout.cols + padU.side * 2;
+    const totalRowsNeed = layout.rows + padU.top + padU.bot;
 
     let cs = Math.max(
       minCs,
-      Math.min(maxCs, Math.floor((availW - 4) / COLS), Math.floor((availH - 6) / 9.15))
+      Math.min(maxCs, Math.floor(availW / totalColsNeed), Math.floor(availH / totalRowsNeed))
     );
-    let dims = computeOfficeMetrics(cs);
-    while (dims.lH > availH - 2 && cs > minCs) {
-      cs -= 1;
-      dims = computeOfficeMetrics(cs);
-    }
-
+    const dims = computeOfficeMetrics(cs);
     const { wallH, wallThick, halfT, topPad, botPad } = dims;
     cellSize = cs;
     logicalW = dims.lW;
     logicalH = dims.lH;
+    viewW = Math.round(availW);
+    viewH = Math.round(availH);
+
+    // 建物中心を画面中央に配置（Rank 3 駅前は北駅を見せるためやや下寄り）
+    const bCenterX = (layout.c0 + layout.cols * 0.5) * cs;
+    const bCenterY = topPad + (layout.r0 + layout.rows * 0.5) * cs - wallH * 0.28;
+    const targetYOffset = layout.level === 2 ? Math.round(cs * 0.16) : -Math.round(cs * 0.22);
+    let oxOff = Math.round(viewW * 0.5 - bCenterX);
+    let oyOff = Math.round(viewH * 0.5 + targetYOffset - bCenterY);
+
+    // 建物の外壁・北壁が画面端で切れないよう安全クランプ
+    const bTopLocal = topPad + layout.r0 * cs - wallH - halfT;
+    const bBotLocal = topPad + (layout.r0 + layout.rows) * cs + halfT + Math.max(8, Math.round(cs * 0.34));
+    const minTopMargin = layout.level === 2 ? Math.round(cs * 1.45) : Math.round(cs * 0.55);
+    const minBotMargin = Math.round(cs * 1.30);
+    if (oyOff + bTopLocal < minTopMargin) oyOff = Math.round(minTopMargin - bTopLocal);
+    if (oyOff + bBotLocal > viewH - minBotMargin) oyOff = Math.round((viewH - minBotMargin) - bBotLocal);
+    officeOriginX = oxOff;
+    officeOriginY = oyOff;
 
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    if (canvasEl.width !== Math.round(logicalW * dpr) || canvasEl.height !== Math.round(logicalH * dpr)) {
-      canvasEl.width = Math.round(logicalW * dpr);
-      canvasEl.height = Math.round(logicalH * dpr);
-      canvasEl.style.width = `${logicalW}px`;
-      canvasEl.style.height = `${logicalH}px`;
+    if (canvasEl.width !== Math.round(viewW * dpr) || canvasEl.height !== Math.round(viewH * dpr)) {
+      canvasEl.width = Math.round(viewW * dpr);
+      canvasEl.height = Math.round(viewH * dpr);
+      canvasEl.style.width = `${viewW}px`;
+      canvasEl.style.height = `${viewH}px`;
     }
-    return { canvas: canvasEl, cs, wallH, wallThick, halfT, topPad, botPad, lW: logicalW, lH: logicalH, dpr };
+    return {
+      canvas: canvasEl, cs, wallH, wallThick, halfT, topPad, botPad,
+      lW: logicalW, lH: logicalH, viewW, viewH, offsetX: officeOriginX, offsetY: officeOriginY, dpr
+    };
   }
 
-  // チラシと同じトーンの 2.5D アルミサッシ窓 / 都市夜景窓
-  function drawWindowTile(ctx, x, wy, cellW, wallH, isNightCity, tick) {
+  // チラシと同じトーンの 2.5D アルミサッシ窓 / 都市窓（テーマ対応：Phase 1 は昼統一）
+  function drawWindowTile(ctx, x, wy, cellW, wallH, isCityWindow, tick, theme) {
     const ww = Math.max(10, Math.round(cellW * 0.72));
     const wh = Math.max(7, wallH - 6);
     const wx = Math.round(x + (cellW - ww) / 2);
     const wyTop = Math.round(wy + 3);
+    const isNight = Boolean(theme && theme.windowStyle === 'night');
 
-    if (isNightCity) {
+    if (isCityWindow && isNight) {
       ctx.fillStyle = '#334155';
       ctx.fillRect(wx - 1, wyTop - 1, ww + 2, wh + 2);
       ctx.fillStyle = '#0f172a';
@@ -641,6 +787,26 @@
       ctx.fillRect(wx + Math.floor(ww * 0.42), wyTop + 7, 2, 2);
       if (ww > 18) ctx.fillRect(wx + Math.floor(ww * 0.74), wyTop + 6, 2, 2);
       ctx.fillStyle = 'rgba(224, 242, 254, 0.35)';
+      ctx.fillRect(wx + Math.floor(ww / 2), wyTop, 1, wh);
+    } else if (isCityWindow) {
+      // 昼の都会ビル街ビュー（外構トーンと完全整合）
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(wx - 1, wyTop - 1, ww + 2, wh + 2);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillRect(wx, wyTop, ww, wh);
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(wx, wyTop, ww, Math.max(2, Math.floor(wh * 0.45)));
+      // 遠景オフィスビルシルエット
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(wx + 1, wyTop + Math.round(wh * 0.42), Math.max(3, Math.floor(ww * 0.28)), Math.ceil(wh * 0.58));
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(wx + Math.floor(ww * 0.36), wyTop + Math.round(wh * 0.22), Math.max(4, Math.floor(ww * 0.30)), Math.ceil(wh * 0.78));
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(wx + Math.floor(ww * 0.69), wyTop + Math.round(wh * 0.48), Math.max(3, Math.floor(ww * 0.28)), Math.ceil(wh * 0.52));
+      // 窓ガラス反射＆サッシ
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.fillRect(wx + 2, wyTop + 2, Math.max(2, Math.round(ww * 0.18)), Math.max(2, wh - 5));
+      ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(wx + Math.floor(ww / 2), wyTop, 1, wh);
     } else {
       ctx.fillStyle = '#ffffff';
@@ -735,8 +901,12 @@
     const padX = 5.5;
     const bw = Math.round(textW + padX * 2);
     const bh = 15;
-    const bx = Math.round(Math.max(3, Math.min(logicalW - bw - 3, cx - bw / 2)));
-    const by = Math.round(Math.max(2, Math.min(logicalH - bh - 2, cy - bh / 2)));
+    const minX = -officeOriginX + 3;
+    const maxX = viewW - officeOriginX - bw - 3;
+    const minY = -officeOriginY + 3;
+    const maxY = viewH - officeOriginY - bh - 3;
+    const bx = Math.round(Math.max(minX, Math.min(maxX, cx - bw / 2)));
+    const by = Math.round(Math.max(minY, Math.min(maxY, cy - bh / 2)));
 
     ctx.fillStyle = isUrgent && blinkOn ? '#be123c' : 'rgba(15, 23, 42, 0.86)';
     ctx.strokeStyle = isUrgent ? '#fda4af' : accentColor;
@@ -760,8 +930,11 @@
     ctx.font = '900 9px "Zen Kaku Gothic New", sans-serif';
     const w = Math.max(14, Math.ceil(ctx.measureText(label).width + 7));
     const h = 14;
-    const x = Math.round(Math.max(2, Math.min(logicalW - w - 2, cx - w / 2)));
-    const y = Math.round(Math.max(2, cy + bobY));
+    const minX = -officeOriginX + 2;
+    const maxX = viewW - officeOriginX - w - 2;
+    const minY = -officeOriginY + 2;
+    const x = Math.round(Math.max(minX, Math.min(maxX, cx - w / 2)));
+    const y = Math.round(Math.max(minY, cy + bobY));
     ctx.fillStyle = bgColor;
     ctx.strokeStyle = borderColor;
     ctx.lineWidth = 1.4;
@@ -788,13 +961,16 @@
     bubble.lines.forEach(line => {
       maxTW = Math.max(maxTW, ctx.measureText(line).width);
     });
-    const bw = Math.min(logicalW - 12, Math.ceil(maxTW + padX * 2));
+    const bw = Math.min(viewW - 12, Math.ceil(maxTW + padX * 2));
     const bh = bubble.lines.length * lineH + padY * 2;
+    const minX = -officeOriginX + 6;
+    const maxX = viewW - officeOriginX - bw - 6;
+    const minY = -officeOriginY + 4;
     let bx = Math.round(bubble.x - bw / 2);
-    bx = Math.max(6, Math.min(logicalW - bw - 6, bx));
+    bx = Math.max(minX, Math.min(maxX, bx));
     let by = Math.round(bubble.y - bh - 10);
     let tailDown = true;
-    if (by < 4) {
+    if (by < minY) {
       by = Math.round(bubble.y + 18);
       tailDown = false;
     }
@@ -835,8 +1011,1332 @@
     ctx.restore();
   }
 
+  // ===== 昼トーン統一・季節連動・経営連動のシームレス外構レンダラー =====
+  function drawSeasonalTree(ctx, cx, cy, r, idx, season) {
+    const pals = season.treePalettes;
+    const pal = pals[Math.abs(idx) % pals.length];
+    if (global.DXEnv && typeof global.DXEnv.drawTree === 'function') {
+      global.DXEnv.drawTree(ctx, cx, cy, r, idx % 2, season.blossom && (idx % 2 === 0), pal);
+    } else {
+      global.PixelAssets.drawSprite(ctx, 'furn_tree', cx - r, cy - r, r * 2, r * 2);
+    }
+    if (season.hasSnow) {
+      const p = Math.max(1, (r * 2) / 14);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(Math.round(cx - 3.6 * p), Math.round(cy - 6.4 * p), Math.round(7.2 * p), Math.max(2, Math.round(1.4 * p)));
+      ctx.fillRect(Math.round(cx - 5.2 * p), Math.round(cy - 4.8 * p), Math.round(4.0 * p), Math.max(1.5, Math.round(1.1 * p)));
+      ctx.fillRect(Math.round(cx + 1.0 * p), Math.round(cy - 4.6 * p), Math.round(3.4 * p), Math.max(1.5, Math.round(1.0 * p)));
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(Math.round(cx - 3.0 * p), Math.round(cy - 5.1 * p), Math.round(5.8 * p), Math.max(1, Math.round(0.8 * p)));
+    }
+  }
+
+  function drawSeasonalScatter(ctx, x, y, w, h, cs, seed, season, density = 1) {
+    if (w <= 4 || h <= 4) return;
+    const cols = season.scatterColors;
+    if (!cols || cols.length === 0) return;
+    const area = (w * h) / Math.max(1, cs * cs);
+    const count = Math.min(85, Math.max(3, Math.round(area * (season.hasSnow ? 3.2 : (season.id === 'summer' ? 1.0 : 3.6)) * density)));
+    const u = Math.max(1, cs / 24);
+    for (let i = 0; i < count; i++) {
+      const hv1 = extHash(seed, i, 17);
+      const hv2 = extHash(seed, i, 53);
+      const px = x + ((hv1 % 1000) / 1000) * Math.max(1, w - 4 * u);
+      const py = y + ((hv2 % 1000) / 1000) * Math.max(1, h - 3 * u);
+      ctx.fillStyle = cols[hv1 % cols.length];
+      if (season.hasSnow) {
+        const sw = Math.max(3, (3.2 + (hv2 % 5)) * u);
+        const sh = Math.max(2, (1.8 + (hv1 % 3)) * u);
+        ctx.fillRect(Math.round(px), Math.round(py), Math.round(sw), Math.round(sh));
+      } else {
+        const sz = Math.max(2, Math.round((season.id === 'summer' ? 1.5 : 2.1 + (hv1 % 2)) * u));
+        ctx.fillRect(Math.round(px), Math.round(py), sz, Math.max(1.5, Math.round(sz * 0.72)));
+        if (season.id === 'autumn' && (hv2 % 3 === 0)) {
+          ctx.fillStyle = cols[(hv1 + 1) % cols.length];
+          ctx.fillRect(Math.round(px + sz * 0.8), Math.round(py + 1), Math.max(2, sz - 1), Math.max(1.5, Math.round(sz * 0.65)));
+        }
+      }
+    }
+  }
+
+  function drawSeasonalRoofCap(ctx, x, y, w, cs, season, seed) {
+    if (w < 10) return;
+    const u = Math.max(1, cs / 24);
+    if (season.hasSnow) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(Math.round(x + 1), Math.round(y), Math.round(w - 2), Math.max(3, Math.round(3.2 * u)));
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(Math.round(x + 1), Math.round(y + Math.max(2, 2.2 * u)), Math.round(w - 2), Math.max(1, Math.round(u)));
+      // 不均等な雪だまり
+      const bumps = Math.max(2, Math.floor(w / Math.max(16, cs * 0.48)));
+      for (let i = 0; i < bumps; i++) {
+        const hv = extHash(seed, i, 91);
+        const bx = x + 3 + (hv % Math.max(1, Math.round(w - 10)));
+        const bw = Math.min(x + w - bx - 1, Math.max(5, (5 + (hv % 6)) * u));
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(Math.round(bx), Math.round(y + 1), Math.round(bw), Math.max(2, Math.round(2.4 * u)));
+      }
+    } else if (season.id === 'autumn' || season.id === 'spring') {
+      const n = Math.max(2, Math.floor(w / Math.max(14, cs * 0.45)));
+      const cols = season.scatterColors;
+      for (let i = 0; i < n; i++) {
+        const hv = extHash(seed, i, 131);
+        const lx = x + 3 + (hv % Math.max(1, Math.round(w - 8)));
+        const ly = y + 2 + ((hv >> 8) % Math.max(1, Math.round(4 * u)));
+        ctx.fillStyle = cols[hv % cols.length];
+        ctx.fillRect(Math.round(lx), Math.round(ly), Math.max(2, Math.round(2.4 * u)), Math.max(2, Math.round(1.8 * u)));
+      }
+    }
+  }
+
+  function drawOfficeHedge(ctx, x, y, w, h, cs, season, isPlanter = false) {
+    if (w <= 2 || h <= 2) return;
+    const rx = Math.round(x), ry = Math.round(y), rw = Math.round(w), rh = Math.round(h);
+    const u = Math.max(1, cs / 24);
+    // 接地影
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+    ctx.fillRect(rx + 1, ry + rh, rw, 2);
+    if (isPlanter) {
+      // 石造プランター縁
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(rx + 1, ry + 1, Math.max(1, rw - 2), Math.max(1, rh - 2));
+      const pad = Math.max(2, Math.round(1.8 * u));
+      if (rw <= pad * 2 + 2 || rh <= pad * 2 + 2) return;
+      ctx.fillStyle = season.hedgeOut;
+      ctx.fillRect(rx + pad, ry + pad, rw - pad * 2, rh - pad * 2);
+      ctx.fillStyle = season.hedgeMid;
+      ctx.fillRect(rx + pad + 1, ry + pad + 1, Math.max(1, rw - pad * 2 - 2), Math.max(1, rh - pad * 2 - 2));
+      // もこもこ葉クラスタ（縦長/横長どちらでも自然！）
+      const step = Math.max(6, Math.round(cs * 0.28));
+      const innerX = rx + pad + 1, innerY = ry + pad + 1;
+      const innerW = Math.max(2, rw - pad * 2 - 2), innerH = Math.max(2, rh - pad * 2 - 2);
+      const vertical = rh > rw * 1.4;
+      if (vertical) {
+        for (let py = innerY + 1; py < innerY + innerH - 3; py += step) {
+          const ch = Math.min(step - 2, innerY + innerH - py - 1);
+          if (ch < 2) break;
+          ctx.fillStyle = season.hedgeOut;
+          ctx.fillRect(innerX, py + ch, innerW, 1);
+          ctx.fillStyle = season.hasSnow ? '#f8fafc' : season.hedgeHi;
+          ctx.fillRect(innerX + 1, py, Math.max(2, innerW - 2), Math.max(2, Math.round(ch * (season.hasSnow ? 0.55 : 0.45))));
+          if (!season.hasSnow && season.id === 'spring' && ((Math.round(py) % 2) === 0)) {
+            ctx.fillStyle = '#f9a8d4';
+            ctx.fillRect(innerX + Math.floor(innerW * 0.45), py + 2, 2, 2);
+          } else if (!season.hasSnow && season.id === 'autumn' && ((Math.round(py) % 2) === 0)) {
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(innerX + Math.floor(innerW * 0.45), py + 2, 2, 2);
+          }
+        }
+      } else {
+        for (let px = innerX + 1; px < innerX + innerW - 3; px += step) {
+          const cw = Math.min(step - 2, innerX + innerW - px - 1);
+          if (cw < 2) break;
+          ctx.fillStyle = season.hedgeOut;
+          ctx.fillRect(px + cw, innerY, 1, innerH);
+          ctx.fillStyle = season.hasSnow ? '#f8fafc' : season.hedgeHi;
+          ctx.fillRect(px, innerY + 1, Math.max(2, cw), Math.max(2, Math.round(innerH * (season.hasSnow ? 0.48 : 0.42))));
+        }
+      }
+      return;
+    }
+
+    // 生垣（庭の囲い：縦長でも横長でも段差と自然なドット雪）
+    ctx.fillStyle = season.hedgeOut;
+    ctx.fillRect(rx, ry, rw, rh);
+    ctx.fillStyle = season.hedgeMid;
+    ctx.fillRect(rx + 1, ry + 1, Math.max(1, rw - 2), Math.max(1, rh - 2));
+    const vertical = rh > rw * 1.4;
+    const step = Math.max(6, Math.round(cs * 0.24));
+    if (vertical) {
+      for (let sy = ry + 2; sy < ry + rh - 3; sy += step) {
+        const seg = Math.min(Math.max(3, step - 3), ry + rh - sy - 2);
+        ctx.fillStyle = season.hedgeHi;
+        ctx.fillRect(rx + 1, sy, Math.max(2, rw - 3), Math.max(2, Math.round(seg * 0.45)));
+        if (season.hasSnow) {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(rx + 1, sy, Math.max(2, rw - 2), Math.max(2, Math.round(seg * 0.40)));
+        }
+      }
+    } else {
+      for (let sx = rx + 2; sx < rx + rw - 3; sx += step) {
+        const seg = Math.min(Math.max(3, step - 2), rx + rw - sx - 2);
+        ctx.fillStyle = season.hedgeHi;
+        ctx.fillRect(sx, ry + 1, seg, Math.max(2, Math.round(rh * 0.35)));
+      }
+      if (season.hasSnow) {
+        ctx.fillStyle = '#f8fafc';
+        for (let sx = rx + 2; sx < rx + rw - 4; sx += Math.max(10, Math.round(cs * 0.42))) {
+          const sw = Math.min(Math.max(6, Math.round(cs * 0.28)), rx + rw - sx - 2);
+          ctx.fillRect(sx, ry + 1, sw, Math.max(2, Math.round(rh * 0.36)));
+        }
+      }
+    }
+  }
+
+  function drawFlowerBed(ctx, x, y, w, h, cs, season, seed) {
+    if (w < 8 || h < 6) return;
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(Math.round(x + 1), Math.round(y + 1), Math.round(w - 2), Math.round(h - 2));
+    ctx.fillStyle = season.hasSnow ? '#e2e8f0' : '#15803d';
+    ctx.fillRect(Math.round(x + 2), Math.round(y + 2), Math.round(w - 4), Math.round(h - 4));
+    const u = Math.max(1, cs / 24);
+    const cols = season.flowerColors;
+    const count = Math.max(3, Math.floor((w * h) / Math.max(28, 120 * u)));
+    for (let i = 0; i < count; i++) {
+      const hv = extHash(seed, i, 29);
+      const fx = x + 3 + (hv % Math.max(1, Math.round(w - 7)));
+      const fy = y + 3 + ((hv >> 7) % Math.max(1, Math.round(h - 7)));
+      ctx.fillStyle = cols[hv % cols.length];
+      ctx.fillRect(Math.round(fx), Math.round(fy), Math.max(2, Math.round(2.3 * u)), Math.max(2, Math.round(2.3 * u)));
+    }
+  }
+
+  function drawMiniBicycle(ctx, x, y, cs, color) {
+    const u = Math.max(1, cs / 24);
+    ctx.fillStyle = 'rgba(15,23,42,0.18)';
+    ctx.fillRect(Math.round(x), Math.round(y + 4 * u), Math.round(9 * u), Math.max(1, Math.round(u)));
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(Math.round(x), Math.round(y + 2 * u), Math.round(3 * u), Math.round(3 * u));
+    ctx.fillRect(Math.round(x + 6 * u), Math.round(y + 2 * u), Math.round(3 * u), Math.round(3 * u));
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x + 2 * u), Math.round(y + 1 * u), Math.round(5 * u), Math.max(1.5, Math.round(1.6 * u)));
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(Math.round(x + 6.5 * u), Math.round(y - 0.5 * u), Math.max(1.5, Math.round(1.2 * u)), Math.round(2.5 * u));
+  }
+
+  function drawOfficeLamp(ctx, cx, by, cs, theme) {
+    if (global.DXEnv && typeof global.DXEnv.drawLamp === 'function') {
+      global.DXEnv.drawLamp(ctx, cx, by, cs);
+    } else {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(Math.round(cx - 1), Math.round(by - cs * 0.52), 2, Math.round(cs * 0.52));
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(Math.round(cx - 3), Math.round(by - cs * 0.56), 6, 3);
+    }
+    if (theme && theme.lampGlowAlpha > 0.15) {
+      ctx.save();
+      ctx.globalAlpha = theme.lampGlowAlpha;
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(cx, by - cs * 0.56, cs * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawBollardLamp(ctx, cx, by, cs, theme) {
+    const u = Math.max(1, cs / 24);
+    ctx.fillStyle = 'rgba(15,23,42,0.20)';
+    ctx.fillRect(Math.round(cx - 2 * u), Math.round(by - u), Math.round(4 * u), Math.round(2 * u));
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(Math.round(cx - 1.4 * u), Math.round(by - 7.5 * u), Math.round(2.8 * u), Math.round(7.5 * u));
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillRect(Math.round(cx - 1.0 * u), Math.round(by - 6.6 * u), Math.round(2.0 * u), Math.round(2.0 * u));
+    if (theme && theme.lampGlowAlpha > 0.15) {
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
+      ctx.fillRect(Math.round(cx - 4 * u), Math.round(by - 9 * u), Math.round(8 * u), Math.round(6 * u));
+    }
+  }
+
+  function drawListingBoard(ctx, x, y, cs, propCount) {
+    const u = Math.max(1, cs / 24);
+    const bw = Math.round(14 * u), bh = Math.round(10 * u);
+    ctx.fillStyle = 'rgba(15,23,42,0.18)';
+    ctx.fillRect(Math.round(x + 1), Math.round(y + bh + 3 * u), bw, Math.max(2, Math.round(1.6 * u)));
+    // 支柱
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(Math.round(x + 2 * u), Math.round(y + bh - u), Math.max(1.5, Math.round(1.5 * u)), Math.round(5 * u));
+    ctx.fillRect(Math.round(x + bw - 3.5 * u), Math.round(y + bh - u), Math.max(1.5, Math.round(1.5 * u)), Math.round(5 * u));
+    // フレーム＆白板
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(Math.round(x), Math.round(y), bw, bh);
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(Math.round(x + u), Math.round(y + u), bw - 2 * u, Math.max(2, Math.round(2 * u)));
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(Math.round(x + u), Math.round(y + 3 * u), bw - 2 * u, bh - 4 * u);
+    // 所有物件数に応じてマイソク紙片を貼る
+    const slots = Math.min(6, Math.max(1, propCount));
+    const cardColors = ['#38bdf8', '#fbbf24', '#34d399', '#fb7185', '#a78bfa', '#fb923c'];
+    for (let i = 0; i < slots; i++) {
+      const col = i % 3;
+      const row = Math.floor(i / 3);
+      const cx = x + 2.2 * u + col * 3.5 * u;
+      const cy = y + 3.8 * u + row * 2.8 * u;
+      ctx.fillStyle = cardColors[i % cardColors.length];
+      ctx.fillRect(Math.round(cx), Math.round(cy), Math.max(2, Math.round(2.6 * u)), Math.max(1.8, Math.round(2.1 * u)));
+    }
+  }
+
+  function drawFlagPole(ctx, cx, by, cs, color, hiColor, now, phase = 0) {
+    const u = Math.max(1, cs / 24);
+    const poleH = Math.round(13.5 * u);
+    ctx.fillStyle = 'rgba(15,23,42,0.22)';
+    ctx.fillRect(Math.round(cx - 2 * u), Math.round(by - u), Math.round(5 * u), Math.max(2, Math.round(2 * u)));
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(Math.round(cx - 1.5 * u), Math.round(by - 2 * u), Math.round(3 * u), Math.round(2 * u));
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(Math.round(cx - 0.8 * u), Math.round(by - poleH), Math.max(1.5, Math.round(1.6 * u)), poleH);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(Math.round(cx - 1.2 * u), Math.round(by - poleH - 1.6 * u), Math.round(2.4 * u), Math.round(2.4 * u));
+    const wave = Math.sin(now * 0.0045 + phase) > 0 ? 1 : 0;
+    const fy = by - poleH + u;
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(cx + u), Math.round(fy), Math.round(5 * u), Math.round(5.4 * u));
+    ctx.fillRect(Math.round(cx + 5.5 * u), Math.round(fy + (wave ? 0.6 * u : -0.4 * u)), Math.round(4.5 * u), Math.round(4.8 * u));
+    ctx.fillStyle = hiColor;
+    ctx.fillRect(Math.round(cx + 2 * u), Math.round(fy + 1.5 * u), Math.round(5.5 * u), Math.max(1.5, Math.round(1.6 * u)));
+  }
+
+  function drawCompBanner(ctx, cx, by, cs, now, phase = 0) {
+    const u = Math.max(1, cs / 24);
+    const poleH = Math.round(14 * u);
+    const wave = Math.sin(now * 0.006 + phase) > 0 ? 1 : 0;
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(Math.round(cx - 2 * u), Math.round(by - 1.5 * u), Math.round(4 * u), Math.round(2 * u));
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(Math.round(cx), Math.round(by - poleH), Math.max(1.2, Math.round(1.2 * u)), poleH);
+    ctx.fillRect(Math.round(cx), Math.round(by - poleH), Math.round(5 * u), Math.max(1, Math.round(u)));
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(Math.round(cx + u), Math.round(by - poleH + u), Math.round(4.5 * u + wave * u), Math.round(9 * u));
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(Math.round(cx + 2 * u), Math.round(by - poleH + 2.5 * u), Math.round(2.5 * u), Math.round(6 * u));
+  }
+
+  function drawClearMonument(ctx, cx, by, cs, now) {
+    const u = Math.max(1, cs / 24);
+    ctx.fillStyle = 'rgba(15,23,42,0.20)';
+    ctx.fillRect(Math.round(cx - 5 * u), Math.round(by - 1 * u), Math.round(10 * u), Math.round(2.5 * u));
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(Math.round(cx - 4.5 * u), Math.round(by - 4.5 * u), Math.round(9 * u), Math.round(4.5 * u));
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(Math.round(cx - 4 * u), Math.round(by - 4 * u), Math.round(8 * u), Math.round(2.5 * u));
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(Math.round(cx - 2.6 * u), Math.round(by - 9.5 * u), Math.round(5.2 * u), Math.round(5.5 * u));
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(Math.round(cx - 1.8 * u), Math.round(by - 8.7 * u), Math.round(3.6 * u), Math.round(3.8 * u));
+    if (Math.floor(now / 480) % 2 === 0) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(Math.round(cx + 1.2 * u), Math.round(by - 10.2 * u), Math.max(2, Math.round(2 * u)), Math.max(2, Math.round(2 * u)));
+    }
+  }
+
+  function drawParasolSet(ctx, cx, cy, cs, accentColor = '#0284c7') {
+    const u = Math.max(1, cs / 24);
+    // 影
+    ctx.fillStyle = 'rgba(15,23,42,0.20)';
+    ctx.fillRect(Math.round(cx - 7 * u + 2), Math.round(cy - 3 * u + 3), Math.round(14 * u), Math.round(8 * u));
+    // イス2脚
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(Math.round(cx - 8 * u), Math.round(cy - u), Math.round(2.8 * u), Math.round(3.4 * u));
+    ctx.fillRect(Math.round(cx + 5.2 * u), Math.round(cy - u), Math.round(2.8 * u), Math.round(3.4 * u));
+    // パラソル円傘（ドット風）
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(Math.round(cx - 6.5 * u), Math.round(cy - 5.5 * u), Math.round(13 * u), Math.round(10 * u));
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(Math.round(cx - 5.8 * u), Math.round(cy - 4.8 * u), Math.round(11.6 * u), Math.round(8.6 * u));
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(Math.round(cx - 5.8 * u), Math.round(cy - 1.5 * u), Math.round(11.6 * u), Math.round(2.6 * u));
+    ctx.fillRect(Math.round(cx - 1.5 * u), Math.round(cy - 4.8 * u), Math.round(3.0 * u), Math.round(8.6 * u));
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(Math.round(cx - 1.1 * u), Math.round(cy - 1.1 * u), Math.round(2.2 * u), Math.round(2.2 * u));
+  }
+
+  function drawMiniNeighborHouse(ctx, x, y, w, h, cs, variant, season) {
+    if (w < cs * 0.9 || h < cs * 0.8) return;
+    const u = Math.max(1, cs / 24);
+    const hv = extHash(variant, Math.round(w), Math.round(h));
+    const roofPal = [
+      ['#7f1d1d', '#b91c1c', '#dc2626'],
+      ['#1e3a8a', '#2563eb', '#3b82f6'],
+      ['#451a03', '#92400e', '#b45309'],
+      ['#334155', '#475569', '#64748b'],
+      ['#14532d', '#166534', '#22c55e']
+    ][hv % 5];
+    const wallCol = ['#f8fafc', '#fef3c7', '#e2e8f0', '#f1f5f9', '#ffedd5'][(hv >> 3) % 5];
+    const wallH = Math.max(9, Math.round(Math.min(h * 0.38, cs * 0.46)));
+    const roofH = Math.max(8, h - wallH);
+
+    // 影
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+    ctx.fillRect(Math.round(x + 3), Math.round(y + 4), Math.round(w), Math.round(h));
+    // 屋根
+    ctx.fillStyle = roofPal[0];
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(roofH + 2));
+    ctx.fillStyle = roofPal[1];
+    ctx.fillRect(Math.round(x + 2), Math.round(y + 2), Math.round(w - 4), Math.max(2, Math.round(roofH * 0.50)));
+    ctx.fillStyle = roofPal[2];
+    ctx.fillRect(Math.round(x + 2), Math.round(y + 2 + roofH * 0.50), Math.round(w - 4), Math.max(2, Math.round(roofH * 0.48)));
+    // 棟ライン＆屋根の瓦テクスチャ
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(Math.round(x + 2), Math.round(y + roofH * 0.48), Math.round(w - 4), Math.max(1.5, Math.round(1.6 * u)));
+    if ((hv & 1) === 0) {
+      // 小さな天窓またはドーマー
+      const dw = Math.max(6, Math.round(cs * 0.34));
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(Math.round(x + w * 0.25), Math.round(y + roofH * 0.58), dw, Math.max(4, Math.round(roofH * 0.28)));
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillRect(Math.round(x + w * 0.25 + 1), Math.round(y + roofH * 0.58 + 1), dw - 2, Math.max(2, Math.round(roofH * 0.28 - 2)));
+    }
+    // 外壁・基礎
+    const wy = y + roofH;
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(Math.round(x + 1), Math.round(wy), Math.round(w - 2), Math.round(wallH));
+    ctx.fillStyle = wallCol;
+    ctx.fillRect(Math.round(x + 2), Math.round(wy), Math.round(w - 4), Math.max(2, Math.round(wallH - 2)));
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(Math.round(x + 2), Math.round(wy + wallH - 3), Math.round(w - 4), 2);
+    // 玄関ドア（中央寄りに1つ）
+    const doorW = Math.max(5, Math.round(cs * 0.26));
+    const doorH = Math.max(6, Math.round(wallH * 0.72));
+    const doorX = Math.round(x + w * (((hv >> 6) % 2 === 0) ? 0.22 : 0.62));
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(doorX, Math.round(wy + wallH - doorH - 1), doorW, doorH);
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(doorX + 1, Math.round(wy + wallH - doorH), Math.max(2, doorW - 2), Math.max(3, doorH - 2));
+    // 窓
+    const winW = Math.max(4, Math.round(cs * 0.28));
+    const winH = Math.max(4, Math.round(wallH * 0.44));
+    const winY = wy + Math.round((wallH - winH) * 0.30);
+    for (let wx = x + 6; wx + winW <= x + w - 6; wx += winW + Math.max(6, Math.round(cs * 0.30))) {
+      if (wx + winW > doorX - 2 && wx < doorX + doorW + 2) continue;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(Math.round(wx - 1), Math.round(winY - 1), winW + 2, winH + 2);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillRect(Math.round(wx), Math.round(winY), winW, winH);
+    }
+    drawSeasonalRoofCap(ctx, x + 2, y + 1, w - 4, cs, season, variant * 19 + Math.round(x));
+  }
+
+  function drawMiniCityBuilding(ctx, x, y, w, h, cs, variant, season, isModern) {
+    if (w < cs * 0.8 || h < cs * 0.7) return;
+    const u = Math.max(1, cs / 24);
+    const hv = extHash(variant, Math.round(w), Math.round(h));
+    const modernPals = [
+      { para: '#64748b', roof: '#cbd5e1', wall: '#e2e8f0', win: '#7dd3fc', accent: '#38bdf8' },
+      { para: '#475569', roof: '#94a3b8', wall: '#f1f5f9', win: '#93c5fd', accent: '#0284c7' },
+      { para: '#52606d', roof: '#d9e2ec', wall: '#f8fafc', win: '#bae6fd', accent: '#64748b' },
+      { para: '#3f5a5c', roof: '#c8d6d5', wall: '#f1f5f9', win: '#7dd3fc', accent: '#0f766e' }
+    ];
+    const shopPals = [
+      { para: '#334155', roof: '#cbd5e1', wall: '#fef3c7', win: '#bae6fd', aw1: '#dc2626', aw2: '#f8fafc', sign: '#f97316' },
+      { para: '#1e3a5f', roof: '#bfdbfe', wall: '#f8fafc', win: '#93c5fd', aw1: '#0284c7', aw2: '#f8fafc', sign: '#38bdf8' },
+      { para: '#3f6212', roof: '#d9f99d', wall: '#f1f5f9', win: '#a7f3d0', aw1: '#16a34a', aw2: '#f8fafc', sign: '#22c55e' },
+      { para: '#78350f', roof: '#e7e5e4', wall: '#ffedd5', win: '#fde68a', aw1: '#b45309', aw2: '#fef3c7', sign: '#f59e0b' }
+    ];
+    const pal = isModern ? modernPals[hv % modernPals.length] : shopPals[hv % shopPals.length];
+    const wallH = Math.max(8, Math.round(Math.min(h * 0.34, cs * 0.42)));
+    const roofH = Math.max(6, h - wallH);
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+    ctx.fillRect(Math.round(x + 3), Math.round(y + 4), Math.round(w), Math.round(h));
+    // 屋上パラペット＋スラブ
+    ctx.fillStyle = pal.para;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(roofH + 2));
+    ctx.fillStyle = pal.roof;
+    ctx.fillRect(Math.round(x + 3), Math.round(y + 3), Math.max(2, Math.round(w - 6)), Math.max(2, Math.round(roofH - 4)));
+    // 屋上ディテール（空調・ペントハウス・屋上緑化バリエーション）
+    if (w >= cs * 1.15 && roofH >= cs * 0.55) {
+      const mode = hv % 3;
+      if (mode === 0 && isModern) {
+        // 屋上緑化テラス
+        ctx.fillStyle = season.hasSnow ? '#e2e8f0' : (season.id === 'autumn' ? '#d97706' : '#22c55e');
+        ctx.fillRect(Math.round(x + 6), Math.round(y + 6), Math.round(w * 0.45), Math.max(4, Math.round(roofH * 0.46)));
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(Math.round(x + w * 0.58), Math.round(y + 6), Math.round(w * 0.28), Math.max(4, Math.round(roofH * 0.36)));
+      } else {
+        ctx.fillStyle = isModern ? '#94a3b8' : '#cbd5e1';
+        ctx.fillRect(Math.round(x + 6), Math.round(y + 6), Math.round(Math.min(w * 0.38, cs * 0.78)), Math.round(Math.min(roofH * 0.42, cs * 0.38)));
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(Math.round(x + 8), Math.round(y + 8), Math.max(3, Math.round(Math.min(w * 0.16, cs * 0.32))), Math.max(3, Math.round(Math.min(roofH * 0.22, cs * 0.2))));
+        if (isModern) {
+          ctx.fillStyle = pal.accent;
+          ctx.fillRect(Math.round(x + w - Math.min(w * 0.32, cs * 0.62) - 6), Math.round(y + 6), Math.round(Math.min(w * 0.32, cs * 0.62)), Math.round(Math.min(roofH * 0.34, cs * 0.28)));
+        } else {
+          // 商店街屋上看板ボード
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(Math.round(x + w - cs * 0.68 - 5), Math.round(y + roofH - 8), Math.round(Math.min(w * 0.46, cs * 0.68)), 5);
+          ctx.fillStyle = pal.sign;
+          ctx.fillRect(Math.round(x + w - cs * 0.68 - 4), Math.round(y + roofH - 7), Math.round(Math.min(w * 0.46, cs * 0.68) - 2), 3);
+        }
+      }
+    }
+    // 側面外壁＆窓
+    const wy = y + roofH;
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(Math.round(x), Math.round(wy), Math.round(w), Math.round(wallH));
+    ctx.fillStyle = pal.wall;
+    ctx.fillRect(Math.round(x + 1), Math.round(wy), Math.round(w - 2), Math.max(2, Math.round(wallH - 1)));
+    if (!isModern) {
+      const awY = wy - 1;
+      for (let ax = x; ax < x + w; ax += Math.max(4, Math.round(5 * u))) {
+        const awW = Math.min(Math.max(4, Math.round(5 * u)), x + w - ax);
+        ctx.fillStyle = ((Math.round((ax - x) / Math.max(4, 5 * u))) % 2 === 0) ? pal.aw1 : pal.aw2;
+        ctx.fillRect(Math.round(ax), Math.round(awY), Math.round(awW), Math.max(3, Math.round(3.6 * u)));
+      }
+    }
+    const winW = Math.max(4, Math.round(cs * (isModern ? 0.34 : 0.28)));
+    const winH = Math.max(3, Math.round(wallH * 0.52));
+    const winY = wy + Math.round((wallH - winH) * 0.52);
+    for (let wx = x + 4; wx + winW <= x + w - 4; wx += winW + Math.max(4, Math.round(cs * 0.16))) {
+      ctx.fillStyle = pal.win;
+      ctx.fillRect(Math.round(wx), Math.round(winY), winW, winH);
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.fillRect(Math.round(wx + 1), Math.round(winY + 1), Math.max(1, Math.round(winW * 0.35)), Math.max(1, winH - 2));
+    }
+    drawSeasonalRoofCap(ctx, x + 2, y + 1, w - 4, cs, season, variant * 29 + Math.round(y));
+  }
+
+  function drawOfficeNorthStation(ctx, visX0, visX1, platBotY, doorCx, cs, now, season) {
+    const u = Math.max(1, cs / 24);
+    const platH = Math.max(16, Math.round(cs * 0.62));
+    const trackH = Math.max(14, Math.round(cs * 0.52));
+    const platY = platBotY - platH;
+    const trackY = platY - trackH;
+    const spanW = visX1 - visX0;
+
+    // 1. 砕石バラスト＆線路・枕木
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(Math.round(visX0), Math.round(trackY - cs * 0.8), Math.ceil(spanW), Math.ceil(trackH + cs * 0.8));
+    // 枕木
+    ctx.fillStyle = '#475569';
+    const tieStep = Math.max(7, Math.round(cs * 0.28));
+    for (let tx = Math.floor(visX0 / tieStep) * tieStep; tx < visX1; tx += tieStep) {
+      ctx.fillRect(Math.round(tx), Math.round(trackY + 2), Math.max(2, Math.round(2.5 * u)), Math.round(trackH - 4));
+    }
+    // 銀レール2本
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(Math.round(visX0), Math.round(trackY + trackH * 0.28), Math.ceil(spanW), Math.max(2, Math.round(1.8 * u)));
+    ctx.fillRect(Math.round(visX0), Math.round(trackY + trackH * 0.72), Math.ceil(spanW), Math.max(2, Math.round(1.8 * u)));
+
+    // 2. 往来する2〜3両ミニ電車（到着→停車→出発）
+    const cycleMs = 15000;
+    const phase = (now % cycleMs) / cycleMs;
+    const carLen = Math.max(44, Math.round(cs * 1.9));
+    const carGap = Math.max(2, Math.round(2 * u));
+    const numCars = spanW >= cs * 9 ? 3 : 2;
+    const trainW = numCars * carLen + (numCars - 1) * carGap;
+    const stopX = doorCx + cs * 1.2 - trainW * 0.5;
+    let trainX = stopX;
+    if (phase < 0.24) {
+      const t = phase / 0.24;
+      const ease = 1 - Math.pow(1 - t, 2.2);
+      trainX = (visX0 - trainW - cs) + (stopX - (visX0 - trainW - cs)) * ease;
+    } else if (phase < 0.62) {
+      trainX = stopX;
+    } else if (phase < 0.86) {
+      const t = (phase - 0.62) / 0.24;
+      const ease = t * t * 0.7 + t * 0.3;
+      trainX = stopX + ((visX1 + cs) - stopX) * ease;
+    } else {
+      trainX = visX1 + cs * 2;
+    }
+    const ty = trackY + 1;
+    const th = Math.max(11, trackH - 3);
+    if (trainX + trainW > visX0 - 10 && trainX < visX1 + 10) {
+      for (let i = 0; i < numCars; i++) {
+        const cx = trainX + i * (carLen + carGap);
+        if (i < numCars - 1) {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(Math.round(cx + carLen), Math.round(ty + 2), carGap, Math.round(th - 4));
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(Math.round(cx), Math.round(ty), carLen, th);
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(Math.round(cx + 1), Math.round(ty + 1), carLen - 2, th - 2);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(Math.round(cx + 1), Math.round(ty + 1), carLen - 2, Math.max(3, Math.round(th * 0.35)));
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(Math.round(cx + carLen * 0.34), Math.round(ty + 2), Math.round(carLen * 0.32), Math.max(2, Math.round(th * 0.24)));
+        ctx.fillStyle = '#16a34a';
+        ctx.fillRect(Math.round(cx + 1), Math.round(ty + th * 0.58), carLen - 2, Math.max(2, Math.round(th * 0.18)));
+        for (let wx = cx + 4; wx < cx + carLen - 7; wx += Math.max(6, Math.round(6 * u))) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(Math.round(wx), Math.round(ty + th * 0.36), Math.max(3, Math.round(3.8 * u)), Math.max(2, Math.round(th * 0.24)));
+        }
+        if (i === numCars - 1) {
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(Math.round(cx + carLen - 3), Math.round(ty + th * 0.34), 2, Math.round(th * 0.36));
+        }
+      }
+    }
+
+    // 3. ホーム上面＋点字ブロック＋駅舎上屋＋南外壁
+    const topDeckH = Math.round(platH * 0.54);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(Math.round(visX0), Math.round(platY), Math.ceil(spanW), topDeckH);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(Math.round(visX0), Math.round(platY + 2), Math.ceil(spanW), Math.max(2, Math.round(1.8 * u)));
+    // ホーム側面壁
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(Math.round(visX0), Math.round(platY + topDeckH), Math.ceil(spanW), platH - topDeckH);
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(Math.round(visX0), Math.round(platY + topDeckH + 1), Math.ceil(spanW), Math.max(2, platH - topDeckH - 3));
+    // 駅上屋（オフィス北側の中央あたり）
+    const stW = Math.min(spanW * 0.72, cs * 5.6);
+    const stX = Math.round(doorCx + cs * 1.4 - stW * 0.5);
+    const roofY = platY + 1;
+    const roofH = Math.max(7, Math.round(topDeckH * 0.85));
+    ctx.fillStyle = 'rgba(15,23,42,0.18)';
+    ctx.fillRect(stX + 2, roofY + 3, Math.round(stW), roofH);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(stX, roofY, Math.round(stW), roofH);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(stX + 2, roofY + 2, Math.round(stW - 4), Math.max(2, roofH - 4));
+    // 駅名標＆改札口
+    const signW = Math.max(30, Math.round(cs * 1.35));
+    const signX = Math.round(stX + (stW - signW) * 0.5);
+    const faceY = platY + topDeckH + 2;
+    const faceH = Math.max(5, platH - topDeckH - 3);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(signX - 4, faceY, signW + 8, faceH);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(signX - 2, faceY + 1, signW + 4, Math.max(2, faceH - 2));
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(signX + 3, roofY - 1, signW - 6, Math.max(4, Math.round(4 * u)));
+    ctx.fillStyle = '#16a34a';
+    ctx.fillRect(signX + 5, roofY + 1, signW - 10, Math.max(1.5, Math.round(1.6 * u)));
+    // 上屋・ホームの季節積もり表現
+    drawSeasonalRoofCap(ctx, stX + 2, roofY + 1, stW - 4, cs, season, 404);
+    drawSeasonalScatter(ctx, visX0, platY + 2, spanW, topDeckH - 3, cs, 505, season, 0.55);
+  }
+
+  function drawRoadHorizontal(ctx, visX0, visX1, roadY, roadH, swH, doorCx, cs, layoutLv, season, theme) {
+    const spanW = visX1 - visX0;
+    const swY = roadY - swH;
+    // 歩道舗装
+    ctx.fillStyle = layoutLv >= 3 ? '#dce3ea' : '#e2e8f0';
+    ctx.fillRect(Math.round(visX0), Math.round(swY), Math.ceil(spanW), Math.ceil(swH));
+    // 歩道目地ライン
+    const tileStep = Math.max(14, Math.round(cs * 0.65));
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+    for (let tx = Math.floor(visX0 / tileStep) * tileStep; tx < visX1; tx += tileStep) {
+      ctx.fillRect(Math.round(tx), Math.round(swY), 1, Math.ceil(swH));
+    }
+    // 縁石
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(Math.round(visX0), Math.round(roadY - 3), Math.ceil(spanW), 3);
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(Math.round(visX0), Math.round(roadY - 4), Math.ceil(spanW), 1);
+
+    // アスファルト道路
+    ctx.fillStyle = layoutLv >= 4 ? '#475569' : '#586678';
+    ctx.fillRect(Math.round(visX0), Math.round(roadY), Math.ceil(spanW), Math.ceil(roadH));
+    // 白い路肩線
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.78)';
+    ctx.fillRect(Math.round(visX0), Math.round(roadY + 3), Math.ceil(spanW), 2);
+    ctx.fillRect(Math.round(visX0), Math.round(roadY + roadH - 5), Math.ceil(spanW), 2);
+
+    // センターライン（破線 / Rank 5 は黄or中央分離帯植栽）
+    const midY = Math.round(roadY + roadH * 0.5 - 1);
+    const dashStep = Math.max(20, Math.round(cs * 0.78));
+    if (layoutLv >= 4) {
+      ctx.fillStyle = '#facc15';
+      for (let dx = Math.floor(visX0 / dashStep) * dashStep; dx < visX1; dx += dashStep) {
+        if (Math.abs(dx - doorCx) < cs * 1.1) continue;
+        ctx.fillRect(Math.round(dx), midY, Math.round(dashStep * 0.55), 2.5);
+      }
+    } else {
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+      for (let dx = Math.floor(visX0 / dashStep) * dashStep; dx < visX1; dx += dashStep) {
+        if (Math.abs(dx - doorCx) < cs * 1.0) continue;
+        ctx.fillRect(Math.round(dx), midY, Math.round(dashStep * 0.48), 2);
+      }
+    }
+
+    // 横断歩道（玄関の正面延長）
+    if (layoutLv >= 1) {
+      const cwW = Math.round(cs * 1.05);
+      const cwX = Math.round(doorCx - cwW * 0.5);
+      ctx.fillStyle = '#f8fafc';
+      const stripeH = Math.max(4, Math.round(roadH * 0.10));
+      for (let sy = roadY + 6; sy + stripeH <= roadY + roadH - 5; sy += stripeH * 2) {
+        ctx.fillRect(cwX, Math.round(sy), cwW, stripeH);
+      }
+    }
+
+    // 季節の積もり（歩道端・路肩に花びら/落ち葉/うっすら雪）
+    drawSeasonalScatter(ctx, visX0, swY + 1, spanW, Math.max(5, swH * 0.42), cs, 101 + layoutLv * 7, season, 0.75);
+    if (season.hasSnow || season.id === 'autumn' || season.id === 'spring') {
+      drawSeasonalScatter(ctx, visX0, roadY + 1, spanW, 5, cs, 211 + layoutLv * 5, season, 0.55);
+    }
+    void theme;
+  }
+
+  function drawRoadTraffic(ctx, visX0, visX1, roadY, roadH, cs, now, layoutLv, activeCount) {
+    if (!global.DXEnv || typeof global.DXEnv.drawTrafficCar !== 'function') return;
+    const spanW = (visX1 - visX0) + cs * 5;
+    const laneTopY = roadY + roadH * 0.28;
+    const laneBotY = roadY + roadH * 0.72;
+    // 同一レーン（同じ向き）は完全に同じ速度＋等間隔にして追突・重なりを根絶！
+    const speedRight = layoutLv >= 3 ? 0.042 : (layoutLv === 0 ? 0.025 : 0.034);
+    const speedLeft = layoutLv >= 3 ? 0.047 : (layoutLv === 0 ? 0.028 : 0.038);
+    const scale = Math.min(0.68, Math.max(0.42, (roadH * 0.36) / cs));
+
+    const cars = [];
+    const densityBoost = activeCount >= 4 ? 1 : 0;
+    const rColors = ['white', 'red', 'blue'];
+    const lColors = ['blue', 'yellow', 'white'];
+    const rCount = layoutLv >= 4 ? 3 : (layoutLv >= 2 ? 2 : 1);
+    const lCount = layoutLv >= 3 ? 2 : ((layoutLv >= 1 || densityBoost) ? 1 : 0);
+
+    for (let i = 0; i < rCount; i++) {
+      cars.push({ lane: 'R', color: rColors[i % rColors.length], speed: speedRight, offset: (0.14 + i / rCount) % 1 });
+    }
+    for (let i = 0; i < lCount; i++) {
+      cars.push({ lane: 'L', color: lColors[i % lColors.length], speed: speedLeft, offset: (0.28 + i / lCount) % 1 });
+    }
+
+    cars.forEach(car => {
+      const dist = (now * car.speed + car.offset * spanW) % spanW;
+      const cx = car.lane === 'R' ? (visX0 - cs * 2.5 + dist) : (visX1 + cs * 2.5 - dist);
+      const cy = car.lane === 'R' ? laneBotY : laneTopY;
+      global.DXEnv.drawTrafficCar(ctx, cx, cy, cs, car.lane, car.color, scale);
+    });
+  }
+
+  function drawPedestrians(ctx, visX0, visX1, walkY, cs, now, snap, baseCount, seed) {
+    if (!global.PixelAssets) return;
+    const staffSprs = (snap.hiredStaff || [])
+      .map(s => (s && s.aptitude && global.DXStaff && global.DXStaff.getAptitudeDef)
+        ? global.DXStaff.getAptitudeDef(s.aptitude).spr : null)
+      .filter(Boolean);
+    const basePool = ['char_casual_blue', 'char_catlover', 'char_worker', 'staff_sales', 'staff_design', 'staff_field'];
+    const pool = [...staffSprs, ...basePool];
+    const count = Math.min(8, baseCount + Math.min(3, Math.floor((snap.hiredStaff || []).length * 0.8)));
+    const sprSize = Math.max(16, Math.round(cs * 0.56));
+    const spanW = (visX1 - visX0) + sprSize * 4;
+    const WALK_CYCLE = [1, 0, 2, 0];
+
+    for (let i = 0; i < count; i++) {
+      const hv = extHash(seed, i, 77);
+      const sprBase = pool[i % pool.length];
+      const dir = (i % 2 === 0) ? 1 : -1;
+      const speed = 0.011 + (hv % 6) * 0.0022;
+      const off = ((hv % 100) / 100);
+      const raw = (now * speed + off * spanW) % spanW;
+      const x = dir > 0 ? (visX0 - sprSize * 2 + raw) : (visX1 + sprSize * 2 - raw);
+      const stepFrame = WALK_CYCLE[(Math.floor(now / 180) + i) % 4];
+      const dirKey = dir > 0 ? 'right' : 'left';
+      const sprId = global.PixelAssets.getSprite(`${sprBase}_${dirKey}_${stepFrame}`)
+        ? `${sprBase}_${dirKey}_${stepFrame}`
+        : `${sprBase}_${stepFrame % 2}`;
+      const y = Math.round(walkY - sprSize + ((i % 2) * 3));
+      // 接地影
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+      ctx.fillRect(Math.round(x + sprSize * 0.28), Math.round(y + sprSize - 2), Math.round(sprSize * 0.44), 2);
+      global.PixelAssets.drawSprite(ctx, sprId, Math.round(x), y, sprSize, sprSize);
+    }
+  }
+
+  function drawSeasonalAirParticles(ctx, visX0, visX1, visY0, visY1, outL, outT, outR, outB, cs, now, season) {
+    const spanW = visX1 - visX0;
+    const spanH = visY1 - visY0;
+    if (spanW <= 20 || spanH <= 20) return;
+
+    ctx.save();
+    // even-odd クリップで社内領域を抜き、外構側にだけ季節粒子／雲影を描く
+    ctx.beginPath();
+    ctx.rect(visX0, visY0, spanW, spanH);
+    ctx.rect(outL, outT, outR - outL, outB - outT);
+    ctx.clip('evenodd');
+
+    if (season.id === 'summer') {
+      // 夏：ごく薄い雲影がゆっくり斜めに横切る
+      const cw = Math.max(80, cs * 3.8);
+      const ch = Math.max(40, cs * 1.9);
+      for (let i = 0; i < 2; i++) {
+        const px = visX0 - cw + ((now * (0.012 + i * 0.004) + i * spanW * 0.55) % (spanW + cw * 2));
+        const py = visY0 + (i === 0 ? spanH * 0.12 : spanH * 0.72);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.045)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(px, py, cw, ch, ch * 0.5);
+        else ctx.rect(px, py, cw, ch);
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    const pCols = season.particleColors;
+    if (!pCols || pCols.length === 0) {
+      ctx.restore();
+      return;
+    }
+    const count = season.hasSnow ? 24 : (season.id === 'spring' ? 16 : 12);
+    for (let i = 0; i < count; i++) {
+      const hv = extHash(709, i, season.id.charCodeAt(0));
+      const speedY = season.hasSnow ? (0.018 + (hv % 8) * 0.002) : (0.014 + (hv % 7) * 0.0025);
+      const drift = Math.sin(now * 0.0018 + i * 1.7) * (season.hasSnow ? 6 : 11);
+      const px = visX0 + (((hv % 1000) / 1000) * spanW + now * 0.006 + drift + spanW * 2) % spanW;
+      const py = visY0 + ((((hv >> 6) % 1000) / 1000) * spanH + now * speedY) % spanH;
+      const sz = season.hasSnow ? (hv % 2 === 0 ? 3 : 2) : (hv % 3 === 0 ? 4 : 3);
+      ctx.globalAlpha = season.hasSnow ? 0.85 : 0.78;
+      ctx.fillStyle = pCols[hv % pCols.length];
+      ctx.fillRect(Math.round(px), Math.round(py), sz, season.hasSnow ? sz : Math.max(2, sz - 1));
+    }
+    ctx.restore();
+  }
+
+  function drawOfficeExteriorWorld(ctx, layout, snap, dim, oxOff, oyOff, extViewW, extViewH, now, season, theme) {
+    const { cs, wallH, halfT, topPad } = dim;
+    const oy = topPad;
+    const extH = Math.max(8, Math.round(cs * 0.34));
+    const rx = layout.c0 * cs;
+    const ry = oy + layout.r0 * cs;
+    const rw = layout.cols * cs;
+    const rh = layout.rows * cs;
+    const outL = rx - halfT;
+    const outR = rx + rw + halfT;
+    const outT = ry - wallH - halfT;
+    const outB = ry + rh + halfT + extH;
+    const doorW = Math.round(cs * (layout.level >= 3 ? 0.88 : 0.70));
+    const doorX = Math.round(layout.reception.doorC * cs + (cs - doorW) * 0.5);
+    const doorCx = Math.max(rx + halfT + 2, doorX - 1) * 0.5 + Math.min(rx + rw - halfT - 2, doorX + doorW + 1) * 0.5;
+
+    const visX0 = -oxOff;
+    const visY0 = -oyOff;
+    const visX1 = extViewW - oxOff;
+    const visY1 = extViewH - oyOff;
+    const spanW = visX1 - visX0;
+    const spanH = visY1 - visY0;
+
+    ctx.save();
+    ctx.translate(oxOff, oyOff);
+
+    // 1. ベース地面（昼トーン統一・季節微妙反映）
+    ctx.fillStyle = season.baseBg;
+    ctx.fillRect(Math.floor(visX0), Math.floor(visY0), Math.ceil(spanW), Math.ceil(spanH));
+
+    // 2. 前面道路パラメータ（建物南外壁と歩道の間に前庭・車寄せ・玄関ポーチの奥行きをしっかり確保！）
+    const plazaFrontH = Math.max(14, Math.round(cs * (layout.level === 0 ? 0.58 : (layout.level === 4 ? 0.62 : 0.42))));
+    const swH = Math.max(15, Math.round(cs * (layout.level >= 2 ? 0.52 : 0.46)));
+    const roadH = Math.max(26, Math.round(cs * (layout.level === 0 ? 0.84 : (layout.level === 1 ? 0.98 : (layout.level === 2 ? 1.06 : 1.16)))));
+    const swY = outB + plazaFrontH;
+    const roadY = swY + swH;
+    const southEdgeY = roadY + roadH;
+
+    // 3. ランク別：敷地基盤・外周街区・隣接建物
+    if (layout.level === 0) {
+      // Rank 1: 閑静な住宅街＋手入れされたマイホーム庭
+      // 住宅街の淡い区画グリッド
+      const blkStep = Math.max(36, Math.round(cs * 1.4));
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+      for (let gx = Math.floor(visX0 / blkStep) * blkStep; gx < visX1; gx += blkStep) {
+        ctx.fillRect(gx, visY0, 1, spanH);
+      }
+      // 庭の芝生範囲
+      const yardL = outL - cs * 1.55;
+      const yardR = outR + cs * 1.55;
+      const yardT = outT - cs * 0.68;
+      const yardB = swY;
+      const yStartC = Math.floor(yardL / cs);
+      const yEndC = Math.ceil(yardR / cs);
+      const yStartR = Math.floor((yardT - oy) / cs);
+      const yEndR = Math.ceil((yardB - oy) / cs);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(yardL, yardT, yardR - yardL, yardB - yardT);
+      ctx.clip();
+      for (let r = yStartR; r <= yEndR; r++) {
+        for (let c = yStartC; c <= yEndC; c++) {
+          ctx.fillStyle = ((r + c) % 2 === 0) ? season.lawnA : season.lawnB;
+          ctx.fillRect(c * cs, oy + r * cs, cs, cs);
+        }
+      }
+      drawSeasonalScatter(ctx, yardL + 4, yardT + 4, yardR - yardL - 8, yardB - yardT - 8, cs, 1001, season, 0.95);
+      ctx.restore();
+
+      // 庭の生垣＆南のブロック塀（門扉開口あり）
+      const gateL = doorCx - cs * 0.46;
+      const gateR = doorCx + cs * 0.46;
+      const hedgeT = Math.max(6, Math.round(cs * 0.16));
+      drawOfficeHedge(ctx, yardL, yardT, yardR - yardL, hedgeT, cs, season);
+      drawOfficeHedge(ctx, yardL, yardT, hedgeT, yardB - yardT, cs, season);
+      drawOfficeHedge(ctx, yardR - hedgeT, yardT, hedgeT, yardB - yardT, cs, season);
+      // 南塀
+      const wallT = Math.max(5, Math.round(cs * 0.14));
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(Math.round(yardL), Math.round(yardB - wallT), Math.round(Math.max(0, gateL - yardL)), wallT);
+      ctx.fillRect(Math.round(gateR), Math.round(yardB - wallT), Math.round(Math.max(0, yardR - gateR)), wallT);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(Math.round(yardL), Math.round(yardB - wallT), Math.round(Math.max(0, gateL - yardL)), 2);
+      ctx.fillRect(Math.round(gateR), Math.round(yardB - wallT), Math.round(Math.max(0, yardR - gateR)), 2);
+      // 門柱
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(Math.round(gateL - 5), Math.round(yardB - wallT - 5), 6, wallT + 5);
+      ctx.fillRect(Math.round(gateR - 1), Math.round(yardB - wallT - 5), 6, wallT + 5);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(Math.round(gateL - 5), Math.round(yardB - wallT - 6), 6, 2);
+      ctx.fillRect(Math.round(gateR - 1), Math.round(yardB - wallT - 6), 6, 2);
+
+      // 飛び石アプローチ（玄関→門扉。道路には絶対に飛び出さない！）
+      const stepStartY = outB + 4;
+      const stepW = Math.round(cs * 0.54);
+      const stepH = Math.max(6, Math.round(cs * 0.20));
+      const stepLimitY = yardB - wallT - 2;
+      for (let sy = stepStartY; sy + stepH <= stepLimitY; sy += stepH + Math.max(3, Math.round(cs * 0.08))) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(Math.round(doorCx - stepW * 0.5), Math.round(sy), stepW, stepH);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(Math.round(doorCx - stepW * 0.5 + 2), Math.round(sy + 1), stepW - 4, Math.max(2, stepH - 3));
+      }
+
+      // 東側の駐車枠＆自転車（所有物件数連動で小型車が登場）
+      const parkX = outR + cs * 0.24;
+      const parkW = Math.round(cs * 1.12);
+      const parkH = Math.round(cs * 1.48);
+      const parkY = Math.max(yardT + 10, outB - parkH + 2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(Math.round(parkX), Math.round(parkY), parkW, parkH);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(Math.round(parkX + 2), Math.round(parkY + 2), parkW - 4, parkH - 4);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(Math.round(parkX + 4), Math.round(parkY + 4), parkW - 8, parkH - 8);
+      if (snap.activeCount >= 2 && global.DXEnv?.drawCar) {
+        const cw = Math.round(parkW * 0.62);
+        const ch = Math.round(parkH * 0.72);
+        global.DXEnv.drawCar(ctx, parkX + (parkW - cw) * 0.5, parkY + (parkH - ch) * 0.5, cw, ch, 'D', '#3b82f6', '#93c5fd');
+      } else {
+        drawMiniBicycle(ctx, parkX + parkW * 0.22, parkY + parkH * 0.34, cs, '#ef4444');
+        drawMiniBicycle(ctx, parkX + parkW * 0.22, parkY + parkH * 0.62, cs, '#0284c7');
+      }
+
+      // 花壇（北東木と絶対に重ならない西側＆南西に配置）
+      drawFlowerBed(ctx, yardL + cs * 0.26, outB - cs * 0.42, cs * 0.96, cs * 0.42, cs, season, 31);
+      drawFlowerBed(ctx, outR + cs * 0.26, parkY - cs * 0.56, cs * 0.96, cs * 0.38, cs, season, 47);
+
+      // 隣家（画面左右・北を画面端までループ敷き詰め）
+      const houseW = Math.round(cs * 2.15);
+      const houseH = Math.round(cs * 1.58);
+      for (let hx = yardL - cs * 0.32 - houseW; hx + houseW > visX0 - 10; hx -= houseW + cs * 0.52) {
+        drawMiniNeighborHouse(ctx, hx, outT + cs * 0.22, houseW, houseH, cs, 10 + Math.abs(Math.round(hx)), season);
+        drawMiniNeighborHouse(ctx, hx - cs * 0.18, outT + cs * 2.18, houseW, houseH, cs, 22 + Math.abs(Math.round(hx)), season);
+      }
+      for (let hx = yardR + cs * 0.32; hx < visX1 + 10; hx += houseW + cs * 0.52) {
+        drawMiniNeighborHouse(ctx, hx, outT + cs * 0.18, houseW, houseH, cs, 13 + Math.abs(Math.round(hx)), season);
+        drawMiniNeighborHouse(ctx, hx + cs * 0.12, outT + cs * 2.14, houseW, houseH, cs, 31 + Math.abs(Math.round(hx)), season);
+      }
+      for (let ny = yardT - houseH - 12, row = 0; ny + houseH > visY0 - 10; ny -= houseH + cs * 0.48, row++) {
+        const shift = (row % 2) * cs * 0.55;
+        for (let hx = visX0 - shift; hx < visX1 + 10; hx += houseW + cs * 0.78) {
+          drawMiniNeighborHouse(ctx, hx, ny, houseW, houseH, cs, 5 + row * 7 + Math.abs(Math.round(hx)), season);
+        }
+      }
+
+      // 前面道路より南（向かい側の住宅屋根帯）
+      if (visY1 > southEdgeY) {
+        ctx.fillStyle = season.lawnB;
+        ctx.fillRect(Math.floor(visX0), Math.round(southEdgeY), Math.ceil(spanW), Math.ceil(visY1 - southEdgeY));
+        drawSeasonalScatter(ctx, visX0, southEdgeY + 2, spanW, visY1 - southEdgeY, cs, 1103, season, 0.7);
+        for (let ny = southEdgeY + 8, row = 0; ny < visY1; ny += houseH + cs * 0.48, row++) {
+          for (let hx = visX0 + cs * 0.2; hx < visX1; hx += houseW + cs * 0.80) {
+            drawMiniNeighborHouse(ctx, hx, ny, houseW, houseH, cs, 2 + row * 5 + Math.abs(Math.round(hx)), season);
+          }
+        }
+      }
+
+      // 道路描画
+      drawRoadHorizontal(ctx, visX0, visX1, roadY, roadH, swH, doorCx, cs, 0, season, theme);
+      // 門扉〜歩道接続の小さな敷石（アスファルトより手前のみ）
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(Math.round(doorCx - stepW * 0.46), Math.round(swY + 1), Math.round(stepW * 0.92), Math.max(4, Math.min(swH - 6, Math.round(swH * 0.46))));
+
+      // 庭の木々・ポスト・電柱
+      drawSeasonalTree(ctx, yardL + cs * 0.56, outT + cs * 0.75, cs * 0.42, 0, season);
+      drawSeasonalTree(ctx, yardR - cs * 0.56, outT + cs * 0.62, cs * 0.40, 1, season);
+      if (yardT > outT - cs * 1.1) {
+        drawSeasonalTree(ctx, outL + cs * 0.8, yardT + cs * 0.28, cs * 0.32, 0, season);
+      }
+      // 赤い郵便ポスト（敷石を含まないコンパクト本体のみ）
+      {
+        const pu = Math.max(1, cs / 24);
+        const mx = Math.round(gateL - cs * 0.34);
+        const my = Math.round(yardB - wallT - 7.5 * pu);
+        ctx.fillStyle = 'rgba(15,23,42,0.22)';
+        ctx.fillRect(mx + Math.round(pu), Math.round(yardB - wallT - pu), Math.round(3 * pu), Math.max(1, Math.round(pu)));
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(mx + Math.round(1.6 * pu), my + Math.round(3.5 * pu), Math.max(1.5, Math.round(1.4 * pu)), Math.round(4 * pu));
+        ctx.fillStyle = '#991b1b';
+        ctx.fillRect(mx, my, Math.round(4.8 * pu), Math.round(4.2 * pu));
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(mx + 1, my + 1, Math.max(2, Math.round(4.8 * pu - 2)), Math.max(2, Math.round(4.2 * pu - 2)));
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(mx + Math.round(pu), my + Math.round(1.3 * pu), Math.max(2, Math.round(2.8 * pu)), Math.max(1, Math.round(0.9 * pu)));
+      }
+      if (global.DXEnv?.drawUtilityPole) {
+        global.DXEnv.drawUtilityPole(ctx, yardL - cs * 0.12, swY + swH * 0.45, cs * 0.9, true);
+      }
+      drawOfficeLamp(ctx, yardR + cs * 0.18, swY + swH * 0.55, cs, theme);
+    } else if (layout.level === 1) {
+      // Rank 2: 地元事務所（雑居ビルの1室・下町の通り沿い）
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(Math.floor(visX0), Math.floor(visY0), Math.ceil(spanW), Math.ceil(visY1 - visY0));
+      const tile = Math.max(18, cs);
+      for (let r = Math.floor(visY0 / tile) * tile; r < swY; r += tile) {
+        for (let c = Math.floor(visX0 / tile) * tile; c < visX1; c += tile) {
+          global.PixelAssets.drawSprite(ctx, 'floor_outside', c, r, tile, tile);
+        }
+      }
+      if (season.pavingTint) {
+        ctx.fillStyle = season.pavingTint;
+        ctx.fillRect(Math.floor(visX0), Math.floor(visY0), Math.ceil(spanW), Math.ceil(swY - visY0));
+      }
+      drawSeasonalScatter(ctx, visX0, visY0, spanW, swY - visY0, cs, 2002, season, 0.55);
+
+      // 隣接商店ビル群
+      const bW = Math.round(cs * 2.1);
+      const bH = Math.round(cs * 2.2);
+      for (let bx = outL - cs * 0.35 - bW; bx + bW > visX0 - 10; bx -= bW + cs * 0.4) {
+        drawMiniCityBuilding(ctx, bx, outT + cs * 0.25, bW, bH, cs, 0 + Math.abs(Math.round(bx)), season, false);
+        drawMiniCityBuilding(ctx, bx, outT + cs * 2.75, bW, bH * 0.85, cs, 2 + Math.abs(Math.round(bx)), season, false);
+      }
+      for (let bx = outR + cs * 1.48; bx < visX1 + 10; bx += bW + cs * 0.4) {
+        drawMiniCityBuilding(ctx, bx, outT + cs * 0.15, bW, bH, cs, 1 + Math.abs(Math.round(bx)), season, false);
+        drawMiniCityBuilding(ctx, bx, outT + cs * 2.65, bW, bH * 0.85, cs, 0 + Math.abs(Math.round(bx)), season, false);
+      }
+      for (let ny = outT - bH - 14, row = 0; ny + bH > visY0 - 10; ny -= bH + cs * 0.42, row++) {
+        const shift = (row % 2) * cs * 0.5;
+        for (let bx = visX0 - shift; bx < visX1 + 10; bx += bW + cs * 0.50) {
+          drawMiniCityBuilding(ctx, bx, ny, bW, bH, cs, 3 + row * 5 + Math.abs(Math.round(bx)), season, false);
+        }
+      }
+
+      // 東脇ミニコインパーキング（所有物件数に応じて台数変化）
+      const pX = outR + cs * 0.20;
+      const pW = Math.round(cs * 1.12);
+      const pH = Math.round(cs * 3.10);
+      const pY = outT + cs * 0.55;
+      // 道路への乗り入れスロープ（歩道を跨いで車道と接続）
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(Math.round(pX + 4), Math.round(pY + pH), pW - 8, Math.max(8, Math.round(roadY - (pY + pH) + 2)));
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(Math.round(pX + 6), Math.round(pY + pH), pW - 12, Math.max(6, Math.round(roadY - (pY + pH))));
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(Math.round(pX), Math.round(pY), pW, pH);
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(Math.round(pX + 3), Math.round(pY + 3), pW - 6, pH - 6);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(Math.round(pX + 3), Math.round(pY + pH * 0.5), pW - 6, 1.5);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(Math.round(pX + 2), Math.round(pY + 2), 4, 8);
+      if (global.DXEnv?.drawCar) {
+        const cw = Math.round(pW * 0.64);
+        const ch = Math.round(cs * 1.10);
+        global.DXEnv.drawCar(ctx, pX + (pW - cw) * 0.5, pY + 8, cw, ch, 'D', '#ef4444', '#fca5a5');
+        if (snap.activeCount >= 2) {
+          global.DXEnv.drawCar(ctx, pX + (pW - cw) * 0.5, pY + pH * 0.5 + 8, cw, ch, 'D', '#f8fafc', '#e2e8f0');
+        }
+      }
+
+      // 向かい側の歩道＋商店端
+      if (visY1 > southEdgeY) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(Math.floor(visX0), Math.round(southEdgeY), Math.ceil(spanW), Math.ceil(visY1 - southEdgeY));
+        for (let bx = visX0 + cs * 0.4; bx < visX1; bx += bW + cs * 0.7) {
+          drawMiniCityBuilding(ctx, bx, southEdgeY + 8, bW, bH * 0.8, cs, 1 + Math.abs(Math.round(bx)), season, false);
+        }
+      }
+
+      drawRoadHorizontal(ctx, visX0, visX1, roadY, roadH, swH, doorCx, cs, 1, season, theme);
+
+      // 店頭小物：自販機・駐輪・マイソク掲示ボード・ベンチ・街路樹・街灯・電柱
+      if (global.DXEnv?.drawVendingMachine) {
+        global.DXEnv.drawVendingMachine(ctx, outL - cs * 0.34, outB - cs * 0.95, cs, true);
+      }
+      drawMiniBicycle(ctx, outL - cs * 0.42, outB - cs * 0.42, cs, '#16a34a');
+      drawListingBoard(ctx, doorCx + cs * 0.72, outB + Math.max(2, (plazaFrontH - cs * 0.42) * 0.35), cs, snap.activeCount);
+      if (global.DXEnv?.drawBench) {
+        global.DXEnv.drawBench(ctx, outR - cs * 1.25, outB + Math.max(2, plazaFrontH * 0.18), cs * 0.88);
+      }
+      drawSeasonalTree(ctx, outL - cs * 0.62, swY - cs * 0.16, cs * 0.40, 0, season);
+      drawSeasonalTree(ctx, outR + cs * 1.15, swY - cs * 0.16, cs * 0.40, 1, season);
+      drawOfficeLamp(ctx, outL - cs * 0.22, swY + swH * 0.35, cs, theme);
+      drawOfficeLamp(ctx, outR + cs * 0.18, swY + swH * 0.35, cs, theme);
+      if (global.DXEnv?.drawUtilityPole) {
+        global.DXEnv.drawUtilityPole(ctx, outL - cs * 1.15, swY + swH * 0.45, cs * 0.92, true);
+      }
+    } else if (layout.level === 2) {
+      // Rank 3: 駅前オフィス（北側に駅ホーム＆線路＆電車！＋石畳駅前広場）
+      ctx.fillStyle = '#dde5ee';
+      ctx.fillRect(Math.floor(visX0), Math.floor(visY0), Math.ceil(spanW), Math.ceil(visY1 - visY0));
+      const tile = Math.max(16, Math.round(cs * 0.62));
+      for (let ty = Math.floor(visY0 / tile) * tile; ty < swY; ty += tile) {
+        for (let tx = Math.floor(visX0 / tile) * tile; tx < visX1; tx += tile) {
+          ctx.fillStyle = ((Math.round(tx / tile) + Math.round(ty / tile)) % 2 === 0) ? '#e6edf4' : '#d8e2ec';
+          ctx.fillRect(tx, ty, tile - 1, tile - 1);
+        }
+      }
+      if (season.pavingTint) {
+        ctx.fillStyle = season.pavingTint;
+        ctx.fillRect(Math.floor(visX0), Math.floor(visY0), Math.ceil(spanW), Math.ceil(swY - visY0));
+      }
+      drawSeasonalScatter(ctx, visX0, outT - cs * 0.42, spanW, swY - (outT - cs * 0.42), cs, 3003, season, 0.58);
+
+      // 左右の駅前商店ビル
+      const bW = Math.round(cs * 2.0);
+      const bH = Math.round(cs * 2.1);
+      for (let bx = outL - cs * 0.85 - bW; bx + bW > visX0 - 10; bx -= bW + cs * 0.35) {
+        drawMiniCityBuilding(ctx, bx, outT + cs * 0.2, bW, bH, cs, 0 + Math.abs(Math.round(bx)), season, false);
+        drawMiniCityBuilding(ctx, bx, outT + cs * 2.6, bW, bH, cs, 1 + Math.abs(Math.round(bx)), season, true);
+      }
+      for (let bx = outR + cs * 0.85; bx < visX1 + 10; bx += bW + cs * 0.35) {
+        drawMiniCityBuilding(ctx, bx, outT + cs * 0.2, bW, bH, cs, 2 + Math.abs(Math.round(bx)), season, false);
+        drawMiniCityBuilding(ctx, bx, outT + cs * 2.6, bW, bH, cs, 0 + Math.abs(Math.round(bx)), season, true);
+      }
+
+      // 北側の駅ホーム・線路・ミニ電車（ユーザー確定：駅は北！）
+      const platBotY = outT - Math.round(cs * 0.34);
+      const trackTopY = platBotY - Math.max(16, Math.round(cs * 0.62)) - Math.max(14, Math.round(cs * 0.52)) - Math.round(cs * 0.55);
+      // 線路のさらに北側（北口の街並み）
+      if (trackTopY - visY0 > cs * 0.55) {
+        ctx.fillStyle = season.lawnB;
+        ctx.fillRect(Math.floor(visX0), Math.floor(visY0), Math.ceil(spanW), Math.ceil(trackTopY - visY0));
+        drawSeasonalScatter(ctx, visX0, visY0, spanW, trackTopY - visY0, cs, 3109, season, 0.45);
+        for (let ny = trackTopY - cs * 1.48 - 10, row = 0; ny + cs * 1.48 > visY0 - 10; ny -= cs * 1.72, row++) {
+          for (let bx = visX0 + cs * 0.2; bx < visX1 + 10; bx += bW + cs * 0.52) {
+            drawMiniCityBuilding(ctx, bx, ny, bW, Math.round(cs * 1.48), cs, 6 + row * 3 + Math.abs(Math.round(bx)), season, row % 2 === 0);
+          }
+        }
+      }
+      drawOfficeNorthStation(ctx, visX0, visX1, platBotY, doorCx, cs, now, season);
+
+      // 駅前ロータリー向かい側
+      if (visY1 > southEdgeY) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(Math.floor(visX0), Math.round(southEdgeY), Math.ceil(spanW), Math.ceil(visY1 - southEdgeY));
+        for (let bx = visX0 + cs * 0.3; bx < visX1; bx += bW + cs * 0.65) {
+          drawMiniCityBuilding(ctx, bx, southEdgeY + 10, bW, bH * 0.75, cs, 1 + Math.abs(Math.round(bx)), season, true);
+        }
+      }
+
+      drawRoadHorizontal(ctx, visX0, visX1, roadY, roadH, swH, doorCx, cs, 2, season, theme);
+
+      // 駅前広場の石縁プランター（分割配置）・街灯・ベンチ・案内板
+      drawOfficeHedge(ctx, outL - cs * 0.62, outT + cs * 0.40, cs * 0.42, cs * 1.05, cs, season, true);
+      drawOfficeHedge(ctx, outL - cs * 0.62, outT + cs * 1.72, cs * 0.42, cs * 1.05, cs, season, true);
+      drawOfficeHedge(ctx, outR + cs * 0.20, outT + cs * 0.40, cs * 0.42, cs * 1.05, cs, season, true);
+      drawOfficeHedge(ctx, outR + cs * 0.20, outT + cs * 1.72, cs * 0.42, cs * 1.05, cs, season, true);
+      drawListingBoard(ctx, doorCx + cs * 0.85, outB + Math.max(2, (plazaFrontH - cs * 0.42) * 0.35), cs, snap.activeCount);
+      if (global.DXEnv?.drawBench) {
+        global.DXEnv.drawBench(ctx, outR - cs * 1.35, swY - cs * 0.28, cs * 0.92);
+        global.DXEnv.drawBench(ctx, outL + cs * 0.12, outT - cs * 0.30, cs * 0.78);
+      }
+      drawSeasonalTree(ctx, outL - cs * 0.42, outB - cs * 0.35, cs * 0.38, 0, season);
+      drawSeasonalTree(ctx, outR + cs * 0.42, outB - cs * 0.35, cs * 0.38, 1, season);
+      drawOfficeLamp(ctx, outL - cs * 0.16, swY + swH * 0.32, cs, theme);
+      drawOfficeLamp(ctx, outR + cs * 0.16, swY + swH * 0.32, cs, theme);
+      drawOfficeLamp(ctx, outL + cs * 0.6, platBotY + 4, cs * 0.85, theme);
+      drawOfficeLamp(ctx, outR - cs * 0.6, platBotY + 4, cs * 0.85, theme);
+    } else if (layout.level === 3) {
+      // Rank 4: 本格スタジオ（昼トーン統一の都市テラス・デザイン街区）
+      ctx.fillStyle = '#dde6ee';
+      ctx.fillRect(Math.floor(visX0), Math.floor(visY0), Math.ceil(spanW), Math.ceil(visY1 - visY0));
+      const tile = Math.max(18, Math.round(cs * 0.72));
+      for (let ty = Math.floor(visY0 / tile) * tile; ty < swY; ty += tile) {
+        for (let tx = Math.floor(visX0 / tile) * tile; tx < visX1; tx += tile) {
+          ctx.fillStyle = ((Math.round(tx / tile) + Math.round(ty / tile)) % 2 === 0) ? '#e8eef5' : '#dae3ec';
+          ctx.fillRect(tx, ty, tile - 1, tile - 1);
+        }
+      }
+      if (season.pavingTint) {
+        ctx.fillStyle = season.pavingTint;
+        ctx.fillRect(Math.floor(visX0), Math.floor(visY0), Math.ceil(spanW), Math.ceil(swY - visY0));
+      }
+      drawSeasonalScatter(ctx, visX0, visY0, spanW, swY - visY0, cs, 4004, season, 0.50);
+
+      // 東側ウッドデッキテラス（明るいチーク材＋ガラス手すり＋パラソル席！）
+      const tx = outR;
+      const tw = Math.max(Math.round(cs * 0.96), Math.round(cs * 1.15));
+      const ty = outT + 4;
+      const th = (outB - outT) - 4;
+      ctx.fillStyle = 'rgba(15,23,42,0.18)';
+      ctx.fillRect(Math.round(tx + 3), Math.round(ty + 4), tw, th);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(Math.round(tx), Math.round(ty), tw, th);
+      ctx.fillStyle = '#d4a373';
+      ctx.fillRect(Math.round(tx + 2), Math.round(ty + 2), tw - 4, th - 4);
+      // ウッド板目
+      ctx.fillStyle = 'rgba(120, 53, 15, 0.25)';
+      for (let py = ty + 6; py < ty + th - 4; py += Math.max(5, Math.round(cs * 0.18))) {
+        ctx.fillRect(Math.round(tx + 2), Math.round(py), tw - 4, 1);
+      }
+      // ガラス手すり
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(Math.round(tx + tw - 4), Math.round(ty + 2), 3, th - 4);
+      ctx.fillRect(Math.round(tx + 2), Math.round(ty + th - 4), tw - 4, 3);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(Math.round(tx + tw - 2), Math.round(ty + 2), 2, th - 4);
+      ctx.fillRect(Math.round(tx), Math.round(ty + th - 2), tw, 2);
+      // パラソル席 & 鉢植え & ボラード灯
+      drawParasolSet(ctx, tx + tw * 0.50, ty + th * 0.28, cs * 0.92, '#0284c7');
+      drawParasolSet(ctx, tx + tw * 0.50, ty + th * 0.68, cs * 0.92, '#059669');
+      drawBollardLamp(ctx, tx + tw * 0.22, ty + th * 0.12, cs, theme);
+      drawBollardLamp(ctx, tx + tw * 0.22, ty + th * 0.90, cs, theme);
+      drawSeasonalTree(ctx, tx + tw * 0.50, ty + th * 0.48, cs * 0.26, 0, season);
+
+      // 外周の近代オフィスビル群
+      const bW = Math.round(cs * 2.25);
+      const bH = Math.round(cs * 2.25);
+      for (let bx = outL - cs * 0.85 - bW; bx + bW > visX0 - 10; bx -= bW + cs * 0.45) {
+        drawMiniCityBuilding(ctx, bx, outT + cs * 0.2, bW, bH, cs, 0 + Math.abs(Math.round(bx)), season, true);
+        drawMiniCityBuilding(ctx, bx, outT + cs * 2.8, bW, bH, cs, 2 + Math.abs(Math.round(bx)), season, true);
+      }
+      for (let bx = tx + tw + cs * 0.45; bx < visX1 + 10; bx += bW + cs * 0.45) {
+        drawMiniCityBuilding(ctx, bx, outT + cs * 0.2, bW, bH, cs, 1 + Math.abs(Math.round(bx)), season, true);
+        drawMiniCityBuilding(ctx, bx, outT + cs * 2.8, bW, bH, cs, 0 + Math.abs(Math.round(bx)), season, true);
+      }
+      for (let ny = outT - bH * 0.72 - 14, row = 0; ny + bH * 0.72 > visY0 - 10; ny -= bH * 0.72 + cs * 0.42, row++) {
+        const shift = (row % 2) * cs * 0.55;
+        for (let bx = visX0 - shift; bx < visX1 + 10; bx += bW + cs * 0.55) {
+          drawMiniCityBuilding(ctx, bx, ny, bW, Math.round(bH * 0.72), cs, 4 + row * 7 + Math.abs(Math.round(bx)), season, true);
+        }
+      }
+      if (visY1 > southEdgeY) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(Math.floor(visX0), Math.round(southEdgeY), Math.ceil(spanW), Math.ceil(visY1 - southEdgeY));
+        for (let bx = visX0 + cs * 0.3; bx < visX1; bx += bW + cs * 0.65) {
+          drawMiniCityBuilding(ctx, bx, southEdgeY + 10, bW, bH * 0.78, cs, 2 + Math.abs(Math.round(bx)), season, true);
+        }
+      }
+
+      drawRoadHorizontal(ctx, visX0, visX1, roadY, roadH, swH, doorCx, cs, 3, season, theme);
+
+      // 噴水・石縁プランター（分割）・並木（ウッドデッキと完全分離）・街灯
+      if (global.DXEnv?.drawParkFountain && (outL - visX0 > cs * 0.60)) {
+        global.DXEnv.drawParkFountain(ctx, outL - cs * 0.46, outB - cs * 0.65, cs * 0.78, now);
+      }
+      drawOfficeHedge(ctx, outL - cs * 0.62, outT + cs * 0.90, cs * 0.40, cs * 1.35, cs, season, true);
+      drawOfficeHedge(ctx, outL - cs * 0.62, outT + cs * 2.55, cs * 0.40, cs * 1.35, cs, season, true);
+      drawSeasonalTree(ctx, outL - cs * 0.42, outT + cs * 0.40, cs * 0.36, 0, season);
+      drawSeasonalTree(ctx, tx + tw + cs * 0.42, swY - cs * 0.25, cs * 0.36, 1, season);
+      drawOfficeLamp(ctx, outL - cs * 0.14, swY + swH * 0.30, cs, theme);
+      drawOfficeLamp(ctx, tx + tw * 0.85, swY + swH * 0.30, cs, theme);
+    } else {
+      // Rank 5: 本社自社ビル（都心ランドマーク・本社スクエア・昼トーン統一）
+      ctx.fillStyle = '#e5ebf2';
+      ctx.fillRect(Math.floor(visX0), Math.floor(visY0), Math.ceil(spanW), Math.ceil(visY1 - visY0));
+      const tile = Math.max(18, Math.round(cs * 0.78));
+      for (let ty = Math.floor(visY0 / tile) * tile; ty < swY; ty += tile) {
+        for (let tx = Math.floor(visX0 / tile) * tile; tx < visX1; tx += tile) {
+          ctx.fillStyle = ((Math.round(tx / tile) + Math.round(ty / tile)) % 2 === 0) ? '#f1f5f9' : '#e2e8f0';
+          ctx.fillRect(tx, ty, tile - 1, tile - 1);
+        }
+      }
+      if (season.pavingTint) {
+        ctx.fillStyle = season.pavingTint;
+        ctx.fillRect(Math.floor(visX0), Math.floor(visY0), Math.ceil(spanW), Math.ceil(swY - visY0));
+      }
+      drawSeasonalScatter(ctx, visX0, visY0, spanW, swY - visY0, cs, 5005, season, 0.48);
+
+      // 周囲の高層オフィスビル群
+      const bW = Math.round(cs * 2.4);
+      const bH = Math.round(cs * 2.4);
+      for (let bx = outL - cs * 1.15 - bW; bx + bW > visX0 - 10; bx -= bW + cs * 0.5) {
+        drawMiniCityBuilding(ctx, bx, outT + cs * 0.15, bW, bH, cs, 0 + Math.abs(Math.round(bx)), season, true);
+        drawMiniCityBuilding(ctx, bx, outT + cs * 2.95, bW, bH, cs, 1 + Math.abs(Math.round(bx)), season, true);
+        drawMiniCityBuilding(ctx, bx, outT + cs * 5.75, bW, bH * 0.85, cs, 2 + Math.abs(Math.round(bx)), season, true);
+      }
+      for (let bx = outR + cs * 1.15; bx < visX1 + 10; bx += bW + cs * 0.5) {
+        drawMiniCityBuilding(ctx, bx, outT + cs * 0.15, bW, bH, cs, 2 + Math.abs(Math.round(bx)), season, true);
+        drawMiniCityBuilding(ctx, bx, outT + cs * 2.95, bW, bH, cs, 0 + Math.abs(Math.round(bx)), season, true);
+        drawMiniCityBuilding(ctx, bx, outT + cs * 5.75, bW, bH * 0.85, cs, 1 + Math.abs(Math.round(bx)), season, true);
+      }
+      for (let ny = outT - bH * 0.72 - 14, row = 0; ny + bH * 0.72 > visY0 - 10; ny -= bH * 0.72 + cs * 0.42, row++) {
+        const shift = (row % 2) * cs * 0.60;
+        for (let bx = visX0 - shift; bx < visX1 + 10; bx += bW + cs * 0.52) {
+          drawMiniCityBuilding(ctx, bx, ny, bW, Math.round(bH * 0.72), cs, 8 + row * 5 + Math.abs(Math.round(bx)), season, true);
+        }
+      }
+      if (visY1 > southEdgeY) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(Math.floor(visX0), Math.round(southEdgeY), Math.ceil(spanW), Math.ceil(visY1 - southEdgeY));
+        for (let bx = visX0 + cs * 0.3; bx < visX1; bx += bW + cs * 0.65) {
+          drawMiniCityBuilding(ctx, bx, southEdgeY + 10, bW, bH * 0.8, cs, 0 + Math.abs(Math.round(bx)), season, true);
+        }
+      }
+
+      drawRoadHorizontal(ctx, visX0, visX1, roadY, roadH, swH, doorCx, cs, 4, season, theme);
+
+      // 本社正面の延長レッドカーペット＋ゴールド縁＋石造り車寄せポーチ
+      const carpetW = Math.max(16, Math.round(doorW * 0.96));
+      const cpH = Math.max(10, Math.round(swY - outB));
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(Math.round(doorCx - carpetW * 0.5 - 3), Math.round(outB), carpetW + 6, cpH);
+      ctx.fillStyle = '#be123c';
+      ctx.fillRect(Math.round(doorCx - carpetW * 0.5), Math.round(outB), carpetW, cpH);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(Math.round(doorCx - carpetW * 0.5 + 2), Math.round(outB), 2, cpH);
+      ctx.fillRect(Math.round(doorCx + carpetW * 0.5 - 4), Math.round(outB), 2, cpH);
+
+      // 本社スクエア噴水（画面内に確実に収まるX座標へクランプ）・分割プランター・並木・社旗2本
+      const rightRoom = visX1 - outR;
+      const leftRoom = outL - visX0;
+      if (global.DXEnv?.drawParkFountain) {
+        if (rightRoom >= cs * 0.95) {
+          global.DXEnv.drawParkFountain(ctx, outR + cs * 0.52, outB - cs * 0.62, cs * 0.78, now);
+        } else {
+          // 狭幅モバイルでも切れない南東フロント広場にミニ噴水
+          global.DXEnv.drawParkFountain(ctx, outR - cs * 1.15, swY - cs * 0.24, cs * 0.62, now);
+        }
+      }
+      drawOfficeHedge(ctx, outL - cs * 0.60, outT + cs * 0.90, cs * 0.40, cs * 1.55, cs, season, true);
+      drawOfficeHedge(ctx, outL - cs * 0.60, outT + cs * 2.85, cs * 0.40, cs * 1.55, cs, season, true);
+      drawOfficeHedge(ctx, outR + cs * 0.20, outT + cs * 0.90, cs * 0.40, cs * 1.55, cs, season, true);
+      drawOfficeHedge(ctx, outR + cs * 0.20, outT + cs * 2.85, cs * 0.40, cs * 1.55, cs, season, true);
+      drawSeasonalTree(ctx, outL - cs * 0.40, outT + cs * 0.42, cs * 0.36, 0, season);
+      drawSeasonalTree(ctx, outR + cs * 0.40, outT + cs * 0.42, cs * 0.36, 1, season);
+      if (leftRoom >= cs * 0.75) {
+        drawSeasonalTree(ctx, outL - cs * 0.40, outB - cs * 0.35, cs * 0.38, 1, season);
+      }
+      // 社旗ポール2本（玄関レッドカーペット両脇）
+      drawFlagPole(ctx, doorCx - carpetW * 0.5 - cs * 0.34, swY - 2, cs, '#0284c7', '#bae6fd', now, 0);
+      drawFlagPole(ctx, doorCx + carpetW * 0.5 + cs * 0.34, swY - 2, cs, '#1e3a8a', '#facc15', now, 1.4);
+      drawBollardLamp(ctx, outL + cs * 0.40, swY - 2, cs, theme);
+      drawBollardLamp(ctx, outR - cs * 0.40, swY - 2, cs, theme);
+      drawOfficeLamp(ctx, outL - cs * 0.14, swY + swH * 0.30, cs, theme);
+      drawOfficeLamp(ctx, outR + cs * 0.14, swY + swH * 0.30, cs, theme);
+    }
+
+    // 4. 外周の彩度を一段落ち着かせる薄いレイヤー（社内を目立たせる）
+    if (theme.desatOverlay) {
+      ctx.fillStyle = theme.desatOverlay;
+      ctx.fillRect(Math.floor(visX0), Math.floor(visY0), Math.ceil(spanW), Math.ceil(spanH));
+    }
+
+    // 5. 経営連動小物（クリア記念モニュメント／コンペ開催月ののぼり）
+    if (snap.hasCleared) {
+      drawClearMonument(ctx, doorCx + cs * 1.15, swY - 3, cs * 0.92, now);
+    }
+    if (snap.compHeldNow) {
+      const bannerY = layout.level === 0 ? (swY - 4) : (swY - 2);
+      const offR = layout.level === 4 ? cs * 1.55 : cs * 1.05;
+      const offL = layout.level === 4 ? cs * 1.55 : cs * 1.15;
+      drawCompBanner(ctx, doorCx + offR, bannerY, cs, now, 0);
+      drawCompBanner(ctx, doorCx - offL, bannerY, cs, now, 1.8);
+    }
+
+    // 6. 歩道の歩行者（社員数連動）＆道路の車（所有物件数連動）
+    const baseWalkers = layout.level === 0 ? 1 : (layout.level === 1 ? 2 : (layout.level === 2 ? 4 : (layout.level === 3 ? 4 : 5)));
+    drawPedestrians(ctx, visX0, visX1, swY + swH * 0.78, cs, now, snap, baseWalkers, 601 + layout.level * 13);
+    drawRoadTraffic(ctx, visX0, visX1, roadY, roadH, cs, now, layout.level, snap.activeCount);
+
+    // 将来の夜・夕オーバーレイ受け口（Phase 1 は null）
+    if (theme.ambientOverlay) {
+      ctx.fillStyle = theme.ambientOverlay;
+      ctx.fillRect(Math.floor(visX0), Math.floor(visY0), Math.ceil(spanW), Math.ceil(spanH));
+    }
+    ctx.restore();
+  }
+
   function renderOffice(now = performance.now()) {
-    const dim = resizeOfficeCanvas();
+    const snap = getOfficeSnapshot();
+    const dim = resizeOfficeCanvas(snap.layout);
     if (!dim || !global.PixelAssets) return;
     global.PixelAssets.initAllAssets();
 
@@ -845,210 +2345,84 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
 
-    const snap = getOfficeSnapshot();
-    drawOfficeScene(ctx, dim, snap, now, { interactive: true });
+    drawOfficeScene(ctx, dim, snap, now, {
+      interactive: true,
+      viewW: dim.viewW,
+      viewH: dim.viewH,
+      offsetX: dim.offsetX,
+      offsetY: dim.offsetY
+    });
   }
 
-  function fillBackdropSurrounding(ctx, layout, cs, wallH, oy, offsetX, offsetY, viewW, viewH) {
-    const totalOy = offsetY + oy;
-    if (layout.extStyle === 'home_yard' || layout.extStyle === 'street' || layout.extStyle === 'plaza') {
-      const startC = Math.floor(-offsetX / cs) - 1;
-      const endC = Math.ceil((viewW - offsetX) / cs) + 1;
-      const startR = Math.floor(-totalOy / cs) - 1;
-      const endR = Math.ceil((viewH - totalOy) / cs) + 1;
-      for (let r = startR; r <= endR; r++) {
-        for (let c = startC; c <= endC; c++) {
-          global.PixelAssets.drawSprite(ctx, 'floor_outside', offsetX + c * cs, totalOy + r * cs, cs, cs);
-        }
-      }
-      if (layout.extStyle === 'street' || layout.extStyle === 'plaza') {
-        const roadY = totalOy + ROWS * cs - 2;
-        if (roadY < viewH) {
-          ctx.fillStyle = '#64748b';
-          ctx.fillRect(0, roadY, viewW, viewH - roadY);
-          ctx.fillStyle = '#94a3b8';
-          ctx.fillRect(0, roadY, viewW, 4);
-        }
-      }
-      return;
-    }
-
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH);
-    skyGrad.addColorStop(0, '#0f172a');
-    skyGrad.addColorStop(1, '#1e293b');
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, viewW, viewH);
-    const startBx = Math.floor(-offsetX / cs) * cs + offsetX;
-    for (let bx = startBx; bx < viewW + cs; bx += cs) {
-      const idx = Math.abs(Math.round((bx - offsetX) / cs));
-      const bh = 22 + ((idx * 19) % 34);
-      const by = viewH - bh;
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(bx + 2, by, cs - 4, bh);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(bx + 3, by + 1, cs - 6, 2);
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(bx + 6, by + 6, 2, 2);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(bx + Math.max(8, cs - 10), by + 11, 2, 2);
-    }
-  }
-
-  function renderOfficeBackdrop(targetCanvas, viewW, viewH, now = performance.now(), opts = {}) {
-    if (!targetCanvas || !global.PixelAssets || viewW <= 0 || viewH <= 0) return null;
+  function renderOfficeBackdrop(targetCanvas, targetViewW, targetViewH, now = performance.now(), opts = {}) {
+    if (!targetCanvas || !global.PixelAssets || targetViewW <= 0 || targetViewH <= 0) return null;
     global.PixelAssets.initAllAssets();
 
     const snap = getOfficeSnapshot();
     const { layout } = snap;
-    const isWide = viewW >= 769;
-    const minCs = 22;
-    const maxCs = isWide ? 56 : 52;
-    const spanCols = Math.max(layout.cols + 2.0, 6.2);
-    const spanRows = Math.max(layout.rows + 2.2, 6.2);
-    const availW = viewW * 0.92;
-    const availH = Math.max(180, (opts.windowHeight || viewH * 0.56));
+    const isWide = targetViewW >= 769;
+    const minCs = 20;
+    const maxCs = isWide ? 54 : 48;
+    const padU = getExteriorPadUnits(layout.level, isWide);
+    const spanCols = Math.max(layout.cols + padU.side * 1.4, 6.2);
+    const spanRows = Math.max(layout.rows + padU.top * 0.9 + padU.bot * 0.9, 6.2);
+    const availW = targetViewW * 0.94;
+    const availH = Math.max(180, (opts.windowHeight || targetViewH * 0.56));
     const cs = Math.max(minCs, Math.min(maxCs, Math.floor(availW / spanCols), Math.floor(availH / spanRows)));
     const dims = computeOfficeMetrics(cs);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
 
-    if (targetCanvas.width !== Math.round(viewW * dpr) || targetCanvas.height !== Math.round(viewH * dpr)) {
-      targetCanvas.width = Math.round(viewW * dpr);
-      targetCanvas.height = Math.round(viewH * dpr);
-      targetCanvas.style.width = `${viewW}px`;
-      targetCanvas.style.height = `${viewH}px`;
+    if (targetCanvas.width !== Math.round(targetViewW * dpr) || targetCanvas.height !== Math.round(targetViewH * dpr)) {
+      targetCanvas.width = Math.round(targetViewW * dpr);
+      targetCanvas.height = Math.round(targetViewH * dpr);
+      targetCanvas.style.width = `${targetViewW}px`;
+      targetCanvas.style.height = `${targetViewH}px`;
     }
 
     const ctx = targetCanvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, viewW, viewH);
+    ctx.clearRect(0, 0, targetViewW, targetViewH);
 
     const buildingCx = (layout.c0 + layout.cols * 0.5) * cs;
     const buildingCy = dims.topPad + (layout.r0 + layout.rows * 0.5) * cs - dims.wallH * 0.3;
-    const targetCx = viewW * 0.5;
-    const targetCy = typeof opts.centerY === 'number' ? opts.centerY : (viewH * 0.45);
-    const offsetX = Math.round(targetCx - buildingCx);
-    const offsetY = Math.round(targetCy - buildingCy);
+    const targetCx = targetViewW * 0.5;
+    const targetCy = typeof opts.centerY === 'number' ? opts.centerY : (targetViewH * 0.45);
+    const oxOff = Math.round(targetCx - buildingCx);
+    const oyOff = Math.round(targetCy - buildingCy);
 
-    fillBackdropSurrounding(ctx, layout, cs, dims.wallH, dims.topPad, offsetX, offsetY, viewW, viewH);
-
-    ctx.save();
-    ctx.translate(offsetX, offsetY);
-    drawOfficeScene(ctx, dims, snap, now, { interactive: false, isBackdrop: true });
-    ctx.restore();
+    drawOfficeScene(ctx, dims, snap, now, {
+      interactive: false,
+      isBackdrop: true,
+      viewW: targetViewW,
+      viewH: targetViewH,
+      offsetX: oxOff,
+      offsetY: oyOff
+    });
     return snap;
   }
 
   function drawOfficeScene(ctx, dim, snap, now, opts = {}) {
     const interactive = opts.interactive !== false;
-    const isBackdrop = Boolean(opts.isBackdrop);
-    const { cs, wallH, wallThick, halfT, topPad, botPad } = dim;
+    const { cs, wallH, wallThick, halfT, topPad } = dim;
     const sceneW = dim.lW || logicalW;
     const sceneH = dim.lH || logicalH;
+    const extViewW = opts.viewW || sceneW;
+    const extViewH = opts.viewH || sceneH;
+    const oxOff = typeof opts.offsetX === 'number' ? opts.offsetX : 0;
+    const oyOff = typeof opts.offsetY === 'number' ? opts.offsetY : 0;
     const { layout } = snap;
+    const theme = resolveEnvTheme();
+    const season = getSeasonDef(snap.monthInYear);
     const tick = Math.floor(now / 420);
     const fastTick = Math.floor(now / 260);
     const oy = topPad;
 
-    // 1. 周辺外構エリア
-    if (layout.extStyle === 'home_yard') {
-      if (!isBackdrop) {
-        for (let r = -1; r <= ROWS; r++) {
-          for (let c = 0; c < COLS; c++) {
-            global.PixelAssets.drawSprite(ctx, 'floor_outside', c * cs, oy + r * cs, cs, cs);
-          }
-        }
-      }
-      for (let r = 1; r <= 6; r++) {
-        for (let c = 1; c <= 8; c++) {
-          ctx.fillStyle = ((r + c) % 2 === 0) ? '#bbf7d0' : '#a7f3d0';
-          ctx.fillRect(c * cs, oy + r * cs, cs, cs);
-        }
-      }
-      // 庭の境界ライン（やさしい生垣トーン）
-      ctx.fillStyle = '#86efac';
-      ctx.fillRect(1 * cs, oy + 1 * cs, 8 * cs, 2);
-      ctx.fillRect(1 * cs, oy + 1 * cs, 2, 6 * cs);
-      ctx.fillRect(9 * cs - 2, oy + 1 * cs, 2, 6 * cs);
-      ctx.fillRect(1 * cs, oy + 7 * cs - 2, 8 * cs, 2);
-      // 玄関飛び石アプローチ（最下部まで連続）
-      for (let r = layout.r0 + layout.rows; r <= ROWS; r++) {
-        const ax = layout.reception.doorC * cs + cs * 0.14;
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(ax, oy + r * cs + cs * 0.16, cs * 0.64, cs * 0.56);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(ax + 2, oy + r * cs + cs * 0.16 + 2, cs * 0.64 - 4, cs * 0.56 - 4);
-      }
-    } else if (layout.extStyle === 'street' || layout.extStyle === 'plaza') {
-      if (!isBackdrop) {
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(0, 0, sceneW, sceneH);
-        for (let r = -1; r <= ROWS; r++) {
-          for (let c = 0; c < COLS; c++) {
-            global.PixelAssets.drawSprite(ctx, 'floor_outside', c * cs, oy + r * cs, cs, cs);
-          }
-        }
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(0, oy + ROWS * cs - 2, sceneW, botPad + 2);
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(0, oy + ROWS * cs - 2, sceneW, 4);
-      }
-    } else {
-      if (!isBackdrop) {
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, sceneH);
-        skyGrad.addColorStop(0, '#0f172a');
-        skyGrad.addColorStop(1, '#1e293b');
-        ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, sceneW, sceneH);
-        // 夜景ビルシルエット＋窓明かり
-        for (let bx = 0; bx < sceneW; bx += cs) {
-          const bh = 20 + ((bx * 7) % 28);
-          const by = sceneH - bh;
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(bx + 2, by, cs - 4, bh);
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(bx + 3, by + 1, cs - 6, 2);
-          ctx.fillStyle = '#fde047';
-          ctx.fillRect(bx + 6, by + 5, 2, 2);
-          ctx.fillStyle = '#38bdf8';
-          ctx.fillRect(bx + cs - 10, by + 9, 2, 2);
-        }
-      }
-      // Rank 4 屋上テラス右端デッキ（9x7時の東側バルコニー表現）
-      if (layout.level === 3) {
-        const tx = (layout.c0 + layout.cols) * cs;
-        const tw = sceneW - tx;
-        const ty = oy + layout.r0 * cs - wallH;
-        const th = layout.rows * cs + wallH + Math.round(cs * 0.34);
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(tx, ty + 8, tw - 4, th - 8);
-        ctx.fillStyle = '#334155';
-        for (let r = layout.r0; r < layout.r0 + layout.rows; r++) {
-          ctx.fillRect(tx, oy + r * cs, tw - 4, 1);
-        }
-        // テラス手すり＆コーナーランプ
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(tx + tw - 6, ty + 8, 2, th - 8);
-        ctx.fillRect(tx, ty + th - 2, tw - 4, 2);
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(tx + tw - 8, oy + 2 * cs, 4, 4);
-        ctx.fillRect(tx + tw - 8, oy + 6 * cs, 4, 4);
-      }
-    }
+    // 1. シームレス全画面・季節＆経営連動の外構ワールド描画
+    drawOfficeExteriorWorld(ctx, layout, snap, dim, oxOff, oyOff, extViewW, extViewH, now, season, theme);
 
-    if (layout.level === 0) {
-      global.PixelAssets.drawSprite(ctx, 'furn_tree', 1 * cs, oy + 2 * cs, cs, cs);
-      global.PixelAssets.drawSprite(ctx, 'furn_flower', 2 * cs, oy + 5 * cs, cs, cs);
-      global.PixelAssets.drawSprite(ctx, 'furn_tree', 8 * cs, oy + 2 * cs, cs, cs);
-      global.PixelAssets.drawSprite(ctx, 'furn_flower', 7 * cs, oy + 5 * cs, cs, cs);
-    } else if (layout.level === 1) {
-      global.PixelAssets.drawSprite(ctx, 'furn_tree', 0 * cs, oy + 3 * cs, cs, cs);
-      global.PixelAssets.drawSprite(ctx, 'furn_tree', 9 * cs, oy + 3 * cs, cs, cs);
-      global.PixelAssets.drawSprite(ctx, 'furn_bench', 8 * cs, oy + 6 * cs, cs, cs);
-    } else if (layout.level === 2) {
-      global.PixelAssets.drawSprite(ctx, 'furn_tree', 0 * cs, oy + 4 * cs, cs, cs);
-      global.PixelAssets.drawSprite(ctx, 'furn_tree', 9 * cs, oy + 4 * cs, cs, cs);
-    }
+    ctx.save();
+    ctx.translate(oxOff, oyOff);
 
     // 2. オフィス本体枠＆床タイル
     const rx = layout.c0 * cs;
@@ -1113,7 +2487,7 @@
       const wx = wd.c * cs;
       const ww = (wd.w || 1) * cs;
       if (wd.type === 'window' || wd.type === 'window_city') {
-        drawWindowTile(ctx, wx, wallTopY, ww, wallH, wd.type === 'window_city', tick);
+        drawWindowTile(ctx, wx, wallTopY, ww, wallH, wd.type === 'window_city', tick, theme);
       } else if (wd.spr) {
         global.PixelAssets.drawSprite(ctx, wd.spr, wx, wallTopY + 2, ww, wallH - 5);
       }
@@ -1286,10 +2660,6 @@
         sortY: compDraw.vis.y + compDraw.vis.h,
         draw: () => {
           global.PixelAssets.drawSprite(ctx, compCfg.spr || 'off_stand', compDraw.dx, compDraw.dy, compDraw.dw, compDraw.dh);
-          if (interactive && snap.compHeldNow) {
-            const bob = (fastTick % 2 === 0) ? -2 : 0;
-            drawAlertBadge(ctx, compDraw.vis.x + compDraw.vis.w * 0.5, compDraw.vis.y - 4, '🏆開催', '#d97706', '#fef08a', bob);
-          }
         }
       });
     }
@@ -1484,7 +2854,23 @@
       ctx.fillRect(doorStartX + 1, extTopY + extH + 1, doorEndX - doorStartX - 2, Math.max(3, Math.round(cs * 0.11)));
     }
 
-    if (!interactive) return;
+    if (interactive && compDraw && compCfg && snap.compHeldNow) {
+      const bob = (fastTick % 2 === 0) ? -2 : 0;
+      drawAlertBadge(ctx, compDraw.vis.x + compDraw.vis.w * 0.5, compDraw.vis.y - 6, '🏆開催', '#d97706', '#fef08a', bob);
+    }
+
+    // 季節の空中粒子（室内を even-odd で抜いて外構にだけ舞わせる）
+    drawSeasonalAirParticles(
+      ctx,
+      -oxOff, extViewW - oxOff, -oyOff, extViewH - oyOff,
+      rx - halfT, wallTopY - halfT, rx + rw + halfT, frontWallY + halfT + extH,
+      cs, now, season
+    );
+
+    if (!interactive) {
+      ctx.restore();
+      return;
+    }
 
     // 7. 実描画境界ベースの 5大リンクホットスポット構築
     const missionLabelMap = {
@@ -1596,7 +2982,7 @@
         w: Math.round(compDraw.vis.w + 6),
         h: Math.round(compDraw.vis.h + 6),
         tagX: compDraw.vis.x + compDraw.vis.w * 0.5,
-        tagY: Math.min(logicalH - 17, compDraw.vis.y + compDraw.vis.h + 4),
+        tagY: Math.min(extViewH - oyOff - 17, compDraw.vis.y + compDraw.vis.h + 4),
         tagText: snap.compGoldCount > 0 ? `コンペ ${snap.compGoldCount}/${snap.compTotal}` : 'コンペ',
         tagColor: snap.compHeldNow ? '#fde047' : '#fbbf24',
         tagUrgent: snap.compHeldNow
@@ -1665,6 +3051,7 @@
         drawStaffSpeechBubble(ctx, activeBubble);
       }
     }
+    ctx.restore();
 
     const rankSub = document.getElementById('office-rank-subtitle');
     if (rankSub && snap.rankDef) {
@@ -1686,7 +3073,7 @@
       rafId = null;
       return;
     }
-    if (now - lastDrawAt >= 200) {
+    if (now - lastDrawAt >= 85) {
       lastDrawAt = now;
       renderOffice(now);
     }
@@ -1849,8 +3236,8 @@
     const getLogicalXY = (e) => {
       const rect = canvasEl.getBoundingClientRect();
       return {
-        x: (e.clientX - rect.left) * (logicalW / Math.max(1, rect.width)),
-        y: (e.clientY - rect.top) * (logicalH / Math.max(1, rect.height))
+        x: (e.clientX - rect.left) * (viewW / Math.max(1, rect.width)) - officeOriginX,
+        y: (e.clientY - rect.top) * (viewH / Math.max(1, rect.height)) - officeOriginY
       };
     };
 

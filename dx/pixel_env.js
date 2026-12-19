@@ -765,7 +765,7 @@
   ];
 
   // 16×16 ドット絵調ツリー（縁取り＋階段状クラスタ＋木陰ハイライト）
-  function drawTree(ctx, cx, cy, r, tone, blossom = false) {
+  function drawTree(ctx, cx, cy, r, tone, blossom = false, paletteOverride = null) {
     const p = Math.max(1, (r * 2) / 14);
     const pr = (gx, gy, gw, gh, col) => fr(ctx, cx + gx * p, cy + gy * p, gw * p, gh * p, col);
 
@@ -779,11 +779,11 @@
     pr(0.1, 1.0, 0.8, 3.8, '#5c371e');
 
     // 輪郭外枠（階段状ドット絵シルエット）
-    const outCol = blossom ? '#831843' : '#14532d';
-    const shdCol = blossom ? '#be185d' : '#15803d';
-    const midCol = blossom ? (tone ? '#ec4899' : '#f472b6') : (tone ? '#2f8540' : '#16a34a');
-    const hiCol  = blossom ? '#f9a8d4' : '#4ade80';
-    const dotCol = blossom ? '#fce7f3' : '#bbf7d0';
+    const outCol = (paletteOverride && paletteOverride.out) || (blossom ? '#831843' : '#14532d');
+    const shdCol = (paletteOverride && paletteOverride.shd) || (blossom ? '#be185d' : '#15803d');
+    const midCol = (paletteOverride && paletteOverride.mid) || (blossom ? (tone ? '#ec4899' : '#f472b6') : (tone ? '#2f8540' : '#16a34a'));
+    const hiCol  = (paletteOverride && paletteOverride.hi)  || (blossom ? '#f9a8d4' : '#4ade80');
+    const dotCol = (paletteOverride && paletteOverride.dot) || (blossom ? '#fce7f3' : '#bbf7d0');
 
     const oy = -1.8;
     const outline = [
@@ -2454,6 +2454,17 @@
     drawGroundCell,
     drawLotCell,
     drawExteriorObjects,
-    drawTrafficCar
+    drawTrafficCar,
+    drawCar,
+    drawTree,
+    drawBench,
+    drawLamp,
+    drawUtilityPole,
+    drawVendingMachine,
+    drawParkFountain,
+    drawMailboxAt,
+    drawHouse,
+    drawShopBuilding,
+    drawParking
   };
 })(window);
