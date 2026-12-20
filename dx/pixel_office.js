@@ -205,9 +205,9 @@
       },
       trophySpot: { c: 5.78, w: 0.52 },
       staffSlots: [
-        { c: 1.05, r: 3.92, w: 1.65, sprPrefix: 'off_desk_staff_pro', seatFrac: 0.50 },
-        { c: 3.55, r: 3.92, w: 1.65, sprPrefix: 'off_desk_staff_pro', seatFrac: 0.50 },
-        { c: 6.05, r: 3.92, w: 1.65, sprPrefix: 'off_desk_staff_pro', seatFrac: 0.50 }
+        { c: 1.98, r: 3.84, w: 1.28, h: 1.12, sprPrefix: 'off_desk_staff_v_west', facing: 'east', seatFrac: 0.16, deskFrac: 0.62 },
+        { c: 3.19, r: 3.84, w: 1.28, h: 1.12, sprPrefix: 'off_desk_staff_v_east', facing: 'west', seatFrac: 0.84, deskFrac: 0.38 },
+        { c: 5.56, r: 3.84, w: 1.28, h: 1.12, sprPrefix: 'off_desk_staff_v_east', facing: 'west', seatFrac: 0.84, deskFrac: 0.38 }
       ],
       props: [
         { spr: 'furn_rug_foyer', c: 1.10, r: 7.0, w: 1.0, h: 0.94, isRug: true },
@@ -274,10 +274,10 @@
       },
       trophySpot: { c: 6.32, w: 0.72 },
       staffSlots: [
-        { c: 1.02, r: 2.84, w: 1.62, sprPrefix: 'off_desk_staff_pro', seatFrac: 0.50 },
-        { c: 2.96, r: 2.84, w: 1.62, sprPrefix: 'off_desk_staff_pro', seatFrac: 0.50 },
-        { c: 1.02, r: 4.24, w: 1.62, sprPrefix: 'off_desk_staff_pro', seatFrac: 0.50 },
-        { c: 2.96, r: 4.24, w: 1.62, sprPrefix: 'off_desk_staff_pro', seatFrac: 0.50 }
+        { c: 1.72, r: 2.62, w: 1.28, h: 1.12, sprPrefix: 'off_desk_staff_v_west', facing: 'east', seatFrac: 0.16, deskFrac: 0.62 },
+        { c: 2.93, r: 2.62, w: 1.28, h: 1.12, sprPrefix: 'off_desk_staff_v_east', facing: 'west', seatFrac: 0.84, deskFrac: 0.38 },
+        { c: 1.72, r: 3.74, w: 1.28, h: 1.12, sprPrefix: 'off_desk_staff_v_west', facing: 'east', seatFrac: 0.16, deskFrac: 0.62 },
+        { c: 2.93, r: 3.74, w: 1.28, h: 1.12, sprPrefix: 'off_desk_staff_v_east', facing: 'west', seatFrac: 0.84, deskFrac: 0.38 }
       ],
       props: [
         { spr: 'furn_rug_foyer', c: 1.10, r: 7.0, w: 1.0, h: 0.94, isRug: true },
@@ -3285,6 +3285,8 @@
       const slot = layout.staffSlots[i];
       if (!slot) break;
       const dw = (slot.w || 1) * cs;
+      const dh = (slot.h || 1) * cs;
+      const isSideFacing = slot.facing === 'east' || slot.facing === 'west';
       const sprPrefixDesk = slot.sprPrefix || 'off_desk_staff';
       const staff = snap.hiredStaff[i] || null;
       const starCount = staff ? (staff.rank === 'expert' ? 3 : (staff.rank === 'specialist' ? 2 : 1)) : 0;
@@ -3294,13 +3296,22 @@
         slot.c * cs,
         oy + slot.r * cs,
         dw,
-        cs,
+        dh,
         { ...boundsInfo, snap: null }
       );
       const seatFrac = slot.seatFrac !== undefined ? slot.seatFrac : 0.5;
+      const deskFrac = slot.deskFrac !== undefined ? slot.deskFrac : seatFrac;
       const charX = sDraw.dx + dw * seatFrac - cs * 0.5;
-      const charY = sDraw.dy - Math.round(cs * 0.34);
-      addNavObstacle(sDraw.vis, 0.22, 0.12);
+      const charY = isSideFacing ? (sDraw.dy - Math.round(cs * 0.08)) : (sDraw.dy - Math.round(cs * 0.34));
+      addNavObstacle(sDraw.vis, 0.22, isSideFacing ? 0.06 : 0.12);
+      if (isSideFacing && staff) {
+        addNavObstacle({
+          x: charX + cs * 0.18,
+          y: charY + cs * 0.30,
+          w: cs * 0.64,
+          h: cs * 0.64
+        }, 0.20, 0.05);
+      }
 
       renderQueue.push({
         sortY: sDraw.vis.y + sDraw.vis.h,
@@ -3312,27 +3323,46 @@
               : null;
             const charPrefix = aptSpr || SKILL_TO_STAFF_SPR[mainSkill] || 'staff_design';
             const frame = ((tick + i) % 3 === 0) ? 1 : 0;
-            global.PixelAssets.drawSprite(ctx, `${charPrefix}_${frame}`, charX, charY, cs, cs);
-            global.PixelAssets.drawSprite(ctx, deskSprId, sDraw.dx, sDraw.dy, dw, cs);
+            if (isSideFacing) {
+              const dirKey = slot.facing === 'east' ? 'right' : 'left';
+              const sideSpr = global.PixelAssets.getSprite(`${charPrefix}_${dirKey}_0`)
+                ? `${charPrefix}_${dirKey}_0`
+                : `${charPrefix}_0`;
+              const bobY = frame === 1 ? -1 : 0;
+              global.PixelAssets.drawSprite(ctx, sideSpr, charX, charY + bobY, cs, cs);
+            } else {
+              global.PixelAssets.drawSprite(ctx, `${charPrefix}_${frame}`, charX, charY, cs, cs);
+            }
+            global.PixelAssets.drawSprite(ctx, deskSprId, sDraw.dx, sDraw.dy, dw, dh);
             for (let st = 0; st < starCount; st++) {
               ctx.fillStyle = '#facc15';
-              ctx.fillRect(Math.round(sDraw.dx + dw * seatFrac - (starCount * 5) / 2 + st * 5), Math.round(sDraw.dy + cs * 0.72), 3, 3);
+              ctx.fillRect(
+                Math.round(sDraw.dx + dw * deskFrac - (starCount * 5) / 2 + st * 5),
+                Math.round(sDraw.dy + dh * (isSideFacing ? 0.69 : 0.72)),
+                3,
+                3
+              );
             }
           } else {
-            global.PixelAssets.drawSprite(ctx, deskSprId, sDraw.dx, sDraw.dy, dw, cs);
+            global.PixelAssets.drawSprite(ctx, deskSprId, sDraw.dx, sDraw.dy, dw, dh);
           }
         }
       });
 
       if (interactive) {
+        const hitMinX = Math.min(sDraw.vis.x - 1, isSideFacing ? (charX + cs * 0.14) : (sDraw.vis.x - 1));
+        const hitMaxX = Math.max(sDraw.vis.x + sDraw.vis.w + 1, isSideFacing ? (charX + cs * 0.86) : (sDraw.vis.x + sDraw.vis.w + 1));
+        const hitMinY = Math.round(charY + 3);
+        const hitMaxY = Math.round(sDraw.vis.y + sDraw.vis.h + 2);
         hitStaffBoxes.push({
           id: `staff_${i}`,
           index: i,
           staff,
-          x: Math.round(sDraw.vis.x - 1),
-          y: Math.round(charY + 3),
-          w: Math.round(sDraw.vis.w + 2),
-          h: Math.round((sDraw.vis.y + sDraw.vis.h) - (charY + 3) + 2),
+          facing: slot.facing || 'south',
+          x: Math.round(hitMinX),
+          y: hitMinY,
+          w: Math.round(hitMaxX - hitMinX),
+          h: Math.round(hitMaxY - hitMinY),
           anchorX: sDraw.dx + dw * seatFrac,
           anchorY: charY + 2
         });
@@ -3416,12 +3446,28 @@
       }
       const staffSpots = {};
       hitStaffBoxes.forEach(sb => {
-        staffSpots[sb.id] = {
-          col: toCol(sb.anchorX),
-          row: toRow(sb.y + sb.h + cs * 0.28),
-          facePt: { col: toCol(sb.anchorX), row: toRow(sb.anchorY + cs * 0.4) },
-          fallbackFacing: 'up'
-        };
+        if (sb.facing === 'east') {
+          staffSpots[sb.id] = {
+            col: toCol(sb.x - cs * 0.30),
+            row: toRow(sb.y + sb.h * 0.68),
+            facePt: { col: toCol(sb.anchorX), row: toRow(sb.anchorY + cs * 0.45) },
+            fallbackFacing: 'right'
+          };
+        } else if (sb.facing === 'west') {
+          staffSpots[sb.id] = {
+            col: toCol(sb.x + sb.w + cs * 0.30),
+            row: toRow(sb.y + sb.h * 0.68),
+            facePt: { col: toCol(sb.anchorX), row: toRow(sb.anchorY + cs * 0.45) },
+            fallbackFacing: 'left'
+          };
+        } else {
+          staffSpots[sb.id] = {
+            col: toCol(sb.anchorX),
+            row: toRow(sb.y + sb.h + cs * 0.28),
+            facePt: { col: toCol(sb.anchorX), row: toRow(sb.anchorY + cs * 0.4) },
+            fallbackFacing: 'up'
+          };
+        }
       });
       const tempNav = {
         cs, oy,
