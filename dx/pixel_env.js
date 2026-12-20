@@ -2507,6 +2507,9 @@
     drawMailboxAt,
     drawHouse,
     drawShopBuilding,
-    drawParking
+    drawParking,
+    drawParkette,
+    drawVacant,
+    drawGardenPlot
   };
 })(window);
