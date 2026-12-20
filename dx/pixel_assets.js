@@ -4056,43 +4056,48 @@
     makeStaffDeskSet('off_desk_staff_mid', 72, 'mid');
     makeStaffDeskSet('off_desk_staff_pro', 84, 'pro');
 
-    // --- Rank 4〜5 島配置用・横向きスタッフデスク (60x52: 西側に椅子・東端に西向きモニタ) ---
+    // --- Rank 4〜5 島配置用・横向きスタッフデスク (60x64, w=1.25, h=1.333: 正確な1:1ドット比＆南北に長い天板) ---
     function makeSideStaffDeskSet(prefixWest, prefixEast) {
       ['empty', '1', '2', '3'].forEach(tier => {
-        registerCanvasAsset(`${prefixWest}_${tier}`, 60, 52, (g) => {
+        registerCanvasAsset(`${prefixWest}_${tier}`, 60, 64, (g) => {
           const isEmpty = tier === 'empty';
-          // 机下〜東端の接地影
-          g.shadow(16, 40, 42, 4);
-          // 机本体（x=16..58, y=12..41: 上面 y=14..29 / 南立面 y=30..39）
-          g.roundBox(16, 12, 42, 29, '#94a3b8', '#334155', 2);
-          g.rect(18, 14, 38, 15, '#f8fafc');    // 明るい天板
-          g.hline(18, 28, 38, '#ffffff');       // 天板前エッジハイライト
-          g.rect(18, 29, 38, 2, '#cbd5e1');     // 天板厚み
-          g.rect(18, 31, 38, 8, '#94a3b8');     // 南立面
-          g.rect(20, 32, 18, 6, '#64748b');     // 足元くぼみ
-          g.rect(40, 31, 15, 8, '#cbd5e1');     // 南面袖引出
-          g.hline(40, 35, 15, '#475569');
-          g.rect(45, 32, 5, 1, '#334155');
-          g.rect(45, 36, 5, 1, '#334155');
-          // 中央島セパレータライン（東端スピン）
-          g.rect(55, 12, 3, 27, '#475569');
-          g.vline(56, 13, 25, '#94a3b8');
-          // 天板上の書類＆マグ
-          g.roundBox(22, 17, 11, 8, '#dbeafe', '#3b82f6');
-          g.hline(24, 20, 6, '#60a5fa');
-          if (!isEmpty) g.rect(35, 16, 4, 4, tier === '3' ? '#16a34a' : '#d97706');
-          // 側面モニタ（社員が西から東を向くので画面は西向き・背中が島中央向き）
-          if (tier === '3' || tier === '2') {
-            drawSideMonitorEast(g, 48, 14, 10, !isEmpty);
-            drawSideMonitorEast(g, 48, 24, 8, !isEmpty);
-          } else {
-            drawSideMonitorEast(g, 48, 16, 12, !isEmpty);
+          // 机の南端下ドロップシャドウ（x=24..58）
+          g.shadow(24, 58, 34, 4);
+          // 椅子（西側：着席時は背もたれ端だけ自然に見せる）
+          g.roundBox(5, 22, 14, 18, '#475569', '#1e293b', 1);
+          g.rect(7, 24, 4, 14, '#334155');
+          g.rect(11, 24, 6, 14, isEmpty ? '#64748b' : '#475569');
+          // 机本体（x=24..58 = 34px幅, y=6..58 = 52px高: 上面 y=8..47 [40px南北高!], 南端立面 y=48..57 [10px]）
+          g.roundBox(24, 6, 34, 53, '#94a3b8', '#334155', 2);
+          g.rect(26, 8, 30, 39, '#f8fafc');     // 明るい天板（南北にしっかり長い 30x39！）
+          g.hline(26, 46, 30, '#ffffff');       // 天板南端リップ光沢
+          g.rect(26, 47, 30, 2, '#cbd5e1');     // 天板厚み
+          g.rect(26, 49, 30, 8, '#94a3b8');     // 南側エンドパネル立面
+          g.rect(30, 50, 14, 6, '#64748b');     // 足元くぼみ陰影
+          g.rect(45, 49, 10, 8, '#cbd5e1');     // 右奥袖サイドパネル
+          g.hline(45, 53, 10, '#475569');
+          g.rect(48, 50, 4, 1, '#334155');
+          g.rect(48, 54, 4, 1, '#334155');
+          // 島中央パーティション・ケーブルスピン（東端）
+          g.rect(55, 6, 3, 51, '#475569');
+          g.vline(56, 7, 49, '#94a3b8');
+          // 天板レイアウト：西側にキーボード・書類マット、東側に縦並びモニタ
+          g.roundBox(29, 21, 9, 17, '#e2e8f0', '#94a3b8', 1); // キーボード＆リストレスト
+          g.vline(32, 23, 13, '#64748b');
+          g.vline(35, 23, 13, '#64748b');
+          g.roundBox(28, 10, 13, 9, '#dbeafe', '#3b82f6');    // 北側図面
+          g.hline(30, 13, 8, '#60a5fa');
+          g.hline(30, 16, 6, '#93c5fd');
+          if (!isEmpty) {
+            g.rect(30, 40, 5, 4, tier === '3' ? '#16a34a' : '#d97706'); // マグ／ミニ観葉
+            if (tier === '3') g.px(32, 39, '#4ade80');
           }
-          // 椅子（空席時のみ西側に背もたれ＋座面を明示、着席時は社員の足元と重ならないよう控えめ）
-          if (isEmpty) {
-            g.roundBox(4, 19, 13, 14, '#64748b', '#1e293b', 1);
-            g.rect(6, 21, 5, 10, '#475569');
-            g.rect(11, 21, 5, 10, '#94a3b8');
+          // 側面モニタ（社員が西から東を向くので画面光が西・背中が東の島中央向き）
+          if (tier === '3' || tier === '2') {
+            drawSideMonitorEast(g, 47, 11, 16, !isEmpty);
+            drawSideMonitorEast(g, 47, 29, 15, !isEmpty);
+          } else {
+            drawSideMonitorEast(g, 47, 19, 20, !isEmpty);
           }
         });
         registerMirroredX(`${prefixEast}_${tier}`, `${prefixWest}_${tier}`);

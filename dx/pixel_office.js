@@ -205,9 +205,9 @@
       },
       trophySpot: { c: 5.78, w: 0.52 },
       staffSlots: [
-        { c: 1.98, r: 3.84, w: 1.28, h: 1.12, sprPrefix: 'off_desk_staff_v_west', facing: 'east', seatFrac: 0.16, deskFrac: 0.62 },
-        { c: 3.19, r: 3.84, w: 1.28, h: 1.12, sprPrefix: 'off_desk_staff_v_east', facing: 'west', seatFrac: 0.84, deskFrac: 0.38 },
-        { c: 5.56, r: 3.84, w: 1.28, h: 1.12, sprPrefix: 'off_desk_staff_v_east', facing: 'west', seatFrac: 0.84, deskFrac: 0.38 }
+        { c: 1.94, r: 3.66, w: 1.25, h: 1.333, sprPrefix: 'off_desk_staff_v_west', facing: 'east', seatFrac: 0.20, deskFrac: 0.68 },
+        { c: 3.11, r: 3.66, w: 1.25, h: 1.333, sprPrefix: 'off_desk_staff_v_east', facing: 'west', seatFrac: 0.80, deskFrac: 0.32 },
+        { c: 5.56, r: 3.66, w: 1.25, h: 1.333, sprPrefix: 'off_desk_staff_v_east', facing: 'west', seatFrac: 0.80, deskFrac: 0.32 }
       ],
       props: [
         { spr: 'furn_rug_foyer', c: 1.10, r: 7.0, w: 1.0, h: 0.94, isRug: true },
@@ -274,10 +274,10 @@
       },
       trophySpot: { c: 6.32, w: 0.72 },
       staffSlots: [
-        { c: 1.72, r: 2.62, w: 1.28, h: 1.12, sprPrefix: 'off_desk_staff_v_west', facing: 'east', seatFrac: 0.16, deskFrac: 0.62 },
-        { c: 2.93, r: 2.62, w: 1.28, h: 1.12, sprPrefix: 'off_desk_staff_v_east', facing: 'west', seatFrac: 0.84, deskFrac: 0.38 },
-        { c: 1.72, r: 3.74, w: 1.28, h: 1.12, sprPrefix: 'off_desk_staff_v_west', facing: 'east', seatFrac: 0.16, deskFrac: 0.62 },
-        { c: 2.93, r: 3.74, w: 1.28, h: 1.12, sprPrefix: 'off_desk_staff_v_east', facing: 'west', seatFrac: 0.84, deskFrac: 0.38 }
+        { c: 1.80, r: 2.34, w: 1.25, h: 1.333, sprPrefix: 'off_desk_staff_v_west', facing: 'east', seatFrac: 0.20, deskFrac: 0.68 },
+        { c: 2.97, r: 2.34, w: 1.25, h: 1.333, sprPrefix: 'off_desk_staff_v_east', facing: 'west', seatFrac: 0.80, deskFrac: 0.32 },
+        { c: 1.80, r: 3.62, w: 1.25, h: 1.333, sprPrefix: 'off_desk_staff_v_west', facing: 'east', seatFrac: 0.20, deskFrac: 0.68 },
+        { c: 2.97, r: 3.62, w: 1.25, h: 1.333, sprPrefix: 'off_desk_staff_v_east', facing: 'west', seatFrac: 0.80, deskFrac: 0.32 }
       ],
       props: [
         { spr: 'furn_rug_foyer', c: 1.10, r: 7.0, w: 1.0, h: 0.94, isRug: true },
@@ -3302,8 +3302,8 @@
       const seatFrac = slot.seatFrac !== undefined ? slot.seatFrac : 0.5;
       const deskFrac = slot.deskFrac !== undefined ? slot.deskFrac : seatFrac;
       const charX = sDraw.dx + dw * seatFrac - cs * 0.5;
-      const charY = isSideFacing ? (sDraw.dy - Math.round(cs * 0.08)) : (sDraw.dy - Math.round(cs * 0.34));
-      addNavObstacle(sDraw.vis, 0.22, isSideFacing ? 0.06 : 0.12);
+      const charY = isSideFacing ? (sDraw.dy + dh * 0.10) : (sDraw.dy - Math.round(cs * 0.34));
+      addNavObstacle(sDraw.vis, 0.22, isSideFacing ? 0.04 : 0.12);
       if (isSideFacing && staff) {
         addNavObstacle({
           x: charX + cs * 0.18,
@@ -3324,6 +3324,8 @@
             const charPrefix = aptSpr || SKILL_TO_STAFF_SPR[mainSkill] || 'staff_design';
             const frame = ((tick + i) % 3 === 0) ? 1 : 0;
             if (isSideFacing) {
+              // 横向き島デスクは背もたれ入り机を先に描き、その上に社員を描いて座っている見え方に
+              global.PixelAssets.drawSprite(ctx, deskSprId, sDraw.dx, sDraw.dy, dw, dh);
               const dirKey = slot.facing === 'east' ? 'right' : 'left';
               const sideSpr = global.PixelAssets.getSprite(`${charPrefix}_${dirKey}_0`)
                 ? `${charPrefix}_${dirKey}_0`
@@ -3332,13 +3334,13 @@
               global.PixelAssets.drawSprite(ctx, sideSpr, charX, charY + bobY, cs, cs);
             } else {
               global.PixelAssets.drawSprite(ctx, `${charPrefix}_${frame}`, charX, charY, cs, cs);
+              global.PixelAssets.drawSprite(ctx, deskSprId, sDraw.dx, sDraw.dy, dw, dh);
             }
-            global.PixelAssets.drawSprite(ctx, deskSprId, sDraw.dx, sDraw.dy, dw, dh);
             for (let st = 0; st < starCount; st++) {
               ctx.fillStyle = '#facc15';
               ctx.fillRect(
                 Math.round(sDraw.dx + dw * deskFrac - (starCount * 5) / 2 + st * 5),
-                Math.round(sDraw.dy + dh * (isSideFacing ? 0.69 : 0.72)),
+                Math.round(sDraw.dy + dh * (isSideFacing ? 0.81 : 0.72)),
                 3,
                 3
               );
