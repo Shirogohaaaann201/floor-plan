@@ -121,7 +121,7 @@
       <div class="home-co-header">
         <div class="home-co-top-row">
           <button id="btn-edit-co-name" type="button" class="home-co-name-btn" title="会社名を変更する">
-            <i class="ph-bold ph-buildings" style="font-size:16px; color:#38bdf8; flex-shrink:0;"></i>
+            <i class="ph-bold ph-buildings" style="font-size:16px; color:#0284c7; flex-shrink:0;"></i>
             <span id="home-co-name" class="home-co-name-text">焼飯不動産</span>
             <i class="ph-bold ph-pencil-simple" style="font-size:11px; color:#94a3b8; flex-shrink:0;"></i>
           </button>
@@ -143,7 +143,7 @@
         </div>
         <div class="home-meta-row">
           <div class="home-meta-chip">
-            <i class="ph-bold ph-calendar-blank" style="color:#38bdf8; font-size:12px;"></i>
+            <i class="ph-bold ph-calendar-blank" style="color:#0284c7; font-size:12px;"></i>
             <span id="home-co-calendar">1年目 1月</span>
           </div>
           <div id="home-co-badges" class="home-co-badges-wrap"></div>
@@ -162,7 +162,7 @@
         </button>
         <button id="btn-home-income-card" type="button" class="home-hud-card home-hud-card--income" title="タップで資産・収支の内訳を確認">
           <div class="home-hud-label">
-            <span><i class="ph-bold ph-trend-up" style="color:#34d399; font-size:11px;"></i> 月間収支</span>
+            <span><i class="ph-bold ph-trend-up" style="color:#047857; font-size:11px;"></i> 月間収支</span>
             <span class="home-hud-info-icon"><i class="ph-bold ph-info"></i> 内訳</span>
           </div>
           <div id="home-co-income" class="home-hud-val" style="color:var(--c-emerald);">+0.0<span class="stat-unit">万/月</span></div>
@@ -183,7 +183,7 @@
       </div>
 
       <div class="home-pc-guide-card">
-        <div class="home-pc-guide-title"><i class="ph-bold ph-buildings" style="color:#38bdf8;"></i> オフィス内のメニュー</div>
+        <div class="home-pc-guide-title"><i class="ph-bold ph-buildings" style="color:#0284c7;"></i> オフィス内のメニュー</div>
         <ul class="home-pc-guide-list">
           <li><strong>受付・来客</strong>：案件探し / 設計再開 / 引渡</li>
           <li><strong>社長机</strong>：会社強化・デッキ・人事・銀行</li>
@@ -206,7 +206,7 @@
   </section>
 
     <!-- 物件詳細モーダル -->
-    <div id="prop-detail-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.85); z-index:150; align-items:center; justify-content:center; padding:12px;">
+    <div id="prop-detail-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:150; align-items:center; justify-content:center; padding:12px;">
       <div class="mission-card" style="position:relative; width:100%; max-width:360px; max-height:92vh; overflow-y:auto; text-align:left; padding:14px;">
         <button id="btn-close-prop-detail" style="position:absolute; top:10px; right:10px; padding:8px; background:none; border:none; color:var(--c-text2); font-size:20px; cursor:pointer;"><i class="ph-bold ph-x"></i></button>
         <div class="mission-card-title" style="margin-bottom:8px; padding-right:28px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -220,7 +220,7 @@
         <div style="background:var(--c-surface2); padding:10px 12px; border-radius:8px; margin-bottom:10px;">
           <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
             <div id="pd-canvas-wrapper" style="position:relative; flex-shrink:0; cursor:pointer;" title="タップで拡大表示">
-              <canvas id="pd-canvas" width="104" height="104" style="background:#1e293b; border-radius:6px; display:block; border:1px solid rgba(255,255,255,0.15); box-shadow:0 2px 6px rgba(0,0,0,0.3);"></canvas>
+              <canvas id="pd-canvas" width="104" height="104" style="background:#e2edf6; border-radius:6px; display:block; border:1.5px solid #cbd5e1; box-shadow:0 2px 6px rgba(0,0,0,0.3);"></canvas>
               <div style="position:absolute; bottom:3px; right:3px; background:rgba(15,23,42,0.85); color:#cbd5e1; font-size:9px; font-weight:bold; padding:1px 5px; border-radius:4px; pointer-events:none; display:flex; align-items:center; gap:2px; border:1px solid rgba(255,255,255,0.2);">
                 <i class="ph-bold ph-magnifying-glass-plus"></i> 拡大
               </div>
@@ -236,23 +236,23 @@
           </div>
 
           <!-- 月次キャッシュフロー -->
-          <div style="border-top:1px solid rgba(255,255,255,0.08); border-bottom:1px solid rgba(255,255,255,0.08); padding:8px 0; margin-bottom:8px;">
+          <div style="border-top:1px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:8px 0; margin-bottom:8px;">
             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; text-align:center;">
-              <div style="background:rgba(15,23,42,0.45); padding:5px 4px; border-radius:5px;">
+              <div style="background:#f3efe3; padding:5px 4px; border-radius:5px;">
                 <div style="font-size:9.5px; color:var(--c-text2);">家賃</div>
                 <div style="font-weight:bold; font-size:13px; color:var(--c-emerald);" id="pd-rent">0.0万</div>
               </div>
-              <div onclick="togglePdBreakdown('maint')" style="background:rgba(15,23,42,0.45); padding:5px 4px; border-radius:5px; cursor:pointer;" title="タップで維持費の内訳を表示">
+              <div onclick="togglePdBreakdown('maint')" style="background:#f3efe3; padding:5px 4px; border-radius:5px; cursor:pointer;" title="タップで維持費の内訳を表示">
                 <div style="font-size:9.5px; color:var(--c-text2); display:flex; align-items:center; justify-content:center; gap:2px;">維持費 <i class="ph-bold ph-info" style="font-size:9.5px; color:#94a3b8;"></i></div>
                 <div style="font-weight:bold; font-size:13px; color:var(--c-rose);" id="pd-maint">-0.0万</div>
               </div>
-              <div style="background:rgba(15,23,42,0.45); padding:5px 4px; border-radius:5px;">
+              <div style="background:#f3efe3; padding:5px 4px; border-radius:5px;">
                 <div style="font-size:9.5px; color:var(--c-text2);">実質月収</div>
                 <div style="font-weight:900; font-size:13px;" id="pd-monthly-net">+0.0万</div>
               </div>
             </div>
-            <div id="pd-next-rent-row" style="display:none; font-size:10.5px; color:#38bdf8; font-weight:bold; text-align:center; margin-top:5px;"></div>
-            <div id="pd-maint-breakdown" style="display:none; font-size:10.5px; color:#e2e8f0; background:rgba(15,23,42,0.75); border:1px solid rgba(248,113,113,0.35); border-radius:6px; padding:6px 8px; margin-top:6px; line-height:1.45;"></div>
+            <div id="pd-next-rent-row" style="display:none; font-size:10.5px; color:#0284c7; font-weight:bold; text-align:center; margin-top:5px;"></div>
+            <div id="pd-maint-breakdown" style="display:none; font-size:10.5px; color:#1e293b; background:#f3efe3; border:1px solid rgba(248,113,113,0.35); border-radius:6px; padding:6px 8px; margin-top:6px; line-height:1.45;"></div>
           </div>
 
           <!-- 満足度 -->
@@ -268,14 +268,14 @@
               <div style="font-weight:bold; font-size:13px; color:var(--c-text);" id="pd-sat-val">80%</div>
             </div>
           </div>
-          <div style="display:none; font-size:10px; color:#cbd5e1; background:rgba(15,23,42,0.75); border:1px solid rgba(255,255,255,0.12); border-radius:5px; padding:6px 8px; margin-top:6px; line-height:1.4;" id="pd-sat-breakdown"></div>
+          <div style="display:none; font-size:10px; color:#475569; background:#f3efe3; border:1.5px solid #cbd5e1; border-radius:5px; padding:6px 8px; margin-top:6px; line-height:1.4;" id="pd-sat-breakdown"></div>
         </div>
 
         <!-- 2. 通算収支・売却査定パネル -->
         <div id="pd-cost-roi-box" style="background:var(--c-surface2); border:1px solid rgba(56,189,248,0.22); padding:10px 12px; border-radius:8px; margin-bottom:10px; font-size:11px;">
           <div style="font-weight:bold; color:#93c5fd; margin-bottom:6px; display:flex; align-items:center; justify-content:space-between;">
             <span>📊 通算収支 <span style="font-size:9.5px; font-weight:normal; color:var(--c-text2);">(項目タップで内訳)</span></span>
-            <span id="pd-roi-badge" style="font-size:10px; padding:1px 6px; border-radius:4px; background:rgba(56,189,248,0.15); color:#38bdf8;">実質回収 0%</span>
+            <span id="pd-roi-badge" style="font-size:10px; padding:1px 6px; border-radius:4px; background:#e0f2fe; color:#0284c7;">実質回収 0%</span>
           </div>
           <div onclick="togglePdBreakdown('cost')" style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:3px; cursor:pointer; padding:2px 4px; border-radius:4px;" title="タップで建築費の内訳を表示">
             <span style="color:var(--c-text2); display:inline-flex; align-items:center; gap:3px;">建築費 <i class="ph-bold ph-info" style="font-size:11px; color:#64748b;"></i></span>
@@ -289,15 +289,15 @@
             <span style="color:var(--c-text2);">維持費累計</span>
             <strong id="pd-paid-maint" class="font-num" style="color:var(--c-rose); font-size:12.5px;">-0.0万</strong>
           </div>
-          <div onclick="togglePdBreakdown('val')" style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; padding:3px 4px; border-top:1px dashed rgba(255,255,255,0.1); cursor:pointer; border-radius:4px;" title="タップで査定額の内訳を表示">
-            <span style="color:var(--c-text2); display:inline-flex; align-items:center; gap:3px;">現在売価 <span id="pd-val-tag" style="font-size:9.5px;"></span> <i class="ph-bold ph-info" style="font-size:11px; color:#38bdf8;"></i></span>
+          <div onclick="togglePdBreakdown('val')" style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; padding:3px 4px; border-top:1px dashed #cbd5e1; cursor:pointer; border-radius:4px;" title="タップで査定額の内訳を表示">
+            <span style="color:var(--c-text2); display:inline-flex; align-items:center; gap:3px;">現在売価 <span id="pd-val-tag" style="font-size:9.5px;"></span> <i class="ph-bold ph-info" style="font-size:11px; color:#0284c7;"></i></span>
             <strong id="pd-cur-resale" class="font-num" style="color:#fbbf24; font-size:12.5px;">0.0万</strong>
           </div>
-          <div onclick="togglePdBreakdown('val')" style="display:flex; justify-content:space-between; align-items:baseline; background:rgba(15,23,42,0.55); padding:5px 8px; border-radius:5px; cursor:pointer;" title="タップで売却損益の内訳を表示">
-            <span style="color:#cbd5e1; font-size:10.5px; font-weight:bold;">売却時 通算損益</span>
+          <div onclick="togglePdBreakdown('val')" style="display:flex; justify-content:space-between; align-items:baseline; background:#f3efe3; padding:5px 8px; border-radius:5px; cursor:pointer;" title="タップで売却損益の内訳を表示">
+            <span style="color:#475569; font-size:10.5px; font-weight:bold;">売却時 通算損益</span>
             <strong id="pd-net-profit" class="font-num" style="font-size:13px; color:var(--c-emerald);">+0.0万</strong>
           </div>
-          <div id="pd-breakdown-drawer" style="display:none; margin-top:6px; padding:7px 9px; background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.35); border-radius:6px; font-size:10.5px; color:#e2e8f0; line-height:1.5;"></div>
+          <div id="pd-breakdown-drawer" style="display:none; margin-top:6px; padding:7px 9px; background:#f3efe3; border:1px solid rgba(56,189,248,0.35); border-radius:6px; font-size:10.5px; color:#1e293b; line-height:1.5;"></div>
         </div>
 
         <!-- 3. リスク・劣化・担保評価 -->
@@ -314,7 +314,7 @@
           </div>
           <div style="background:var(--c-surface2); padding:7px 4px; border-radius:6px; text-align:center;">
             <div style="font-size:9.5px; color:var(--c-text2);">融資担保</div>
-            <div style="font-weight:bold; color:#38bdf8; font-size:13.5px; margin-top:1px;" id="pd-collateral">+0.0万</div>
+            <div style="font-weight:bold; color:#0284c7; font-size:13.5px; margin-top:1px;" id="pd-collateral">+0.0万</div>
             <div style="font-size:9px; color:#94a3b8; margin-top:1px;" id="pd-collateral-sub">売価×2.0</div>
           </div>
         </div>
@@ -331,7 +331,7 @@
     </div>
 
     <!-- 間取り図拡大鑑賞モーダル -->
-    <div id="plan-viewer-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.92); z-index:200; align-items:center; justify-content:center; padding:16px;">
+    <div id="plan-viewer-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:200; align-items:center; justify-content:center; padding:16px;">
       <div class="mission-card" style="position:relative; width:100%; max-width:340px; text-align:center;">
         <button id="btn-close-plan-viewer" style="position:absolute; top:12px; right:12px; padding:8px; background:none; border:none; color:var(--c-text2); font-size:22px; cursor:pointer;"><i class="ph-bold ph-x"></i></button>
         <div class="mission-card-title" id="pv-title" style="margin-bottom:10px; font-size:14px; text-align:left;">
@@ -344,7 +344,7 @@
           <button type="button" class="plan-view-btn" data-plan-view="blueprint">図面</button>
         </div>
 
-        <div style="background:#1e293b; border-radius:8px; padding:8px; display:inline-block; border:1px solid rgba(255,255,255,0.15); box-shadow:0 4px 12px rgba(0,0,0,0.4); margin-bottom:12px;">
+        <div style="background:#e2edf6; border-radius:8px; padding:8px; display:inline-block; border:1.5px solid #cbd5e1; box-shadow:0 4px 12px rgba(0,0,0,0.4); margin-bottom:12px;">
           <canvas id="pv-canvas" width="280" height="280" style="display:block; margin:0 auto; border-radius:4px; max-width:100%; height:auto;"></canvas>
         </div>
 
@@ -362,11 +362,11 @@
     </div>
 
     <!-- 会社強化・オフィス設備モーダル -->
-    <div id="company-upgrade-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:220; align-items:center; justify-content:center; padding:16px;">
-      <div class="mission-card" style="position:relative; width:100%; max-width:440px; max-height:88vh; display:flex; flex-direction:column; text-align:left; box-shadow:0 12px 35px rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.15); padding:16px; box-sizing:border-box;">
+    <div id="company-upgrade-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:220; align-items:center; justify-content:center; padding:16px;">
+      <div class="mission-card" style="position:relative; width:100%; max-width:440px; max-height:88vh; display:flex; flex-direction:column; text-align:left; box-shadow:0 12px 35px rgba(0,0,0,0.5); border:1.5px solid #cbd5e1; padding:16px; box-sizing:border-box;">
         
         <!-- Header -->
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #cbd5e1; padding-bottom:10px; margin-bottom:10px;">
           <div>
             <div style="font-size:16px; font-weight:bold; color:var(--c-text); display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span style="display:inline-flex; align-items:center; gap:6px;"><i class="ph-fill ph-buildings" style="color:var(--c-amber);"></i> オフィス</span>
@@ -406,17 +406,17 @@
           <!-- Section A: 会社規模・各種強化 -->
           <div id="upg-view-company">
             <!-- 1. 本社オフィス・会社規模 (タウンホール) -->
-            <div id="upg-card-office" class="upgrade-card" style="background:var(--c-surface2); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px; margin-bottom:10px;"></div>
+            <div id="upg-card-office" class="upgrade-card" style="background:var(--c-surface2); border:1.5px solid #cbd5e1; border-radius:8px; padding:12px; margin-bottom:10px;"></div>
             <!-- 2. 執務デスク増設 (スタッフ枠) -->
-            <div id="upg-card-desks" class="upgrade-card" style="background:var(--c-surface2); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px; margin-bottom:10px;"></div>
+            <div id="upg-card-desks" class="upgrade-card" style="background:var(--c-surface2); border:1.5px solid #cbd5e1; border-radius:8px; padding:12px; margin-bottom:10px;"></div>
             <!-- 3. 管理システム導入 (管理枠) -->
-            <div id="upg-card-capacity" class="upgrade-card" style="background:var(--c-surface2); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px; margin-bottom:10px;"></div>
+            <div id="upg-card-capacity" class="upgrade-card" style="background:var(--c-surface2); border:1.5px solid #cbd5e1; border-radius:8px; padding:12px; margin-bottom:10px;"></div>
             <!-- 4. 営業力強化 -->
-            <div id="upg-card-sales" class="upgrade-card" style="background:var(--c-surface2); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px; margin-bottom:10px;"></div>
+            <div id="upg-card-sales" class="upgrade-card" style="background:var(--c-surface2); border:1.5px solid #cbd5e1; border-radius:8px; padding:12px; margin-bottom:10px;"></div>
             <!-- 5. ブランド知名度 -->
-            <div id="upg-card-brand" class="upgrade-card" style="background:var(--c-surface2); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px; margin-bottom:10px;"></div>
+            <div id="upg-card-brand" class="upgrade-card" style="background:var(--c-surface2); border:1.5px solid #cbd5e1; border-radius:8px; padding:12px; margin-bottom:10px;"></div>
             <!-- 6. 設備投資 -->
-            <div id="upg-card-features" class="upgrade-card" style="background:var(--c-surface2); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px; margin-bottom:10px;"></div>
+            <div id="upg-card-features" class="upgrade-card" style="background:var(--c-surface2); border:1.5px solid #cbd5e1; border-radius:8px; padding:12px; margin-bottom:10px;"></div>
           </div>
           <!-- Section D: デッキ編成・技術開発 -->
           <div id="upg-view-deck" style="display:none;">
@@ -425,7 +425,7 @@
           <!-- Section B: スタッフ雇用 -->
           <div id="upg-view-staff" style="display:none;">
             <!-- 雇用ステータス -->
-            <div id="upg-staff-status-box" style="background:#1e293b; border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px 12px; margin-bottom:12px;"></div>
+            <div id="upg-staff-status-box" style="background:#e2edf6; border:1.5px solid #cbd5e1; border-radius:8px; padding:10px 12px; margin-bottom:12px;"></div>
             <!-- 雇用中スタッフ -->
             <div style="font-size:12px; font-weight:bold; color:var(--c-amber-lt); margin-bottom:6px; display:flex; align-items:center; gap:4px;">
               <i class="ph-bold ph-identification-card"></i> 在籍
@@ -447,8 +447,8 @@
     </div>
 
     <!-- 月次決算報告モーダル (脱alert) -->
-    <div id="month-end-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:250; align-items:center; justify-content:center; padding:16px;">
-      <div class="mission-card" style="position:relative; width:100%; max-width:330px; text-align:left; box-shadow:0 12px 30px rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.15);">
+    <div id="month-end-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:250; align-items:center; justify-content:center; padding:16px;">
+      <div class="mission-card" style="position:relative; width:100%; max-width:330px; text-align:left; box-shadow:0 12px 30px rgba(0,0,0,0.5); border:1.5px solid #cbd5e1;">
         
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
           <div class="mission-card-title" style="margin-bottom:0; font-size:15px;">
@@ -463,7 +463,7 @@
         </div>
 
         <!-- 収支ボックス -->
-        <div style="background:var(--c-surface2); padding:12px 14px; border-radius:8px; margin-bottom:12px; border:1px solid rgba(255,255,255,0.06);">
+        <div style="background:var(--c-surface2); padding:12px 14px; border-radius:8px; margin-bottom:12px; border:1.5px solid #cbd5e1;">
           <div style="font-size:11px; color:var(--c-text2); margin-bottom:4px;">今月の収支</div>
           <div style="display:flex; align-items:baseline; justify-content:space-between;">
             <div>
@@ -472,30 +472,30 @@
             </div>
             <span style="font-size:11px; color:var(--c-text2);" id="mem-prop-count">稼働: 1棟</span>
           </div>
-          <div id="mem-reward-breakdown" style="display:none; font-size:11px; color:#cbd5e1; border-top:1px dashed rgba(255,255,255,0.1); margin-top:8px; padding-top:6px; justify-content:space-between;">
+          <div id="mem-reward-breakdown" style="display:none; font-size:11px; color:#475569; border-top:1px dashed #cbd5e1; margin-top:8px; padding-top:6px; justify-content:space-between;">
             <span>完工・設計報酬:</span>
             <strong id="mem-reward" style="color:var(--c-amber-lt);">+0.0万</strong>
           </div>
-          <div id="mem-salary-breakdown" style="display:none; font-size:11px; color:#94a3b8; border-top:1px dashed rgba(255,255,255,0.1); margin-top:8px; padding-top:6px; justify-content:space-between;">
+          <div id="mem-salary-breakdown" style="display:none; font-size:11px; color:#94a3b8; border-top:1px dashed #cbd5e1; margin-top:8px; padding-top:6px; justify-content:space-between;">
             <span>家賃: <strong id="mem-raw-income" style="color:var(--c-emerald);">+0.0万</strong></span>
             <span>人件費・求人費: <strong id="mem-salaries" style="color:var(--c-rose);">-0.0万</strong></span>
           </div>
-          <div id="mem-loan-breakdown" style="display:none; font-size:11px; color:#94a3b8; border-top:1px dashed rgba(255,255,255,0.1); margin-top:6px; padding-top:6px; justify-content:space-between;">
+          <div id="mem-loan-breakdown" style="display:none; font-size:11px; color:#94a3b8; border-top:1px dashed #cbd5e1; margin-top:6px; padding-top:6px; justify-content:space-between;">
             <span>借入返済(元利): <strong id="mem-loan-pay" style="color:var(--c-rose);">-0.0万</strong></span>
-            <span>残債: <strong id="mem-debt-rem" style="color:#fde047;">0.0万</strong></span>
+            <span>残債: <strong id="mem-debt-rem" style="color:#b45309;">0.0万</strong></span>
           </div>
         </div>
 
         <!-- 緊急融資・資金ショート通知 -->
         <div id="mem-overdraft-box" style="display:none; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.4); border-radius:8px; padding:10px 12px; margin-bottom:12px;">
-          <div style="color:#fcd34d; font-size:11px; font-weight:bold; display:flex; align-items:center; gap:4px; margin-bottom:4px;">
+          <div style="color:#92400e; font-size:11px; font-weight:bold; display:flex; align-items:center; gap:4px; margin-bottom:4px;">
             <i class="ph-bold ph-bank"></i> 銀行からの緊急つなぎ融資
           </div>
           <div style="color:#fef3c7; font-size:11px; line-height:1.5;" id="mem-overdraft-text"></div>
         </div>
 
         <!-- トラブル・入退去アラート -->
-        <div id="mem-trouble-box" style="display:none; background:#450a0a; border:1px solid #f87171; border-radius:8px; padding:10px 12px; margin-bottom:14px;">
+        <div id="mem-trouble-box" style="display:none; background:#fff1f2; border:1px solid #f87171; border-radius:8px; padding:10px 12px; margin-bottom:14px;">
           <div id="mem-trouble-title" style="color:#fca5a5; font-size:11px; font-weight:bold; display:flex; align-items:center; gap:4px; margin-bottom:4px;">
             <i class="ph-bold ph-warning"></i> 空室トラブル発生！
           </div>
@@ -513,9 +513,9 @@
     </div>
 
     <!-- 年末スタッフ昇給交渉＆スキル成長モーダル -->
-    <div id="salary-negotiation-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.92); z-index:265; align-items:center; justify-content:center; padding:16px;">
+    <div id="salary-negotiation-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:265; align-items:center; justify-content:center; padding:16px;">
       <div class="mission-card" style="position:relative; width:100%; max-width:390px; max-height:88vh; display:flex; flex-direction:column; text-align:left; box-shadow:0 12px 35px rgba(0,0,0,0.6); border:1.5px solid rgba(245,158,11,0.45); padding:16px; box-sizing:border-box;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #cbd5e1; padding-bottom:10px; margin-bottom:10px;">
           <div>
             <div style="font-size:15px; font-weight:bold; color:var(--c-amber-lt); display:flex; align-items:center; gap:6px;">
               <i class="ph-fill ph-handshake" style="color:var(--c-amber);"></i> 年末・スタッフ契約更改（昇給交渉）
@@ -525,7 +525,7 @@
             </div>
           </div>
         </div>
-        <div style="font-size:10.5px; color:#cbd5e1; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.28); border-radius:6px; padding:7px 9px; margin-bottom:10px; line-height:1.45;">
+        <div style="font-size:10.5px; color:#475569; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.28); border-radius:6px; padding:7px 9px; margin-bottom:10px; line-height:1.45;">
           💡 <strong>昇給承認:</strong> 契約継続＋<strong>10%で既存スキル成長 / 5%で新スキル開眼！</strong><br>
           ⚠️ <strong>据え置き(拒否):</strong> 給与維持ですが、<strong>40%（連続拒否で80%）の確率で退職</strong>します。
         </div>
@@ -537,14 +537,14 @@
     </div>
 
     <!-- 月送り確認モーダル -->
-    <div id="confirm-skip-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.85); z-index:240; align-items:center; justify-content:center; padding:16px;">
+    <div id="confirm-skip-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:240; align-items:center; justify-content:center; padding:16px;">
       <div class="mission-card" style="position:relative; width:100%; max-width:340px; text-align:center;">
         <button id="btn-skip-close" style="position:absolute; top:12px; right:12px; padding:8px; background:none; border:none; color:var(--c-text2); font-size:22px; cursor:pointer;"><i class="ph-bold ph-x"></i></button>
         <div style="font-size:28px; margin-bottom:4px;">⏳</div>
         <div style="font-size:16px; font-weight:bold; color:var(--c-text); margin-bottom:2px;">時間を進める（月送り）</div>
         <div id="skip-modal-current-date" style="font-size:12px; color:var(--c-amber); font-weight:bold; margin-bottom:12px;">現在：1年目 1月</div>
         
-        <div style="background:var(--c-surface2); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:12px; display:flex; justify-content:space-between; align-items:center;">
+        <div style="background:var(--c-surface2); border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:12px; display:flex; justify-content:space-between; align-items:center;">
           <span style="color:var(--c-text2);">現在の月間見込み収支:</span>
           <span id="skip-modal-net-income" style="font-weight:bold; font-size:13px; color:var(--c-emerald);">+0.0万/月</span>
         </div>
@@ -561,9 +561,9 @@
       </div>
     </div>
     <!-- 会社名設定・変更モーダル -->
-    <div id="company-name-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:260; align-items:center; justify-content:center; padding:16px;">
+    <div id="company-name-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:260; align-items:center; justify-content:center; padding:16px;">
       <div class="mission-card" style="position:relative; width:100%; max-width:340px; text-align:left; border:1.5px solid rgba(56,189,248,0.4); box-shadow:0 12px 35px rgba(0,0,0,0.5);">
-        <div class="mission-card-title" id="co-name-modal-title" style="color:#38bdf8; margin-bottom:6px; display:flex; align-items:center; gap:6px; font-size:16px;">
+        <div class="mission-card-title" id="co-name-modal-title" style="color:#0284c7; margin-bottom:6px; display:flex; align-items:center; gap:6px; font-size:16px;">
           <i class="ph-bold ph-buildings"></i> 会社名の設定
         </div>
         <div id="co-name-modal-desc" style="font-size:11.5px; color:var(--c-text2); margin-bottom:12px; line-height:1.5;">
@@ -581,12 +581,12 @@
     </div>
 
     <!-- チュートリアル導入モーダル（基本のプレイフロー案内） -->
-    <div id="tutorial-intro-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:265; align-items:center; justify-content:center; padding:16px;">
+    <div id="tutorial-intro-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:265; align-items:center; justify-content:center; padding:16px;">
       <div class="mission-card" style="position:relative; width:100%; max-width:360px; max-height:88vh; overflow-y:auto; text-align:left; border:1.5px solid rgba(251,191,36,0.5); box-shadow:0 12px 35px rgba(0,0,0,0.55); padding:16px; box-sizing:border-box;">
         <div class="mission-card-title" style="color:var(--c-amber-lt); margin-bottom:8px; display:flex; align-items:center; gap:6px; font-size:16px;">
           <i class="ph-bold ph-compass"></i> <span id="tut-intro-title">基本の遊び方</span>
         </div>
-        <div id="tut-intro-lead" style="font-size:12px; color:#e2e8f0; margin-bottom:12px; line-height:1.55;">
+        <div id="tut-intro-lead" style="font-size:12px; color:#1e293b; margin-bottom:12px; line-height:1.55;">
           作った間取りを賃貸物件として貸し出し、毎月の家賃収入で会社を大きくするゲームです。
         </div>
         <div class="tut-flow-list">
@@ -607,7 +607,7 @@
             <div><strong>月を進めて稼ぐ</strong><span>家賃で資金を増やし、会社や手札を強化</span></div>
           </div>
         </div>
-        <div id="tut-intro-note" style="font-size:11px; color:#bae6fd; background:rgba(14,116,144,0.22); border:1px solid rgba(56,189,248,0.3); border-radius:6px; padding:7px 9px; margin-bottom:14px; line-height:1.45;">
+        <div id="tut-intro-note" style="font-size:11px; color:#0c4a6e; background:#e0f2fe; border:1px solid rgba(56,189,248,0.3); border-radius:6px; padding:7px 9px; margin-bottom:14px; line-height:1.45;">
           まずは固定の1Kを1棟組んで、建築費や家賃の目安・基本操作を体験しよう！
         </div>
         <div style="display:flex; gap:8px;">
@@ -619,7 +619,7 @@
       </div>
     </div>
     <!-- 管理戸数上限アラートモーダル -->
-    <div id="capacity-alert-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:250; align-items:center; justify-content:center; padding:16px;">
+    <div id="capacity-alert-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:250; align-items:center; justify-content:center; padding:16px;">
       <div class="mission-card" style="position:relative; width:100%; max-width:340px; text-align:left; border:1.5px solid rgba(244,63,94,0.4); box-shadow:0 12px 35px rgba(0,0,0,0.5);">
         <button id="btn-close-capacity-alert" style="position:absolute; top:12px; right:12px; padding:8px; background:none; border:none; color:var(--c-text2); font-size:22px; cursor:pointer;"><i class="ph-bold ph-x"></i></button>
         <div class="mission-card-title" style="color:var(--c-rose); margin-bottom:12px; display:flex; align-items:center; gap:6px;">
@@ -631,7 +631,7 @@
             <span style="font-size:12px; color:var(--c-text2);">現在の管理戸数:</span>
             <span id="cap-alert-count" style="font-size:15px; font-weight:bold; color:var(--c-rose);">4 / 4棟 (満杯)</span>
           </div>
-          <div style="font-size:11px; color:#cbd5e1; line-height:1.5;">
+          <div style="font-size:11px; color:#475569; line-height:1.5;">
             会社の管理キャパシティが上限に達しています。これ以上新しい物件を保有できません。
           </div>
         </div>
@@ -655,7 +655,7 @@
     </div>
 
     <!-- 倒産・ゲームオーバーモーダル -->
-    <div id="gameover-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.95); z-index:300; align-items:center; justify-content:center; padding:16px;">
+    <div id="gameover-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:300; align-items:center; justify-content:center; padding:16px;">
       <div class="mission-card" style="position:relative; width:100%; max-width:360px; text-align:center; border:2px solid #f43f5e; box-shadow:0 15px 40px rgba(244,63,94,0.35); padding:20px;">
         <div style="font-size:40px; margin-bottom:6px;">📉</div>
         <div style="font-size:18px; font-weight:900; color:#f43f5e; letter-spacing:1px; margin-bottom:4px;">経営破綻（倒産）</div>
@@ -665,8 +665,8 @@
           運転資金および銀行の融資限度額が枯渇し、これ以上の物件建築・事業継続が不可能となりました。
         </div>
 
-        <div style="background:var(--c-surface2); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px; margin-bottom:16px; text-align:left; font-size:12px;">
-          <div style="font-size:11px; color:var(--c-text2); font-weight:bold; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:4px;">📊 最終経営レコード</div>
+        <div style="background:var(--c-surface2); border:1.5px solid #cbd5e1; border-radius:8px; padding:12px; margin-bottom:16px; text-align:left; font-size:12px;">
+          <div style="font-size:11px; color:var(--c-text2); font-weight:bold; margin-bottom:8px; border-bottom:1px solid #cbd5e1; padding-bottom:4px;">📊 最終経営レコード</div>
           <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
             <span style="color:var(--c-text2);">営業期間:</span>
             <strong id="go-months" style="color:var(--c-text);">全 1 ヶ月</strong>
@@ -741,7 +741,7 @@
     </div>
 
     <!-- データ初期化確認モーダル -->
-    <div id="reset-confirm-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.9); z-index:330; align-items:center; justify-content:center; padding:16px;">
+    <div id="reset-confirm-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:330; align-items:center; justify-content:center; padding:16px;">
       <div class="mission-card" style="position:relative; width:100%; max-width:340px; text-align:left; border:1.5px solid rgba(244,63,94,0.45); box-shadow:0 12px 35px rgba(0,0,0,0.5);">
         <button id="btn-close-reset-confirm" type="button" style="position:absolute; top:12px; right:12px; padding:8px; background:none; border:none; color:var(--c-text2); font-size:20px; cursor:pointer;"><i class="ph-bold ph-x"></i></button>
         <div class="mission-card-title" style="color:var(--c-rose); margin-bottom:10px; display:flex; align-items:center; gap:6px;">
@@ -759,23 +759,23 @@
     </div>
 
     <!-- エンディング（本社自社ビル到達・表彰状）モーダル -->
-    <div id="modal-ending" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.94); z-index:320; align-items:center; justify-content:center; padding:16px;">
+    <div id="modal-ending" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:320; align-items:center; justify-content:center; padding:16px;">
       <canvas id="ending-confetti-canvas" style="position:absolute; inset:0; pointer-events:none; z-index:1; width:100%; height:100%;"></canvas>
       <div class="mission-card" style="position:relative; z-index:2; width:100%; max-width:390px; max-height:90vh; overflow-y:auto; -webkit-overflow-scrolling:touch; text-align:center; border:2.5px solid #f59e0b; background:linear-gradient(180deg, #1e293b 0%, #0f172a 100%); box-shadow:0 15px 45px rgba(245,158,11,0.35); padding:22px 18px; box-sizing:border-box;">
         <button id="btn-close-ending-top" type="button" style="position:absolute; top:8px; right:10px; background:none; border:none; color:var(--c-text2); font-size:22px; cursor:pointer; padding:6px; line-height:1;" title="閉じる"><i class="ph-bold ph-x"></i></button>
         <div style="font-size:42px; line-height:1; margin-bottom:6px;">🏆</div>
         <div style="font-size:11px; font-weight:800; color:#fbbf24; letter-spacing:2px; margin-bottom:2px;">CERTIFICATE OF EXCELLENCE</div>
-        <div style="font-size:19px; font-weight:900; color:#fef08a; letter-spacing:0.5px; margin-bottom:6px;">一流不動産会社認定 表彰状</div>
-        <div id="ending-company-name" style="font-size:15px; font-weight:900; color:#38bdf8; margin-bottom:12px;">焼飯不動産 殿</div>
+        <div style="font-size:19px; font-weight:900; color:#92400e; letter-spacing:0.5px; margin-bottom:6px;">一流不動産会社認定 表彰状</div>
+        <div id="ending-company-name" style="font-size:15px; font-weight:900; color:#0284c7; margin-bottom:12px;">焼飯不動産 殿</div>
 
         <div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); color:#fef3c7; font-size:11.5px; line-height:1.6; padding:10px 12px; border-radius:8px; margin-bottom:14px; text-align:left;">
           おめでとうございます！小さな個人事務所から始まった不動産屋は、立派な本社自社ビルを築き上げ、見事「4大大会 全4冠」を達成して全国屈指の建築・不動産会社へと昇り詰めました！
         </div>
 
-        <div style="background:var(--c-surface2); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:12px; margin-bottom:14px; text-align:left; font-size:12px;">
-          <div style="font-size:11px; color:#fde047; font-weight:bold; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:4px; display:flex; align-items:center; justify-content:space-between; gap:5px;">
+        <div style="background:var(--c-surface2); border:1.5px solid #cbd5e1; border-radius:8px; padding:12px; margin-bottom:14px; text-align:left; font-size:12px;">
+          <div style="font-size:11px; color:#b45309; font-weight:bold; margin-bottom:8px; border-bottom:1px solid #cbd5e1; padding-bottom:4px; display:flex; align-items:center; justify-content:space-between; gap:5px;">
             <span style="display:inline-flex; align-items:center; gap:5px;"><i class="ph-fill ph-buildings"></i> 経営達成レコード</span>
-            <span style="font-size:10px; font-weight:700; color:#34d399;">🏆 4大大会 全4冠制覇</span>
+            <span style="font-size:10px; font-weight:700; color:#047857;">🏆 4大大会 全4冠制覇</span>
           </div>
           <div style="display:flex; justify-content:space-between; margin-bottom:6px; gap:8px;">
             <span style="color:var(--c-text2);">完全制覇達成時期:</span>
@@ -787,7 +787,7 @@
           </div>
           <div style="display:flex; justify-content:space-between; margin-bottom:6px; gap:8px;">
             <span style="color:var(--c-text2);">管理物件数:</span>
-            <strong id="ending-props" style="color:#38bdf8; white-space:nowrap;">0 棟</strong>
+            <strong id="ending-props" style="color:#0284c7; white-space:nowrap;">0 棟</strong>
           </div>
           <div style="display:flex; justify-content:space-between; margin-bottom:6px; gap:8px;">
             <span style="color:var(--c-text2);">累計施工 / 累計家賃:</span>
@@ -804,7 +804,7 @@
             <button id="btn-ending-x-share" type="button" class="btn" style="flex:1; padding:10px 8px; font-size:12px; font-weight:bold; cursor:pointer; background:#020617; color:#f8fafc; border:1px solid #475569; justify-content:center; gap:5px;">
               <span style="font-weight:900; font-size:13px; line-height:1;">𝕏</span> でポスト
             </button>
-            <button id="btn-ending-copy" type="button" class="btn btn-secondary" style="flex:1; padding:10px 8px; font-size:12px; font-weight:bold; cursor:pointer; background:#334155; color:#f8fafc; border:1px solid #64748b; justify-content:center; gap:5px;">
+            <button id="btn-ending-copy" type="button" class="btn btn-secondary" style="flex:1; padding:10px 8px; font-size:12px; font-weight:bold; cursor:pointer; background:#f1f5f9; color:#0f172a; border:1.5px solid #94a3b8; justify-content:center; gap:5px;">
               <i class="ph-bold ph-copy"></i> 結果をコピー
             </button>
           </div>
@@ -816,9 +816,9 @@
     </div>
 
     <!-- 実績・記録帳（コンボ全46種＆家具図鑑全78種）モーダル -->
-    <div id="modal-records" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.9); z-index:280; align-items:center; justify-content:center; padding:14px;">
+    <div id="modal-records" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:280; align-items:center; justify-content:center; padding:14px;">
       <div class="mission-card" style="position:relative; width:100%; max-width:500px; max-height:88vh; display:flex; flex-direction:column; text-align:left; box-shadow:0 12px 35px rgba(0,0,0,0.5); border:1.5px solid rgba(245,158,11,0.35); padding:14px 16px; box-sizing:border-box;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px; margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #cbd5e1; padding-bottom:8px; margin-bottom:8px;">
           <div>
             <div style="font-size:16px; font-weight:bold; color:var(--c-text); display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span style="display:inline-flex; align-items:center; gap:6px;"><i class="ph-fill ph-trophy" style="color:var(--c-amber);"></i> 実績・図鑑</span>
@@ -826,7 +826,7 @@
                 <i class="ph-bold ph-book-open-text"></i> コンボ・記録の仕様
               </button>
             </div>
-            <div id="records-progress-text" style="font-size:11.5px; color:#fde047; font-weight:bold; margin-top:3px;">
+            <div id="records-progress-text" style="font-size:11.5px; color:#b45309; font-weight:bold; margin-top:3px;">
               図鑑収集率: 0 / 46 (0%)
             </div>
           </div>
@@ -844,7 +844,7 @@
 
         <div id="records-furn-cats" class="furn-cat-bar" style="display:none;"></div>
 
-        <div style="background:rgba(0,0,0,0.4); height:7px; border-radius:4px; overflow:hidden; margin-bottom:10px; border:1px solid rgba(255,255,255,0.08); flex-shrink:0;">
+        <div style="background:rgba(0,0,0,0.4); height:7px; border-radius:4px; overflow:hidden; margin-bottom:10px; border:1.5px solid #cbd5e1; flex-shrink:0;">
           <div id="records-progress-bar" style="height:100%; width:0%; background:linear-gradient(90deg, #f59e0b, #10b981); transition:width 0.3s;"></div>
         </div>
 
@@ -883,7 +883,7 @@
           <div id="furn-detail-hint" class="furn-detail-box furn-detail-box--hint"></div>
         </div>
 
-        <div style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="margin-top:10px; padding-top:8px; border-top:1px solid #cbd5e1; display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <span style="font-size:10px; color:var(--c-text2); line-height:1.35;">※「物件を引き渡す」確定時にコンボ・家具が自動登録されます</span>
           <button id="btn-close-records-bottom" class="btn btn-slate" style="padding:6px 14px; font-size:12px; cursor:pointer; flex-shrink:0;">閉じる</button>
         </div>
@@ -891,12 +891,12 @@
     </div>
 
     <!-- 遊び方・攻略Wikiモーダル -->
-    <div id="modal-help" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.9); z-index:315; align-items:center; justify-content:center; padding:16px;">
+    <div id="modal-help" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:315; align-items:center; justify-content:center; padding:16px;">
       <div class="mission-card" style="position:relative; width:100%; max-width:460px; max-height:86vh; display:flex; flex-direction:column; text-align:left; box-shadow:0 12px 35px rgba(0,0,0,0.5); border:1.5px solid rgba(56,189,248,0.4); padding:16px; box-sizing:border-box;">
-        <div style="flex-shrink:0; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px; margin-bottom:10px;">
+        <div style="flex-shrink:0; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #cbd5e1; padding-bottom:10px; margin-bottom:10px;">
           <div>
             <div style="font-size:16px; font-weight:bold; color:var(--c-text); display:flex; align-items:center; gap:6px;">
-              <i class="ph-bold ph-book-open-text" style="color:#38bdf8;"></i> 遊び方・攻略Wiki
+              <i class="ph-bold ph-book-open-text" style="color:#0284c7;"></i> 遊び方・攻略Wiki
             </div>
             <div style="font-size:10.5px; color:var(--c-text2); margin-top:2px;">操作・窓/敷地・デッキ/更新・査定/売却・会社/融資の仕様まとめ</div>
           </div>
@@ -922,7 +922,7 @@
             </button>
 
             <div id="wiki-card-office-map" class="help-wiki-card highlight-amber">
-              <div class="help-wiki-title" style="color:#fbbf24;">
+              <div class="help-wiki-title" style="color:#92400e;">
                 <i class="ph-bold ph-buildings"></i> オフィス画面（ホーム）のタップ先
               </div>
               <div class="help-wiki-body">
@@ -935,7 +935,7 @@
             </div>
 
             <div id="wiki-card-step" class="help-wiki-card highlight-sky">
-              <div class="help-wiki-title" style="color:#38bdf8;">
+              <div class="help-wiki-title" style="color:#0284c7;">
                 <i class="ph-bold ph-cursor-click"></i> 建築の基本ステップ（回転・反転）
               </div>
               <div class="help-wiki-body">
@@ -946,7 +946,7 @@
             </div>
 
             <div id="wiki-card-merge" class="help-wiki-card highlight-emerald">
-              <div class="help-wiki-title" style="color:#34d399;">
+              <div class="help-wiki-title" style="color:#047857;">
                 <i class="ph-bold ph-door"></i> 部屋の合体・LDK表記・自動ドア
               </div>
               <div class="help-wiki-body">
@@ -956,7 +956,7 @@
             </div>
 
             <div id="wiki-card-wall" class="help-wiki-card highlight-rose">
-              <div class="help-wiki-title" style="color:#fb7185;">
+              <div class="help-wiki-title" style="color:#be123c;">
                 <i class="ph-bold ph-prohibit"></i> 赤い壁（耐力壁）と有料撤去
               </div>
               <div class="help-wiki-body">
@@ -966,7 +966,7 @@
             </div>
 
             <div id="wiki-card-path" class="help-wiki-card">
-              <div class="help-wiki-title" style="color:#fbbf24;">
+              <div class="help-wiki-title" style="color:#92400e;">
                 <i class="ph-bold ph-path"></i> 動線（到達不能のダブルペナルティ）
               </div>
               <div class="help-wiki-body">
@@ -978,7 +978,7 @@
           <!-- TAB 2: 敷地・窓・庭 -->
           <div id="help-view-lot" class="help-tab-pane" style="display:none;">
             <div id="wiki-card-window" class="help-wiki-card highlight-sky">
-              <div class="help-wiki-title" style="color:#38bdf8;">
+              <div class="help-wiki-title" style="color:#0284c7;">
                 <i class="ph-bold ph-sun"></i> 窓ができる条件（・南向きLDK）
               </div>
               <div class="help-wiki-body">
@@ -989,7 +989,7 @@
             </div>
 
             <div id="wiki-card-site" class="help-wiki-card highlight-amber">
-              <div class="help-wiki-title" style="color:#fbbf24;">
+              <div class="help-wiki-title" style="color:#92400e;">
                 <i class="ph-bold ph-map-pin"></i> 敷地のルール（白マス・✕マス・隣接）
               </div>
               <div class="help-wiki-body">
@@ -1000,7 +1000,7 @@
             </div>
 
             <div id="wiki-card-garden" class="help-wiki-card highlight-emerald">
-              <div class="help-wiki-title" style="color:#34d399;">
+              <div class="help-wiki-title" style="color:#047857;">
                 <i class="ph-bold ph-plant"></i> 「庭」の自動判定ルール
               </div>
               <div class="help-wiki-body">
@@ -1011,7 +1011,7 @@
             </div>
 
             <div id="wiki-card-location" class="help-wiki-card highlight-sky">
-              <div class="help-wiki-title" style="color:#38bdf8;">
+              <div class="help-wiki-title" style="color:#0284c7;">
                 <i class="ph-bold ph-compass"></i> DX版：立地・周辺環境ギミック
               </div>
               <div class="help-wiki-body">
@@ -1023,7 +1023,7 @@
             </div>
 
             <div id="wiki-card-renovation" class="help-wiki-card highlight-amber">
-              <div class="help-wiki-title" style="color:#fbbf24;">
+              <div class="help-wiki-title" style="color:#92400e;">
                 <i class="ph-bold ph-hammer"></i> DX版：リフォーム案件（固定躯体＆解体）
               </div>
               <div class="help-wiki-body">
@@ -1037,7 +1037,7 @@
           <!-- TAB 3: デッキ・手札 -->
           <div id="help-view-deck" class="help-tab-pane" style="display:none;">
             <div id="wiki-card-deck-struct" class="help-wiki-card highlight-sky">
-              <div class="help-wiki-title" style="color:#38bdf8;">
+              <div class="help-wiki-title" style="color:#0284c7;">
                 <i class="ph-bold ph-stack"></i> デッキの3層構造（20〜24枚）と技術開発
               </div>
               <div class="help-wiki-body">
@@ -1053,7 +1053,7 @@
             </div>
 
             <div id="wiki-card-reroll" class="help-wiki-card highlight-amber">
-              <div class="help-wiki-title" style="color:#fbbf24;">
+              <div class="help-wiki-title" style="color:#92400e;">
                 <i class="ph-bold ph-arrows-clockwise"></i> 更新（リロール）の無料枠と手札補充ルール
               </div>
               <div class="help-wiki-body">
@@ -1064,7 +1064,7 @@
             </div>
 
             <div id="wiki-card-keep" class="help-wiki-card">
-              <div class="help-wiki-title" style="color:#fcd34d;">
+              <div class="help-wiki-title" style="color:#92400e;">
                 <i class="ph-bold ph-lock-key"></i> KEEP（ロック）の維持コスト
               </div>
               <div class="help-wiki-body">
@@ -1074,7 +1074,7 @@
             </div>
 
             <div id="wiki-card-cycle" class="help-wiki-card highlight-emerald">
-              <div class="help-wiki-title" style="color:#34d399;">
+              <div class="help-wiki-title" style="color:#047857;">
                 <i class="ph-bold ph-cards"></i> 山札の周回割増・やり直し・諦める
               </div>
               <div class="help-wiki-body">
@@ -1088,7 +1088,7 @@
           <!-- TAB 4: 経営・売却 -->
           <div id="help-view-biz" class="help-tab-pane" style="display:none;">
             <div id="wiki-card-cost" class="help-wiki-card highlight-sky">
-              <div class="help-wiki-title" style="color:#38bdf8;">
+              <div class="help-wiki-title" style="color:#0284c7;">
                 <i class="ph-bold ph-calculator"></i> 「原価」と「諸経費」・引き渡し条件
               </div>
               <div class="help-wiki-body">
@@ -1098,7 +1098,7 @@
             </div>
 
             <div id="wiki-card-sell" class="help-wiki-card highlight-rose">
-              <div class="help-wiki-title" style="color:#fb7185;">
+              <div class="help-wiki-title" style="color:#be123c;">
                 <i class="ph-bold ph-hourglass-medium"></i> 売却は「築6ヶ月（半年）」から＆経年減価
               </div>
               <div class="help-wiki-body">
@@ -1110,7 +1110,7 @@
             </div>
 
             <div id="wiki-card-combo" class="help-wiki-card highlight-amber">
-              <div class="help-wiki-title" style="color:#fbbf24;">
+              <div class="help-wiki-title" style="color:#92400e;">
                 <i class="ph-bold ph-trophy"></i> コンボ（全46種）・記録帳と「珍間取り」の特性
               </div>
               <div class="help-wiki-body">
@@ -1121,7 +1121,7 @@
             </div>
 
             <div id="wiki-card-maint" class="help-wiki-card">
-              <div class="help-wiki-title" style="color:#94a3b8;">
+              <div class="help-wiki-title" style="color:#334155;">
                 <i class="ph-bold ph-crown"></i> 満足度バリア・2代目以降の市場家賃・維持費
               </div>
               <div class="help-wiki-body">
@@ -1134,7 +1134,7 @@
           <!-- TAB 5: 会社・Q&A -->
           <div id="help-view-company" class="help-tab-pane" style="display:none;">
             <div id="wiki-card-office" class="help-wiki-card highlight-sky">
-              <div class="help-wiki-title" style="color:#38bdf8;">
+              <div class="help-wiki-title" style="color:#0284c7;">
                 <i class="ph-bold ph-buildings"></i> オフィス移転割引と営業・ブランド・設備投資
               </div>
               <div class="help-wiki-body">
@@ -1145,7 +1145,7 @@
             </div>
 
             <div id="wiki-card-staff" class="help-wiki-card highlight-amber">
-              <div class="help-wiki-title" style="color:#fbbf24;">
+              <div class="help-wiki-title" style="color:#92400e;">
                 <i class="ph-bold ph-users-three"></i> スタッフ採用の維持費・スキル重複・昇給交渉
               </div>
               <div class="help-wiki-body">
@@ -1158,7 +1158,7 @@
             </div>
 
             <div id="wiki-card-bank" class="help-wiki-card highlight-rose">
-              <div class="help-wiki-title" style="color:#fb7185;">
+              <div class="help-wiki-title" style="color:#be123c;">
                 <i class="ph-bold ph-bank"></i> 銀行・街金の返済ルールと2つの倒産条件
               </div>
               <div class="help-wiki-body">
@@ -1170,7 +1170,7 @@
             </div>
 
             <div id="wiki-card-qa" class="help-wiki-card highlight-emerald">
-              <div class="help-wiki-title" style="color:#34d399;">
+              <div class="help-wiki-title" style="color:#047857;">
                 <i class="ph-bold ph-chats-circle"></i> よくある質問（Q&A・月送りスキップ）
               </div>
               <div class="help-wiki-body">
@@ -1186,14 +1186,14 @@
 
         </div>
 
-        <div style="flex-shrink:0; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:8px;">
+        <div style="flex-shrink:0; margin-top:10px; padding-top:8px; border-top:1px solid #cbd5e1; display:flex; flex-direction:column; gap:8px;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:10.5px; color:#64748b; font-weight:bold;">
             <span>マドリビルダー DX v1.22</span>
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-              <button id="btn-replay-tutorial-footer" type="button" style="background:none; border:none; padding:3px 2px; color:#38bdf8; font-size:10.5px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:3px; text-decoration:underline; text-underline-offset:2px;">
+              <button id="btn-replay-tutorial-footer" type="button" style="background:none; border:none; padding:3px 2px; color:#0284c7; font-size:10.5px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:3px; text-decoration:underline; text-underline-offset:2px;">
                 <i class="ph-bold ph-graduation-cap"></i> チュートリアル
               </button>
-              <button id="btn-open-reset-confirm" type="button" style="background:none; border:none; padding:3px 2px; color:#94a3b8; font-size:10.5px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:3px; text-decoration:underline; text-underline-offset:2px;">
+              <button id="btn-open-reset-confirm" type="button" style="background:none; border:none; padding:3px 2px; color:#64748b; font-size:10.5px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:3px; text-decoration:underline; text-underline-offset:2px;">
                 <i class="ph-bold ph-trash"></i> データ初期化
               </button>
             </div>
@@ -1204,16 +1204,16 @@
     </div>
 
     <!-- 画像保存・共有プレビューモーダル（チラシ画像 / 図面のみ切替・スマホ長押し＆共有シート対応） -->
-    <div id="image-save-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.94); z-index:350; align-items:center; justify-content:center; padding:16px;">
+    <div id="image-save-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:350; align-items:center; justify-content:center; padding:16px;">
       <div class="mission-card" style="position:relative; width:100%; max-width:420px; max-height:92vh; overflow-y:auto; text-align:center; border:1.5px solid rgba(56,189,248,0.45); box-shadow:0 15px 40px rgba(0,0,0,0.65); padding:16px; box-sizing:border-box;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #cbd5e1; padding-bottom:8px; margin-bottom:10px;">
           <div style="font-size:15px; font-weight:bold; color:var(--c-text); display:flex; align-items:center; gap:6px;">
-            <i class="ph-bold ph-image" style="color:#38bdf8;"></i> 画像の保存・共有
+            <i class="ph-bold ph-image" style="color:#0284c7;"></i> 画像の保存・共有
           </div>
           <button id="btn-close-image-save" type="button" style="background:none; border:none; color:var(--c-text2); font-size:22px; cursor:pointer; padding:4px;"><i class="ph-bold ph-x"></i></button>
         </div>
 
-        <div id="image-save-mode-tabs" style="display:none; gap:6px; margin-bottom:8px; background:rgba(15,23,42,0.75); padding:4px; border-radius:8px; border:1px solid rgba(255,255,255,0.12);">
+        <div id="image-save-mode-tabs" style="display:none; gap:6px; margin-bottom:8px; background:#f3efe3; padding:4px; border-radius:8px; border:1.5px solid #cbd5e1;">
           <button id="btn-img-mode-flyer" type="button" class="btn" style="flex:1; padding:6px 8px; font-size:11.5px; font-weight:bold; border-radius:6px; cursor:pointer; justify-content:center;">📄 チラシ画像</button>
           <button id="btn-img-mode-plan" type="button" class="btn" style="flex:1; padding:6px 8px; font-size:11.5px; font-weight:bold; border-radius:6px; cursor:pointer; justify-content:center;">🖼️ 間取り単体</button>
         </div>
@@ -1224,11 +1224,11 @@
           <button type="button" class="plan-view-btn" data-plan-view="blueprint">図面</button>
         </div>
 
-        <div style="background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.35); color:#bae6fd; font-size:11px; line-height:1.45; padding:7px 10px; border-radius:8px; margin-bottom:10px; text-align:left;">
+        <div style="background:#e0f2fe; border:1px solid rgba(56,189,248,0.35); color:#0c4a6e; font-size:11px; line-height:1.45; padding:7px 10px; border-radius:8px; margin-bottom:10px; text-align:left;">
           📱 <strong>iPhone / スマホの方:</strong> 下の<strong>画像を長押し</strong>して<strong>「“写真”に保存」</strong>を選ぶか、下の<strong>「共有・カメラロールに保存」</strong>を押してください。
         </div>
 
-        <div style="background:#0f172a; padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.12); margin-bottom:12px; display:flex; justify-content:center; align-items:center;">
+        <div style="background:#e2edf6; padding:10px; border-radius:10px; border:1.5px solid #cbd5e1; margin-bottom:12px; display:flex; justify-content:center; align-items:center;">
           <img id="image-save-preview" src="" alt="物件画像プレビュー" style="max-width:100%; max-height:48vh; border-radius:6px; object-fit:contain; -webkit-touch-callout:default !important; user-select:auto !important; -webkit-user-select:auto !important; pointer-events:auto !important;" />
         </div>
 
@@ -1236,7 +1236,7 @@
           <button id="btn-image-native-share" type="button" class="btn btn-primary" style="width:100%; padding:11px; font-size:13px; font-weight:bold; cursor:pointer; justify-content:center; gap:6px;">
             <i class="ph-bold ph-export"></i> 共有・カメラロールに保存
           </button>
-          <button id="btn-image-direct-dl" type="button" class="btn btn-secondary" style="width:100%; padding:9px; font-size:12px; font-weight:bold; cursor:pointer; background:#334155; color:#f8fafc; border:1px solid #64748b; justify-content:center; gap:6px;">
+          <button id="btn-image-direct-dl" type="button" class="btn btn-secondary" style="width:100%; padding:9px; font-size:12px; font-weight:bold; cursor:pointer; background:#f1f5f9; color:#0f172a; border:1.5px solid #94a3b8; justify-content:center; gap:6px;">
             <i class="ph-bold ph-download-simple"></i> ファイルとしてダウンロード（PC向け）
           </button>
           <button id="btn-close-image-save-bottom" type="button" class="btn btn-slate" style="width:100%; padding:9px; font-size:12px; cursor:pointer; justify-content:center;">
@@ -1247,9 +1247,9 @@
     </div>
 
     <!-- パズル中の山札・捨て札確認モーダル -->
-    <div id="deck-peek-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:260; align-items:center; justify-content:center; padding:16px;">
-      <div class="mission-card" style="position:relative; width:100%; max-width:420px; max-height:86vh; display:flex; flex-direction:column; text-align:left; box-shadow:0 12px 35px rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.15); padding:16px; box-sizing:border-box;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px; margin-bottom:10px;">
+    <div id="deck-peek-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:260; align-items:center; justify-content:center; padding:16px;">
+      <div class="mission-card" style="position:relative; width:100%; max-width:420px; max-height:86vh; display:flex; flex-direction:column; text-align:left; box-shadow:0 12px 35px rgba(0,0,0,0.5); border:1.5px solid #cbd5e1; padding:16px; box-sizing:border-box;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #cbd5e1; padding-bottom:10px; margin-bottom:10px;">
           <div>
             <div style="font-size:15px; font-weight:bold; color:var(--c-text); display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span style="display:inline-flex; align-items:center; gap:6px;"><i class="ph-fill ph-cards" style="color:var(--c-amber);"></i> 山札・捨て札確認</span>
@@ -1393,7 +1393,7 @@
               <div class="stat-label">敷地・玄関</div>
               <div class="stat-value" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;">
                 <span id="stat-lot-name" style="font-size:12px; font-weight:bold; color:var(--c-text);">スクエアL</span>
-                <span id="stat-entrance-facing" style="font-size:10px; color:#fde047; font-weight:normal;">南向き玄関</span>
+                <span id="stat-entrance-facing" style="font-size:10px; color:#b45309; font-weight:normal;">南向き玄関</span>
               </div>
             </div>
           </div>
@@ -1414,7 +1414,7 @@
 
       <div class="mission-footer">
         <button class="btn btn-slate mission-footer-deck" id="btn-mission-deck" type="button">
-          <i class="ph-bold ph-cards" style="color:#38bdf8;"></i>
+          <i class="ph-bold ph-cards" style="color:#0284c7;"></i>
           デッキ調整
         </button>
         <button class="btn btn-amber mission-footer-start" id="btn-start" type="button">
@@ -1438,8 +1438,8 @@
         </div>
         <div class="target-rent-wrap cost-wrap">
           <div style="display:flex; align-items:baseline; justify-content:space-between; width:100%; gap:4px;">
-            <span class="target-rent-label" style="color:#93c5fd;">総投資</span>
-            <span class="target-rent-val font-num" id="hdr-spent-cost" style="color:#38bdf8;">0.0<span style="font-size:9px;color:var(--c-text2);">万</span></span>
+            <span class="target-rent-label" style="color:#0369a1;">総投資</span>
+            <span class="target-rent-val font-num" id="hdr-spent-cost" style="color:#0284c7;">0.0<span style="font-size:9px;color:var(--c-text2);">万</span></span>
           </div>
           <div class="hdr-cost-sub font-num" id="hdr-cost-breakdown">原価0.0 / 諸0.0</div>
         </div>
@@ -1494,7 +1494,7 @@
             <span>回転</span>
           </button>
           <button id="btn-confirm-mirror" type="button" class="confirm-mini-btn" title="左右反転 (Fキー)">
-            <i class="ph-bold ph-arrows-left-right" style="color:#a5b4fc;"></i>
+            <i class="ph-bold ph-arrows-left-right" style="color:#4f46e5;"></i>
             <span id="btn-confirm-mirror-label">反転</span>
           </button>
         </div>
@@ -1523,13 +1523,13 @@
             <i class="ph-bold ph-arrows-counter-clockwise" style="font-size:13px; color:#0284c7;"></i>
             <span id="hand-refresh-count">引直 1/1</span>
           </button>
-          <button class="btn btn-slate" id="btn-comp-forfeit" style="display:none; padding:4px 8px; font-size:11px; gap:4px; border:1px solid rgba(244,63,94,0.55); background:#450a0a; color:#fda4af; font-weight:bold; cursor:pointer; flex-shrink:0;" title="このコンペを棄権する">
+          <button class="btn btn-slate" id="btn-comp-forfeit" style="display:none; padding:4px 8px; font-size:11px; gap:4px; border:1.5px solid #fb7185; background:#ffe4e6; color:#be123c; font-weight:bold; cursor:pointer; flex-shrink:0;" title="このコンペを棄権する">
             <i class="ph-bold ph-flag"></i> 棄権
           </button>
           <span id="piece-label" style="font-size:11px; color:var(--c-text2); white-space:nowrap; flex-shrink:0;"></span>
         </div>
-        <button class="btn btn-slate" id="btn-finish" style="padding:6px 12px; font-size:11px; gap:4px; border:1px solid #cbd5e1; background:#f8fafc; color:#334155; font-weight:bold; flex-shrink:0;">
-          <i class="ph-bold ph-check-square-offset" style="font-size:14px; color:var(--c-emerald);"></i>
+        <button class="btn btn-slate" id="btn-finish" style="padding:6px 12px; font-size:11px; gap:4px; border:1.5px solid #059669; background:#ecfdf5; color:#065f46; font-weight:900; flex-shrink:0;">
+          <i class="ph-bold ph-check-square-offset" style="font-size:14px; color:#047857;"></i>
           設計完了
         </button>
       </div>
@@ -1564,7 +1564,7 @@
     </footer>
 
     <!-- Mission Modal -->
-    <div id="mission-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.85); z-index:150; align-items:center; justify-content:center; padding:16px;">
+    <div id="mission-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:150; align-items:center; justify-content:center; padding:16px;">
       <div class="mission-card" style="position:relative; width:100%; max-width:340px; max-height:82vh; display:flex; flex-direction:column; overflow:hidden;" id="mission-modal-card">
         <div style="flex-shrink:0; position:relative; padding-right:28px; margin-bottom:8px;">
           <div class="mission-card-title" style="margin-bottom:0; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -1576,7 +1576,7 @@
           <button id="btn-close-mission" style="position:absolute; top:-6px; right:-6px; padding:6px; background:none; border:none; color:var(--c-text2); font-size:22px; cursor:pointer; line-height:1;"><i class="ph-bold ph-x"></i></button>
         </div>
         <div style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; min-height:0; padding-right:2px;">
-          <div id="modal-client-quote" style="font-size:12px; line-height:1.6; color:var(--c-text); background:var(--c-surface2); padding:10px 12px; border-radius:6px; margin-bottom:12px; border-left:3px solid var(--c-amber);"></div>
+          <div id="modal-client-quote" style="flex-shrink:0; font-size:12px; line-height:1.6; color:var(--c-text); background:#fffbeb; padding:10px 12px; border-radius:6px; margin-bottom:12px; border:1px solid #fde68a; border-left:3.5px solid var(--c-amber);"></div>
           <div class="req-list" id="modal-req-list"></div>
           
           <div class="mission-card-title" style="margin-top:16px; font-size:12px;"><i class="ph-bold ph-magic-wand"></i> 現在の発生コンボ</div>
@@ -1587,21 +1587,21 @@
     </div>
 
     <!-- 緊急街金融資モーダル（パズル中資金ショート時のみ表示） -->
-    <div id="emergency-loan-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.92); z-index:280; align-items:center; justify-content:center; padding:16px;">
+    <div id="emergency-loan-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:280; align-items:center; justify-content:center; padding:16px;">
       <div style="background:#1e1b4b; border:2px solid #f43f5e; border-radius:12px; width:100%; max-width:320px; max-height:85vh; overflow-y:auto; padding:16px; box-shadow:0 10px 25px rgba(0,0,0,0.6); text-align:center;">
         <div style="display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:50%; background:rgba(244,63,94,0.2); color:#fb7185; font-size:24px; margin-bottom:10px;">
           <i class="ph-bold ph-warning-octagon"></i>
         </div>
-        <h3 style="font-size:15px; font-weight:bold; color:#fda4af; margin-bottom:4px;">建築資金が不足しています！</h3>
-        <div style="font-size:11px; color:#cbd5e1; margin-bottom:12px; line-height:1.4;">
+        <h3 style="font-size:15px; font-weight:bold; color:#be123c; margin-bottom:4px;">建築資金が不足しています！</h3>
+        <div style="font-size:11px; color:#475569; margin-bottom:12px; line-height:1.4;">
           予算が足りません（不足: 約<span id="emerg-deficit-val" style="color:#fb7185; font-weight:bold;">0.0</span>万円）。<br>
-          背に腹は代えられない…！今すぐ<strong style="color:#fcd34d;">街金（スピード融資）</strong>から資金を調達しますか？
+          背に腹は代えられない…！今すぐ<strong style="color:#92400e;">街金（スピード融資）</strong>から資金を調達しますか？
         </div>
         <div style="background:rgba(0,0,0,0.35); border:1px solid rgba(244,63,94,0.3); border-radius:8px; padding:10px; margin-bottom:14px; font-size:10.5px; text-align:left; color:#94a3b8; line-height:1.5;">
           <div style="color:#fb7185; font-weight:bold; margin-bottom:2px;">⚠️ 街金のご利用条件:</div>
-          <div>・即時手数料: <strong style="color:#fcd34d;">10.0%</strong>（10万借入で残債11.0万）</div>
-          <div>・金利: <strong style="color:#fcd34d;">月利 10.0%</strong>（超高利）</div>
-          <div>・現在の街金借入: <strong id="emerg-current-debt" style="color:#fda4af;">0.0万円</strong> / 上限 50.0万円</div>
+          <div>・即時手数料: <strong style="color:#92400e;">10.0%</strong>（10万借入で残債11.0万）</div>
+          <div>・金利: <strong style="color:#92400e;">月利 10.0%</strong>（超高利）</div>
+          <div>・現在の街金借入: <strong id="emerg-current-debt" style="color:#be123c;">0.0万円</strong> / 上限 50.0万円</div>
           <div style="color:#fb7185; font-size:9.5px; margin-top:4px; font-weight:bold;">※街金の残債がある間は【銀行の新規融資が全面停止（審査落ち）】になります！</div>
         </div>
         <div style="display:flex; flex-direction:column; gap:8px;">
@@ -1790,7 +1790,7 @@
     </div><!-- /flyer-wrap -->
 
     <!-- Flyer Satisfaction Breakdown Modal -->
-    <div id="flyer-sat-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.82); z-index:260; align-items:center; justify-content:center; padding:16px;">
+    <div id="flyer-sat-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:260; align-items:center; justify-content:center; padding:16px;">
       <div class="flyer-sat-card" id="flyer-sat-card">
         <div class="flyer-sat-head">
           <div style="display:flex; align-items:center; gap:7px;">
@@ -1814,10 +1814,10 @@
   <!-- ==============================
        PIXEL COMPLETION & TOUR MODAL (Step A)
   ============================== -->
-  <div id="pixel-tour-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.94); z-index:350; align-items:center; justify-content:center; padding:12px;">
+  <div id="pixel-tour-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:350; align-items:center; justify-content:center; padding:12px;">
     <div class="mission-card" style="width:100%; max-width:480px; padding:14px; text-align:center; border:1px solid rgba(148,163,184,0.3); box-shadow:0 12px 35px rgba(0,0,0,0.6);">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
-        <div id="pixel-tour-phase" style="font-size:13px; font-weight:900; color:#f8fafc; text-align:left;">📐 空間を構築中...</div>
+        <div id="pixel-tour-phase" style="font-size:13px; font-weight:900; color:#0f172a; text-align:left;">📐 空間を構築中...</div>
         <div style="display:flex; align-items:center; gap:4px;">
           <button type="button" class="pixel-speed-btn is-active" data-speed="1">1x</button>
           <button type="button" class="pixel-speed-btn" data-speed="2">2x</button>
@@ -1825,7 +1825,7 @@
         </div>
       </div>
 
-      <div style="background:#0f172a; border-radius:8px; padding:6px; display:inline-block; border:1px solid rgba(255,255,255,0.14); margin-bottom:10px;">
+      <div style="background:#e2edf6; border-radius:8px; padding:6px; display:inline-block; border:1.5px solid #cbd5e1; margin-bottom:10px;">
         <canvas id="pixel-tour-canvas" style="display:block; margin:0 auto; border-radius:4px;"></canvas>
       </div>
 
@@ -1843,14 +1843,14 @@
   <!-- ==============================
        OFFICE PROPERTIES MODAL (所有物件一覧)
   ============================== -->
-  <div id="office-properties-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.82); z-index:130; align-items:center; justify-content:center; padding:14px;">
+  <div id="office-properties-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:130; align-items:center; justify-content:center; padding:14px;">
     <div class="mission-card" style="position:relative; width:100%; max-width:540px; max-height:86vh; display:flex; flex-direction:column; text-align:left; padding:18px 16px;">
       <button id="btn-close-office-props" type="button" style="position:absolute; top:12px; right:12px; padding:6px; background:none; border:none; color:var(--c-text2); font-size:20px; cursor:pointer;"><i class="ph-bold ph-x"></i></button>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-right:34px; margin-bottom:12px; border-bottom:1px solid var(--c-border); padding-bottom:10px;">
-        <h3 style="margin:0; color:#f8fafc; font-size:16px; font-weight:900; display:flex; align-items:center; gap:7px;">
-          <i class="ph-bold ph-folders" style="color:#38bdf8;"></i> 所有物件一覧
+        <h3 style="margin:0; color:#0f172a; font-size:16px; font-weight:900; display:flex; align-items:center; gap:7px;">
+          <i class="ph-bold ph-folders" style="color:#0284c7;"></i> 所有物件一覧
         </h3>
-        <span id="home-property-capacity" style="font-size:11px; font-weight:bold; padding:2px 8px; border-radius:12px; background:#334155; color:#e2e8f0;">
+        <span id="home-property-capacity" style="font-size:11px; font-weight:bold; padding:2px 8px; border-radius:12px; background:#e2e8f0; color:#1e293b;">
           0 / 4棟
         </span>
       </div>
@@ -1863,10 +1863,10 @@
   <!-- ==============================
        HOME FINANCE BREAKDOWN MODAL (資産・収支内訳)
   ============================== -->
-  <div id="home-finance-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.86); z-index:215; align-items:center; justify-content:center; padding:14px;">
+  <div id="home-finance-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:215; align-items:center; justify-content:center; padding:14px;">
     <div class="mission-card" style="position:relative; width:100%; max-width:360px; max-height:86vh; display:flex; flex-direction:column; text-align:left; padding:16px; border:1px solid rgba(56,189,248,0.35);">
       <button id="btn-close-home-finance" type="button" style="position:absolute; top:10px; right:10px; padding:6px; background:none; border:none; color:var(--c-text2); font-size:20px; cursor:pointer;"><i class="ph-bold ph-x"></i></button>
-      <div class="mission-card-title" style="margin-bottom:10px; padding-right:28px; color:#7dd3fc;">
+      <div class="mission-card-title" style="margin-bottom:10px; padding-right:28px; color:#0369a1;">
         <i class="ph-fill ph-coins" style="color:#facc15;"></i> 財務・月間収支の内訳
       </div>
       <div id="home-finance-body" style="overflow-y:auto; flex:1; min-height:0;"></div>
@@ -1882,19 +1882,19 @@
   <!-- ==============================
        PRE-PUZZLE DECK ADJUSTMENT MODAL
   ============================== -->
-  <div id="pre-puzzle-deck-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:260; align-items:center; justify-content:center; padding:12px;">
+  <div id="pre-puzzle-deck-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:260; align-items:center; justify-content:center; padding:12px;">
     <div class="mission-card" style="position:relative; width:100%; max-width:520px; max-height:90vh; display:flex; flex-direction:column; text-align:left; padding:14px;">
       <button id="btn-close-pre-deck" type="button" style="position:absolute; top:10px; right:10px; padding:6px; background:none; border:none; color:var(--c-text2); font-size:20px; cursor:pointer;"><i class="ph-bold ph-x"></i></button>
       <div style="display:flex; align-items:center; gap:7px; padding-right:32px; margin-bottom:10px; border-bottom:1px solid var(--c-border); padding-bottom:8px;">
-        <i class="ph-bold ph-cards" style="color:#38bdf8; font-size:18px;"></i>
-        <h3 style="margin:0; color:#f8fafc; font-size:15px; font-weight:900;">パズル直前 デッキ調整</h3>
+        <i class="ph-bold ph-cards" style="color:#0284c7; font-size:18px;"></i>
+        <h3 style="margin:0; color:#0f172a; font-size:15px; font-weight:900;">パズル直前 デッキ調整</h3>
       </div>
       <div id="pre-puzzle-deck-body" style="flex:1; min-height:140px; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-right:2px;">
         <!-- DXDeck が描画 -->
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; padding-top:10px; border-top:1px solid var(--c-border);">
         <button id="btn-pre-deck-cancel" type="button" class="btn btn-slate" style="padding:9px 10px; font-size:11.5px;">キャンセル</button>
-        <button id="btn-pre-deck-temp" type="button" class="btn btn-slate" style="flex:1; padding:9px 10px; font-size:11.5px; font-weight:bold; border:1px solid rgba(251,191,36,0.55); color:#fde047; justify-content:center;">⚡ この案件だけ適用</button>
+        <button id="btn-pre-deck-temp" type="button" class="btn btn-slate" style="flex:1; padding:9px 10px; font-size:11.5px; font-weight:bold; border:1px solid rgba(251,191,36,0.55); color:#b45309; justify-content:center;">⚡ この案件だけ適用</button>
         <button id="btn-pre-deck-save" type="button" class="btn btn-primary" style="flex:1.25; padding:9px 10px; font-size:11.5px; font-weight:bold; justify-content:center;">💾 保存して適用</button>
       </div>
     </div>
@@ -1903,18 +1903,18 @@
   <!-- ==============================
        DECK MISSING REQUIRED PIECE WARNING MODAL
   ============================== -->
-  <div id="deck-warn-confirm-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:280; align-items:center; justify-content:center; padding:14px;">
+  <div id="deck-warn-confirm-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:280; align-items:center; justify-content:center; padding:14px;">
     <div class="mission-card" style="position:relative; width:100%; max-width:420px; text-align:left; padding:18px 16px; border:1.5px solid rgba(244,63,94,0.6);">
       <button id="btn-close-deck-warn" type="button" style="position:absolute; top:10px; right:10px; padding:6px; background:none; border:none; color:var(--c-text2); font-size:20px; cursor:pointer;"><i class="ph-bold ph-x"></i></button>
-      <div style="font-size:15px; font-weight:900; color:#fda4af; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+      <div style="font-size:15px; font-weight:900; color:#be123c; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
         <i class="ph-bold ph-warning-circle"></i> 必須ピースがデッキにありません
       </div>
       <ul id="deck-warn-confirm-list" style="margin:0 0 10px 18px; padding:0; color:#fecdd3; font-size:12px; line-height:1.5;"></ul>
-      <p style="margin:0 0 14px; font-size:11.5px; color:#cbd5e1; line-height:1.5;">
+      <p style="margin:0 0 14px; font-size:11.5px; color:#475569; line-height:1.5;">
         このまま設計を始めると必須依頼を達成できない可能性があります。デッキ調整画面から編成を見直しますか？
       </p>
       <div style="display:flex; flex-direction:column; gap:7px;">
-        <button id="btn-deck-warn-auto" type="button" class="btn btn-primary" style="display:none; width:100%; padding:10px 10px; font-size:12px; font-weight:bold; justify-content:center; background:var(--c-emerald); border-color:#34d399;">✨ おまかせ編成を仮適用して開始</button>
+        <button id="btn-deck-warn-auto" type="button" class="btn btn-primary" style="display:none; width:100%; padding:10px 10px; font-size:12px; font-weight:bold; justify-content:center; background:var(--c-emerald); border-color:#047857;">✨ おまかせ編成を仮適用して開始</button>
         <div style="display:flex; gap:8px;">
           <button id="btn-deck-warn-proceed" type="button" class="btn btn-slate" style="flex:1; padding:10px 8px; font-size:11.5px; justify-content:center;">このまま設計開始</button>
           <button id="btn-deck-warn-adjust" type="button" class="btn btn-amber" style="flex:1.25; padding:10px 10px; font-size:12px; font-weight:bold; justify-content:center;">🃏 デッキを調整する</button>
@@ -1926,12 +1926,12 @@
   <!-- ==============================
        SANDBOX TEST TOOLS MODAL
   ============================== -->
-  <div id="sandbox-tools-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:340; align-items:center; justify-content:center; padding:14px;">
+  <div id="sandbox-tools-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:340; align-items:center; justify-content:center; padding:14px;">
     <div class="mission-card" style="position:relative; width:100%; max-width:400px; max-height:88vh; overflow-y:auto; text-align:left; padding:16px;">
       <button id="btn-close-sandbox-tools" style="position:absolute; top:10px; right:10px; padding:6px; background:none; border:none; color:var(--c-text2); font-size:20px; cursor:pointer;"><i class="ph-bold ph-x"></i></button>
       <div class="mission-card-title" style="margin-bottom:8px;">🧪 ピクセル版 検証ツール</div>
 
-      <div style="font-size:11px; font-weight:800; color:#f1f5f9; margin-bottom:5px;">🏢 Step B: オフィス拡張＆社員チェック</div>
+      <div style="font-size:11px; font-weight:800; color:#0f172a; margin-bottom:5px;">🏢 Step B: オフィス拡張＆社員チェック</div>
       <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:5px; margin-bottom:7px;">
         <button type="button" class="btn btn-slate sb-office-rank-btn" data-rank="0" style="padding:6px 4px; font-size:10.5px; font-weight:800;">R1<br>4×4</button>
         <button type="button" class="btn btn-slate sb-office-rank-btn" data-rank="1" style="padding:6px 4px; font-size:10.5px; font-weight:800;">R2<br>6×5</button>
@@ -1948,7 +1948,7 @@
         </button>
       </div>
 
-      <div style="font-size:11px; font-weight:800; color:#f1f5f9; margin-bottom:5px; padding-top:8px; border-top:1px solid #334155;">🏠 Step A: 間取り・内見ツアー即席展開</div>
+      <div style="font-size:11px; font-weight:800; color:#0f172a; margin-bottom:5px; padding-top:8px; border-top:1px solid #cbd5e1;">🏠 Step A: 間取り・内見ツアー即席展開</div>
       <p style="font-size:10.5px; color:var(--c-text2); margin:0 0 8px; line-height:1.45;">
         パズル盤面にプリセット間取りを展開し、「設計完了」から内見ツアーをすぐ確認できます。
       </p>
@@ -1981,12 +1981,12 @@
         </button>
       </div>
 
-      <div style="font-size:11px; font-weight:800; color:#f1f5f9; margin:12px 0 6px; padding-top:8px; border-top:1px solid #334155;">🌍🔨 第2段階：立地ギミック＆リフォーム検証</div>
+      <div style="font-size:11px; font-weight:800; color:#0f172a; margin:12px 0 6px; padding-top:8px; border-top:1px solid #cbd5e1;">🌍🔨 第2段階：立地ギミック＆リフォーム検証</div>
       <div style="display:flex; gap:6px; margin-bottom:7px;">
-        <button id="btn-sb-spawn-locations" type="button" class="btn btn-slate" style="flex:1; padding:8px 6px; font-size:11px; font-weight:bold; border-color:#38bdf8; color:#bae6fd;">
+        <button id="btn-sb-spawn-locations" type="button" class="btn btn-slate" style="flex:1; padding:8px 6px; font-size:11px; font-weight:bold; border-color:#0284c7; color:#0c4a6e;">
           🌍 立地ギミック3件を受付へ
         </button>
-        <button id="btn-sb-spawn-renovations" type="button" class="btn btn-slate" style="flex:1; padding:8px 6px; font-size:11px; font-weight:bold; border-color:#fbbf24; color:#fde68a;">
+        <button id="btn-sb-spawn-renovations" type="button" class="btn btn-slate" style="flex:1; padding:8px 6px; font-size:11px; font-weight:bold; border-color:#fbbf24; color:#92400e;">
           🔨 リフォーム3件を受付へ
         </button>
       </div>
@@ -2002,7 +2002,7 @@
         </button>
       </div>
 
-      <div style="font-size:11px; font-weight:800; color:#fde047; margin-top:8px; margin-bottom:5px; padding-top:8px; border-top:1px solid #334155;">✨ DX第3段階 A-3：新部屋・特注客チェック</div>
+      <div style="font-size:11px; font-weight:800; color:#b45309; margin-top:8px; margin-bottom:5px; padding-top:8px; border-top:1px solid #cbd5e1;">✨ DX第3段階 A-3：新部屋・特注客チェック</div>
       <div style="display:flex; gap:6px; margin-bottom:7px;">
         <button id="btn-sb-unlock-a3" type="button" class="btn btn-slate" style="flex:1; padding:7px 8px; font-size:11px; font-weight:bold;">
           🔓 A-3新部屋を全解放
@@ -2020,21 +2020,21 @@
         </button>
       </div>
 
-      <div style="font-size:11px; font-weight:800; color:#7dd3fc; margin-top:8px; margin-bottom:5px; padding-top:8px; border-top:1px solid #334155;">📰🏆 DX第3段階 B-1 / B-2：イベント・アワード・研修</div>
+      <div style="font-size:11px; font-weight:800; color:#0369a1; margin-top:8px; margin-bottom:5px; padding-top:8px; border-top:1px solid #cbd5e1;">📰🏆 DX第3段階 B-1 / B-2：イベント・アワード・研修</div>
       <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; margin-bottom:4px;">
-        <button id="btn-sb-test-event" type="button" class="btn btn-slate" style="padding:7px 4px; font-size:10.5px; font-weight:bold; border-color:#38bdf8; color:#bae6fd;">
+        <button id="btn-sb-test-event" type="button" class="btn btn-slate" style="padding:7px 4px; font-size:10.5px; font-weight:bold; border-color:#0284c7; color:#0c4a6e;">
           📰 イベント
         </button>
-        <button id="btn-sb-test-award" type="button" class="btn btn-slate" style="padding:7px 4px; font-size:10.5px; font-weight:bold; border-color:#facc15; color:#fef08a;">
+        <button id="btn-sb-test-award" type="button" class="btn btn-slate" style="padding:7px 4px; font-size:10.5px; font-weight:bold; border-color:#facc15; color:#92400e;">
           🏆 年末アワード
         </button>
-        <button id="btn-sb-test-bailout" type="button" class="btn btn-slate" style="padding:7px 4px; font-size:10.5px; font-weight:bold; border-color:#34d399; color:#a7f3d0;">
+        <button id="btn-sb-test-bailout" type="button" class="btn btn-slate" style="padding:7px 4px; font-size:10.5px; font-weight:bold; border-color:#047857; color:#065f46;">
           🏛️ 救済補助金
         </button>
         <button id="btn-sb-test-training" type="button" class="btn btn-slate" style="padding:7px 4px; font-size:10.5px; font-weight:bold; border-color:#c084fc; color:#e9d5ff;">
           🎓 研修完了報告
         </button>
-        <button id="btn-sb-test-competition" type="button" class="btn btn-slate" style="grid-column:span 2; padding:7px 4px; font-size:10.5px; font-weight:bold; border-color:#facc15; color:#fde047;">
+        <button id="btn-sb-test-competition" type="button" class="btn btn-slate" style="grid-column:span 2; padding:7px 4px; font-size:10.5px; font-weight:bold; border-color:#facc15; color:#b45309;">
           🏆 次のコンペ開催月へ進む
         </button>
       </div>
