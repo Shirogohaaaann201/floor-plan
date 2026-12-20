@@ -2510,6 +2510,11 @@
     drawParking,
     drawParkette,
     drawVacant,
-    drawGardenPlot
+    drawGardenPlot,
+    drawRoadCell,
+    drawSidewalkCell,
+    calcHouseBox,
+    getTrackMetrics,
+    getCrossingState
   };
 })(window);

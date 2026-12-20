@@ -290,6 +290,68 @@
       } catch (e) {}
     }
 
+    const lotBounds = (global.DXStage2 && stageObj)
+      ? global.DXStage2.getLotBounds(stageObj, rawGrid)
+      : null;
+    const loc = stageObj && stageObj.location;
+    const facingDir = (typeof getEntranceFacing === 'function')
+      ? (getEntranceFacing(stageObj, rawGrid).dir || 'bottom')
+      : ((stageObj && stageObj.entranceFacing) || 'bottom');
+    const envMap = (global.DXEnv && typeof global.DXEnv.getExteriorMap === 'function')
+      ? global.DXEnv.getExteriorMap(rawGrid, {
+          stageObj,
+          facingDir,
+          lotBounds,
+          isInBand: (rr, cc) => Boolean(loc && global.DXStage2 && lotBounds && global.DXStage2.isCellInLocationBand(rr, cc, loc, lotBounds))
+        })
+      : null;
+
+    // 境界に接する建物矩形＆各立地バンドの境界を事前計算（外側へシームレス延長するため）
+    const gSize = rawGrid.length;
+    const edgeRects = [];
+    const sakuraBounds = { found: false, minR: gSize, maxR: -1, minC: gSize, maxC: -1, vert: false };
+    const parkBounds = { found: false, minR: gSize, maxR: -1, minC: gSize, maxC: -1 };
+    let stationBounds = null;
+    if (envMap) {
+      (envMap.rects || []).forEach(rect => {
+        if (rect.type !== 'house' && rect.type !== 'shop_building') return;
+        if (rect.c === 0 || rect.r === 0 || rect.c + rect.w === gSize || rect.r + rect.h === gSize) {
+          edgeRects.push(rect);
+        }
+      });
+      for (let r = 0; r < gSize; r++) {
+        for (let c = 0; c < gSize; c++) {
+          const ci = envMap.cells[r * gSize + c];
+          if (!ci) continue;
+          if (ci.t === 'loc_sakura') {
+            sakuraBounds.found = true;
+            if (r < sakuraBounds.minR) sakuraBounds.minR = r;
+            if (r > sakuraBounds.maxR) sakuraBounds.maxR = r;
+            if (c < sakuraBounds.minC) sakuraBounds.minC = c;
+            if (c > sakuraBounds.maxC) sakuraBounds.maxC = c;
+          } else if (ci.t === 'loc_park') {
+            parkBounds.found = true;
+            if (r < parkBounds.minR) parkBounds.minR = r;
+            if (r > parkBounds.maxR) parkBounds.maxR = r;
+            if (c < parkBounds.minC) parkBounds.minC = c;
+            if (c > parkBounds.maxC) parkBounds.maxC = c;
+          } else if (ci.t === 'loc_station' && r < (envMap.stationNorthRows || 0)) {
+            if (!stationBounds) stationBounds = { minC: c, maxC: c };
+            else {
+              if (c < stationBounds.minC) stationBounds.minC = c;
+              if (c > stationBounds.maxC) stationBounds.maxC = c;
+            }
+          }
+        }
+      }
+      if (sakuraBounds.found) {
+        const sCols = sakuraBounds.maxC - sakuraBounds.minC + 1;
+        const sRows = sakuraBounds.maxR - sakuraBounds.minR + 1;
+        sakuraBounds.vert = (envMap.locSide === 'east' || envMap.locSide === 'west') ? true
+          : ((envMap.locSide === 'north' || envMap.locSide === 'south') ? false : (sRows >= sCols));
+      }
+    }
+
     return {
       key: item.key,
       grid: rawGrid,
@@ -297,6 +359,14 @@
       combos,
       furniturePlan,
       bbox: { minR, maxR, minC, maxC },
+      lotBounds,
+      loc,
+      facingDir,
+      envMap,
+      edgeRects,
+      sakuraBounds,
+      parkBounds,
+      stationBounds,
       lastBoardAt: 0,
       lastCs: 0
     };
@@ -372,41 +442,585 @@
     const drawX = Math.round(viewW * 0.5 - focusCx + panX);
     const drawY = Math.round(geom.centerY - focusCy + panY);
 
-    const lotBounds = (global.DXStage2 && scene.stageObj)
-      ? global.DXStage2.getLotBounds(scene.stageObj, scene.grid)
-      : null;
-    const loc = scene.stageObj && scene.stageObj.location;
-    const resolveOuterTile = (r, c) => {
-      if (!loc || !lotBounds || !global.DXStage2) return 'floor_outside';
-      if (!global.DXStage2.isCellInLocationBand(r, c, loc, lotBounds)) return 'floor_outside';
-      const side = loc.side || 'south';
-      if (loc.id === 'ocean_view') {
-        if (side === 'south' && r === lotBounds.maxR + 1) return 'env_shore_south';
-        if (side === 'north' && r === lotBounds.minR - 1) return 'env_shore_north';
-        if (side === 'west' && c === lotBounds.minC - 1) return 'env_shore_west';
-        if (side === 'east' && c === lotBounds.maxC + 1) return 'env_shore_east';
-        const wave = Math.floor(now / 520 + r + c) % 2;
-        return wave === 0 ? 'env_ocean_0' : 'env_ocean_1';
-      }
-      if (loc.id === 'park_south') return 'env_park_grass';
-      if (loc.id === 'highway_road') {
-        return (side === 'west' || side === 'east') ? 'env_road_v' : 'env_road_h';
-      }
-      if (loc.id === 'sakura_alley') return 'env_sakura_path';
-      if (loc.id === 'station_front') return 'env_station_tile';
-      return 'floor_outside';
+    const lotBounds = scene.lotBounds;
+    const loc = scene.loc;
+    const envMap = scene.envMap;
+    const facingDir = scene.facingDir || 'bottom';
+    const horizRoad = (facingDir === 'top' || facingDir === 'bottom');
+    const s2 = global.DXStage2 || null;
+
+    const extHash = (a, b, c) => {
+      let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 2147483647)) | 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return (h ^ (h >>> 16)) >>> 0;
     };
 
-    const startC = Math.floor(-drawX / cs) - 1;
-    const endC = Math.ceil((viewW - drawX) / cs) + 1;
-    const startR = Math.floor(-drawY / cs) - 1;
-    const endR = Math.ceil((viewH - drawY) / cs) + 1;
+    const drawGrassCell = (x, y, r, c, colBase, colA, colB, flowerCol) => {
+      ctx.fillStyle = colBase;
+      ctx.fillRect(x, y, cs, cs);
+      const u = cs / 24;
+      for (let i = 0; i < 4; i++) {
+        const hv = extHash(r, c, i + 11);
+        const px = x + ((hv % 82) + 6) / 100 * cs;
+        const py = y + (((hv >>> 7) % 82) + 6) / 100 * cs;
+        ctx.fillStyle = (i === 3 && flowerCol && hv % 5 === 0) ? flowerCol : (i % 2 === 0 ? colA : colB);
+        ctx.fillRect(Math.round(px), Math.round(py), Math.max(1.5, u * 1.6), Math.max(1.5, u * 1.6));
+      }
+    };
+
+    const drawPlazaCell = (x, y, r, c) => {
+      const u = cs / 24;
+      const er = ((r % 2) + 2) % 2;
+      const ec = ((c % 2) + 2) % 2;
+      ctx.fillStyle = ((((r >> 1) + (c >> 1)) & 1) === 0) ? '#c4cede' : '#cbd5e1';
+      ctx.fillRect(x, y, cs, cs);
+      ctx.fillStyle = '#aebacc';
+      if (er === 1) ctx.fillRect(x, y + cs - u, cs, u);
+      if (ec === 1) ctx.fillRect(x + cs - u, y, u, cs);
+    };
+
+    const resolveRoadEdgeCell = (r, c) => {
+      if (!envMap) return null;
+      const inR = r >= 0 && r < gSize;
+      const inC = c >= 0 && c < gSize;
+      if (horizRoad && inR && !inC) {
+        const edgeC = c < 0 ? 0 : gSize - 1;
+        let ci = envMap.cells[r * gSize + edgeC];
+        if (ci && ci.t === 'road' && ci.isCrossing) {
+          for (let k = 0; k < gSize; k++) {
+            const alt = envMap.cells[r * gSize + k];
+            if (alt && alt.t === 'road' && !alt.isCrossing) { ci = alt; break; }
+          }
+        }
+        return (ci && (ci.t === 'road' || ci.t === 'sidewalk')) ? ci : null;
+      }
+      if (!horizRoad && inC && !inR) {
+        const edgeR = r < 0 ? 0 : gSize - 1;
+        let ci = envMap.cells[edgeR * gSize + c];
+        if (ci && ci.t === 'road' && ci.isCrossing) {
+          for (let k = 0; k < gSize; k++) {
+            const alt = envMap.cells[k * gSize + c];
+            if (alt && alt.t === 'road' && !alt.isCrossing) { ci = alt; break; }
+          }
+        }
+        return (ci && (ci.t === 'road' || ci.t === 'sidewalk')) ? ci : null;
+      }
+      return null;
+    };
+
+    const inOceanOuter = (r, c) => Boolean(loc && loc.id === 'ocean_view' && lotBounds && s2 && s2.isCellInLocationBand(r, c, loc, lotBounds));
+    const inHighwayOuter = (r, c) => {
+      if (!envMap || !envMap.hwBox) return false;
+      const hb = envMap.hwBox;
+      if (hb.horiz) return (r >= hb.r0 && r <= hb.r1) && (c < 0 || c >= gSize);
+      return (c >= hb.c0 && c <= hb.c1) && (r < 0 || r >= gSize);
+    };
+    const inStationOuter = (r, c) => Boolean(envMap && envMap.stationNorthRows > 0 && r >= 0 && r < envMap.stationNorthRows && (c < 0 || c >= gSize));
+    const inSakuraOuter = (r, c) => {
+      const sb = scene.sakuraBounds;
+      if (!sb || !sb.found) return false;
+      if (sb.vert) return (c >= sb.minC && c <= sb.maxC) && ((sb.minR === 0 && r < 0) || (sb.maxR === gSize - 1 && r >= gSize));
+      return (r >= sb.minR && r <= sb.maxR) && ((sb.minC === 0 && c < 0) || (sb.maxC === gSize - 1 && c >= gSize));
+    };
+    const inParkOuter = (r, c) => {
+      const pb = scene.parkBounds;
+      if (!pb || !pb.found) return false;
+      const inHorizBand = (r >= pb.minR && r <= pb.maxR) || (pb.maxR === gSize - 1 && r >= pb.minR);
+      if (inHorizBand && (c < 0 || c >= gSize)) return true;
+      if (pb.maxR === gSize - 1 && r >= gSize) return true;
+      if (pb.minR === 0 && r < 0 && c >= pb.minC && c <= pb.maxC) return true;
+      return false;
+    };
+
+    const resolveOceanTile = (r, c) => {
+      const side = (loc && loc.side) || 'south';
+      if (side === 'south' && r === lotBounds.maxR + 1) return 'env_shore_south';
+      if (side === 'north' && r === lotBounds.minR - 1) return 'env_shore_north';
+      if (side === 'west' && c === lotBounds.minC - 1) return 'env_shore_west';
+      if (side === 'east' && c === lotBounds.maxC + 1) return 'env_shore_east';
+      const wave = Math.floor(now / 520 + r + c) % 2;
+      return wave === 0 ? 'env_ocean_0' : 'env_ocean_1';
+    };
+
+    const isUrbanDistrict = Boolean(envMap && (envMap.locId === 'station_front' || envMap.locId === 'highway_road'));
+    const visX0 = -drawX;
+    const visY0 = -drawY;
+    const visX1 = viewW - drawX;
+    const visY1 = viewH - drawY;
+    const startC = Math.floor(visX0 / cs) - 1;
+    const endC = Math.ceil(visX1 / cs) + 1;
+    const startR = Math.floor(visY0 / cs) - 1;
+    const endR = Math.ceil(visY1 / cs) + 1;
+    const u = cs / 24;
+
+    // 1. 盤面外をボード座標系＆even-oddクリップでシームレス延長（盤面内は1pxも上書きしない）
+    ctx.save();
+    ctx.translate(drawX, drawY);
+    ctx.beginPath();
+    ctx.rect(visX0 - cs * 2, visY0 - cs * 2, (visX1 - visX0) + cs * 4, (visY1 - visY0) + cs * 4);
+    ctx.rect(0, 0, boardPx, boardPx);
+    ctx.clip('evenodd');
+
+    // 1a. 外周ベース地面（道路・歩道・幹線・駅・桜・公園・海・街区）
     for (let r = startR; r <= endR; r++) {
       for (let c = startC; c <= endC; c++) {
         if (r >= 0 && r < gSize && c >= 0 && c < gSize) continue;
-        global.PixelAssets.drawSprite(ctx, resolveOuterTile(r, c), drawX + c * cs, drawY + r * cs, cs, cs);
+        const x = c * cs, y = r * cs;
+        if (inOceanOuter(r, c)) {
+          global.PixelAssets.drawSprite(ctx, resolveOceanTile(r, c), x, y, cs, cs);
+          continue;
+        }
+        const roadCi = resolveRoadEdgeCell(r, c);
+        if (roadCi && global.DXEnv) {
+          const er = ((r % 2) + 2) % 2;
+          const ec = ((c % 2) + 2) % 2;
+          if (roadCi.t === 'road' && global.DXEnv.drawRoadCell) {
+            global.DXEnv.drawRoadCell(ctx, x, y, cs, { outerIdx: roadCi.outerIdx, k: roadCi.k, isCrossing: false }, facingDir, er, ec);
+          } else if (roadCi.t === 'sidewalk' && global.DXEnv.drawSidewalkCell) {
+            global.DXEnv.drawSidewalkCell(ctx, x, y, cs, {
+              isStation: roadCi.isStation,
+              nearHighway: roadCi.nearHighway,
+              nearSakura: roadCi.nearSakura,
+              k: roadCi.k,
+              isCrossing: false,
+              parkJoin: roadCi.parkJoin,
+              stationPromenade: roadCi.stationPromenade
+            }, facingDir, er, ec);
+          }
+          continue;
+        }
+        if (inHighwayOuter(r, c)) {
+          ctx.fillStyle = '#374151';
+          ctx.fillRect(x, y, cs, cs);
+          ctx.fillStyle = '#424d5c';
+          ctx.fillRect(x + ((extHash(r, c, 3) % 14) + 3) * u, y + ((extHash(r, c, 5) % 14) + 3) * u, 2 * u, 2 * u);
+          continue;
+        }
+        if (inStationOuter(r, c)) {
+          drawPlazaCell(x, y, r, c);
+          continue;
+        }
+        if (inSakuraOuter(r, c)) {
+          drawGrassCell(x, y, r, c, '#8dc46e', '#7fb75f', '#9fd280', '#fce7f3');
+          continue;
+        }
+        if (inParkOuter(r, c)) {
+          drawGrassCell(x, y, r, c, '#6cb75c', '#5ea64e', '#7ec66d', '#fef08a');
+          continue;
+        }
+        if (isUrbanDistrict && !(envMap && envMap.stationNorthRows > 0 && r < 0)) {
+          drawPlazaCell(x, y, r, c);
+        } else {
+          drawGrassCell(x, y, r, c, '#93c96a', '#86bc5d', '#a3d67a', '#fde68a');
+        }
       }
     }
+
+    // 1b. 幹線道路の延長（歩道・白外線・中央オレンジ線）
+    if (envMap && envMap.hwBox) {
+      const hb = envMap.hwBox;
+      const x0 = hb.c0 * cs, y0 = hb.r0 * cs;
+      const w = (hb.c1 - hb.c0 + 1) * cs, h = (hb.r1 - hb.r0 + 1) * cs;
+      const swW = (hb.sameSide && hb.depth >= 2)
+        ? cs
+        : (hb.depth >= 3 ? 13 * u : (hb.depth === 2 ? 6 * u : (hb.sameSide ? 10 * u : 4 * u)));
+      const swSide = envMap.locSide;
+      const hasMultiLane = hb.sameSide ? (hb.depth >= 3) : (hb.depth >= 2);
+      if (hb.horiz) {
+        const sy = swSide === 'north' ? (y0 + h - swW) : y0;
+        const ry0 = swSide === 'north' ? y0 : (y0 + swW);
+        const rh = Math.max(8 * u, h - swW);
+        const spans = [[visX0 - cs, 0], [boardPx, visX1 + cs]];
+        spans.forEach(([sx0, sx1]) => {
+          if (sx1 <= sx0) return;
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(sx0, sy, sx1 - sx0, swW);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(sx0, swSide === 'north' ? sy : sy + swW - 2 * u, sx1 - sx0, 2 * u);
+          ctx.fillStyle = '#e5e7eb';
+          ctx.fillRect(sx0, swSide === 'north' ? ry0 + 2 * u : ry0 + rh - 4 * u, sx1 - sx0, 2 * u);
+          if (hasMultiLane) {
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(sx0, ry0 + rh * 0.5 - u, sx1 - sx0, 2 * u);
+          }
+        });
+      } else {
+        const sx = swSide === 'west' ? (x0 + w - swW) : x0;
+        const rx0 = swSide === 'west' ? x0 : (x0 + swW);
+        const rw = Math.max(8 * u, w - swW);
+        const spans = [[visY0 - cs, 0], [boardPx, visY1 + cs]];
+        spans.forEach(([sy0, sy1]) => {
+          if (sy1 <= sy0) return;
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(sx, sy0, swW, sy1 - sy0);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(swSide === 'west' ? sx : sx + swW - 2 * u, sy0, 2 * u, sy1 - sy0);
+          ctx.fillStyle = '#e5e7eb';
+          ctx.fillRect(swSide === 'west' ? rx0 + 2 * u : rx0 + rw - 4 * u, sy0, 2 * u, sy1 - sy0);
+          if (hasMultiLane) {
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(rx0 + rw * 0.5 - u, sy0, 2 * u, sy1 - sy0);
+          }
+        });
+      }
+    }
+
+    // 1c. 北駅の線路・ホーム・往来する電車の延長（boardTimeと完全同期で継ぎ目ゼロ）
+    if (envMap && envMap.stationNorthRows > 0 && global.DXEnv && global.DXEnv.getTrackMetrics) {
+      const rows = envMap.stationNorthRows;
+      const { trackY, trackH, trackBot, hasNorthArcade } = global.DXEnv.getTrackMetrics(envMap, cs);
+      const totalH = rows >= 2 ? rows * cs : (hasNorthArcade ? 0.62 * cs : cs);
+      const platTopH = rows >= 2 ? Math.min(0.55 * cs, (totalH - trackBot) * 0.42) : (totalH - trackBot);
+      const extSpans = [[visX0 - cs * 2, 0], [boardPx, visX1 + cs * 2]];
+      extSpans.forEach(([sx0, sx1]) => {
+        if (sx1 <= sx0) return;
+        ctx.fillStyle = '#57534e';
+        ctx.fillRect(sx0, trackY, sx1 - sx0, trackH);
+        const tieStart = Math.floor(sx0 / (6 * u)) * (6 * u) + 2 * u;
+        ctx.fillStyle = '#78350f';
+        for (let tx = tieStart; tx < sx1; tx += 6 * u) {
+          ctx.fillRect(tx, trackY + 2 * u, 3 * u, trackH - 4 * u);
+        }
+        ctx.fillStyle = '#d6d3d1';
+        ctx.fillRect(sx0, trackY + trackH * 0.28, sx1 - sx0, 2 * u);
+        ctx.fillRect(sx0, trackY + trackH * 0.72, sx1 - sx0, 2 * u);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(sx0, trackBot, sx1 - sx0, Math.max(0, totalH - trackBot));
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(sx0, trackBot + 1.5 * u, sx1 - sx0, rows >= 2 ? 2 * u : 1.5 * u);
+        if (rows >= 2) {
+          const wallY = trackBot + platTopH;
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(sx0, wallY, sx1 - sx0, Math.max(0, totalH - wallY));
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(sx0, wallY + u, sx1 - sx0, Math.max(0, totalH - wallY - 3 * u));
+        }
+      });
+
+      // 電車（盤面と同じ lastBoardAt で座標を完全一致させる）
+      if (scene.stationBounds && global.DXEnv.getCrossingState) {
+        const px = scene.stationBounds.minC * cs;
+        const pw = (scene.stationBounds.maxC - scene.stationBounds.minC + 1) * cs;
+        const st = global.DXEnv.getCrossingState(scene.lastBoardAt || 0, envMap.crossingSide);
+        const trainW = Math.min(pw - 0.8 * cs, 7.6 * cs);
+        const homeX = px + (pw - trainW) * 0.5;
+        let trainX = homeX;
+        if (st.mode === 'depart') {
+          const targetX = st.departRight ? (boardPx + 0.5 * cs) : (-trainW - 0.5 * cs);
+          trainX = homeX + (targetX - homeX) * (st.u * st.u * 0.65 + st.u * 0.35);
+        } else if (st.mode === 'arrive') {
+          const startX = st.departRight ? (-trainW - 0.5 * cs) : (boardPx + 0.5 * cs);
+          const easeOut = 1 - Math.pow(1 - st.u, 2.2);
+          trainX = startX + (homeX - startX) * easeOut;
+        }
+        if (trainW >= 2.2 * cs) {
+          const ty = trackY + u, th = Math.max(8 * u, trackH - 3 * u);
+          const cars = trainW >= 5.4 * cs ? 3 : 2;
+          const cw = (trainW - (cars - 1) * 2 * u) / cars;
+          for (let i = 0; i < cars; i++) {
+            const cx = trainX + i * (cw + 2 * u);
+            if (i < cars - 1) {
+              ctx.fillStyle = '#1e293b';
+              ctx.fillRect(cx + cw, ty + 2 * u, 2 * u, th - 4 * u);
+            }
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(cx, ty, cw, th);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(cx + u, ty + u, cw - 2 * u, th - 2 * u);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(cx + u, ty + u, cw - 2 * u, Math.max(2 * u, th * 0.34));
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(cx + cw * 0.35, ty + 2 * u, cw * 0.30, Math.max(2 * u, th * 0.22));
+            ctx.fillStyle = '#16a34a';
+            ctx.fillRect(cx + u, ty + th * 0.56, cw - 2 * u, Math.max(2, th * 0.16));
+            ctx.fillStyle = '#38bdf8';
+            for (let wx = cx + 3.5 * u; wx < cx + cw - 5 * u; wx += 6 * u) {
+              ctx.fillRect(wx, ty + th * 0.38, 3.8 * u, th * 0.22);
+            }
+            if (i === 0) {
+              ctx.fillStyle = '#fef08a';
+              ctx.fillRect(cx + u, ty + th * 0.35, 2 * u, th * 0.35);
+            }
+            if (i === cars - 1) {
+              ctx.fillStyle = '#fef08a';
+              ctx.fillRect(cx + cw - 3 * u, ty + th * 0.35, 2 * u, th * 0.35);
+            }
+          }
+        }
+      }
+    }
+
+    // 1d. 桜並木・公園の園路／柵／樹木を盤面外へ連続延長
+    if (scene.sakuraBounds && scene.sakuraBounds.found && global.DXEnv && global.DXEnv.drawTree) {
+      const sb = scene.sakuraBounds;
+      const px = sb.minC * cs, py = sb.minR * cs;
+      const pw = (sb.maxC - sb.minC + 1) * cs, ph = (sb.maxR - sb.minR + 1) * cs;
+      const rcCols = sb.maxC - sb.minC + 1, rcRows = sb.maxR - sb.minR + 1;
+      const treeR = (sb.vert ? rcCols : rcRows) >= 2 ? 0.78 * cs : 0.62 * cs;
+      if (!sb.vert) {
+        const walkY = py + (rcRows >= 2 ? ph * 0.36 : ph * 0.5);
+        const walkH = rcRows >= 2 ? 12 * u : 10 * u;
+        const ty = py + (rcRows >= 2 ? ph * 0.66 : ph * 0.52);
+        const spans = [[visX0 - cs * 2, 0], [boardPx, visX1 + cs * 2]];
+        spans.forEach(([sx0, sx1]) => {
+          if (sx1 <= sx0) return;
+          ctx.fillStyle = '#dfd6cd';
+          ctx.fillRect(sx0, walkY - walkH / 2, sx1 - sx0, walkH);
+          ctx.fillStyle = '#c2b6aa';
+          ctx.fillRect(sx0, walkY - walkH / 2, sx1 - sx0, u);
+          ctx.fillRect(sx0, walkY + walkH / 2 - u, sx1 - sx0, u);
+        });
+        const step = 2.8 * cs;
+        const i0 = Math.floor((visX0 - cs * 2) / step);
+        const i1 = Math.ceil((visX1 + cs * 2) / step);
+        for (let i = i0; i <= i1; i++) {
+          const tx = (i + 0.5) * step;
+          if (tx >= 0 && tx <= boardPx) continue;
+          ctx.fillStyle = '#6b4f30';
+          ctx.fillRect(tx - 5 * u, ty - 5 * u, 10 * u, 10 * u);
+          global.DXEnv.drawTree(ctx, tx, ty, treeR, Math.abs(i) % 2, true);
+        }
+      } else {
+        const walkX = px + (rcCols >= 2 ? pw * 0.34 : pw * 0.5);
+        const walkW = rcCols >= 2 ? 12 * u : 10 * u;
+        const tx = px + (rcCols >= 2 ? pw * 0.68 : pw * 0.54);
+        const spans = [[visY0 - cs * 2, 0], [boardPx, visY1 + cs * 2]];
+        spans.forEach(([sy0, sy1]) => {
+          if (sy1 <= sy0) return;
+          ctx.fillStyle = '#dfd6cd';
+          ctx.fillRect(walkX - walkW / 2, sy0, walkW, sy1 - sy0);
+          ctx.fillStyle = '#c2b6aa';
+          ctx.fillRect(walkX - walkW / 2, sy0, u, sy1 - sy0);
+          ctx.fillRect(walkX + walkW / 2 - u, sy0, u, sy1 - sy0);
+        });
+        const step = 2.8 * cs;
+        const i0 = Math.floor((visY0 - cs * 2) / step);
+        const i1 = Math.ceil((visY1 + cs * 2) / step);
+        for (let i = i0; i <= i1; i++) {
+          const ty = (i + 0.5) * step;
+          if (ty >= 0 && ty <= boardPx) continue;
+          ctx.fillStyle = '#6b4f30';
+          ctx.fillRect(tx - 6 * u, ty - 5 * u, 12 * u, 10 * u);
+          global.DXEnv.drawTree(ctx, tx, ty, treeR, Math.abs(i) % 2, true);
+        }
+      }
+    }
+
+    if (scene.parkBounds && scene.parkBounds.found && global.DXEnv && global.DXEnv.drawTree) {
+      const pb = scene.parkBounds;
+      const py = pb.minR * cs;
+      const ph = (pb.maxR - pb.minR + 1) * cs;
+      const rcH = pb.maxR - pb.minR + 1;
+      const pathY = py + ph * (rcH >= 2 ? 0.44 : 0.52);
+      const pathH = rcH >= 2 ? 14 * u : 10 * u;
+      const spans = [[visX0 - cs * 2, 0], [boardPx, visX1 + cs * 2]];
+      spans.forEach(([sx0, sx1]) => {
+        if (sx1 <= sx0) return;
+        ctx.fillStyle = '#cbb997';
+        ctx.fillRect(sx0, pathY - pathH / 2, sx1 - sx0, pathH);
+        ctx.fillStyle = '#e7dbc3';
+        ctx.fillRect(sx0, pathY - pathH / 2 + 1.5 * u, sx1 - sx0, pathH - 3 * u);
+        if (pb.minR > 0) {
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(sx0, py - u, sx1 - sx0, 2 * u);
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(sx0, py - 0.6 * u, sx1 - sx0, u);
+          const p0 = Math.floor(sx0 / cs) * cs;
+          ctx.fillStyle = '#451a03';
+          for (let rx = p0; rx < sx1; rx += cs) {
+            ctx.fillRect(rx + 3 * u, py - 2.5 * u, 2 * u, 3.8 * u);
+            ctx.fillRect(rx + 15 * u, py - 2.5 * u, 2 * u, 3.8 * u);
+          }
+        }
+      });
+      const stepX = 3.0 * cs;
+      const stepY = 2.8 * cs;
+      const treeR = rcH >= 2 ? 0.74 * cs : 0.56 * cs;
+      const maxRowY = pb.maxR === gSize - 1 ? visY1 + cs * 2 : (pb.maxR + 1) * cs;
+      const ix0 = Math.floor((visX0 - cs * 2) / stepX);
+      const ix1 = Math.ceil((visX1 + cs * 2) / stepX);
+      for (let ty = py + ph * 0.26, row = 0; ty < maxRowY; ty += stepY, row++) {
+        if (Math.abs(ty - pathY) < pathH * 0.9) ty += pathH;
+        for (let ix = ix0; ix <= ix1; ix++) {
+          const tx = (ix + ((row % 2) ? 0.55 : 0.15)) * stepX;
+          if (tx >= -0.4 * cs && tx <= boardPx + 0.4 * cs && ty >= py - 0.4 * cs && ty <= boardPx + 0.4 * cs) continue;
+          if (resolveRoadEdgeCell(Math.floor(ty / cs), Math.floor(tx / cs))) continue;
+          global.DXEnv.drawTree(ctx, tx, ty, treeR, Math.abs(ix + row) % 2, false);
+        }
+      }
+    }
+
+    // 2. 盤面端に接して切れていた既存の民家・商店ビルをそのまま外側へ描画（ブツ切れ解消！）
+    const occupiedBoxes = [];
+    const outerClip = { x0: visX0 - cs * 4, x1: visX1 + cs * 4, y0: visY0 - cs * 4, y1: visY1 + cs * 4 };
+    if (envMap && global.DXEnv && global.DXEnv.calcHouseBox && scene.edgeRects && scene.edgeRects.length) {
+      scene.edgeRects.forEach(rect => {
+        const box = global.DXEnv.calcHouseBox(rect, cs, gSize, facingDir);
+        occupiedBoxes.push({ x0: box.x0 - 0.25 * cs, x1: box.x1 + 0.25 * cs, y0: box.y0 - 0.25 * cs, y1: box.y1 + 0.25 * cs });
+        if (rect.type === 'house' && global.DXEnv.drawHouse) {
+          global.DXEnv.drawHouse(ctx, rect, cs, envMap, { box, facingDir, clip: outerClip, skipTree: true });
+        } else if (rect.type === 'shop_building' && global.DXEnv.drawShopBuilding) {
+          global.DXEnv.drawShopBuilding(ctx, rect, cs, envMap, { box, facingDir, clip: outerClip, skipVending: true });
+        }
+      });
+    }
+
+    // 3. さらに外側の街区にも同じDXEnvの民家・商店・公園・売地・菜園・駐車場をワールド固定で配置
+    if (global.DXEnv) {
+      const bW = Math.round(cs * (isUrbanDistrict ? 3.8 : 4.8));
+      const bH = Math.round(cs * (isUrbanDistrict ? 3.1 : 3.8));
+      const stepX = bW + Math.round(cs * 0.65);
+      const stepY = bH + Math.round(cs * 0.60);
+      const baseSeed = (envMap && envMap.seed) || 777;
+
+      const overlapsBox = (ax0, ay0, ax1, ay1, b) => ax0 < b.x1 && ax1 > b.x0 && ay0 < b.y1 && ay1 > b.y0;
+      const hitsReservedBand = (bx, by, bw, bh) => {
+        const pad = 0.14 * cs;
+        const x0 = bx - pad, y0 = by - pad, x1 = bx + bw + pad, y1 = by + bh + pad;
+        if (overlapsBox(x0, y0, x1, y1, { x0: 0, y0: 0, x1: boardPx, y1: boardPx })) return true;
+        for (let k = 0; k < occupiedBoxes.length; k++) {
+          if (overlapsBox(x0, y0, x1, y1, occupiedBoxes[k])) return true;
+        }
+        const c0 = Math.floor(x0 / cs), c1 = Math.floor((x1 - 1) / cs);
+        const r0 = Math.floor(y0 / cs), r1 = Math.floor((y1 - 1) / cs);
+        for (let rr = r0; rr <= r1; rr++) {
+          for (let cc = c0; cc <= c1; cc++) {
+            if (inOceanOuter(rr, cc) || resolveRoadEdgeCell(rr, cc) || inHighwayOuter(rr, cc)
+              || inStationOuter(rr, cc) || inSakuraOuter(rr, cc) || inParkOuter(rr, cc)) {
+              return true;
+            }
+          }
+        }
+        return false;
+      };
+
+      const bi0 = Math.floor((visX0 - bW) / stepX) - 1;
+      const bi1 = Math.ceil((visX1 + bW) / stepX) + 1;
+      const bj0 = Math.floor((visY0 - bH) / stepY) - 1;
+      const bj1 = Math.ceil((visY1 + bH) / stepY) + 1;
+      for (let bj = bj0; bj <= bj1; bj++) {
+        const staggerX = (Math.abs(bj) % 2) ? Math.round(bW * 0.32) : 0;
+        for (let bi = bi0; bi <= bi1; bi++) {
+          const bx = bi * stepX + staggerX;
+          const by = bj * stepY;
+          if (bx + bW < visX0 - cs || bx > visX1 + cs || by + bH < visY0 - cs || by > visY1 + cs) continue;
+          if (hitsReservedBand(bx, by, bW, bH)) continue;
+
+          const hv = extHash(bi + baseSeed, bj * 3, 409) % 100;
+          const rectId = (extHash(bi, bj, baseSeed) % 900) + 100;
+          const pMap = { g: gSize, seed: baseSeed, facingDir: 'bottom' };
+          const rw = bW / cs, rh = bH / cs;
+          if (isUrbanDistrict && !(envMap && envMap.stationNorthRows > 0 && by + bH < 0)) {
+            if (hv < 68 && global.DXEnv.drawShopBuilding) {
+              const rect = { id: rectId, c: 0, r: 0, w: 4, h: 3, variant: hv % 4 };
+              global.DXEnv.drawShopBuilding(ctx, rect, cs, pMap, {
+                box: { x0: bx, x1: bx + bW, y0: by, y1: by + bH, hw: bW, hh: bH, px: bx, py: by, pw: bW, ph: bH },
+                facingDir: 'bottom',
+                clip: outerClip,
+                modern: hv % 3 === 0,
+                skipVending: true
+              });
+            } else if (hv < 84 && global.DXEnv.drawParking) {
+              ctx.fillStyle = '#64748b';
+              ctx.fillRect(bx, by, bW, bH);
+              ctx.save();
+              ctx.translate(bx, by);
+              global.DXEnv.drawParking(ctx, { id: rectId, c: 0, r: 0, w: rw, h: rh, variant: 1 }, cs, pMap);
+              ctx.restore();
+            } else if (hv < 94 && global.DXEnv.drawParkette) {
+              ctx.fillStyle = '#7fbf63';
+              ctx.fillRect(bx, by, bW, bH);
+              ctx.save();
+              ctx.translate(bx, by);
+              global.DXEnv.drawParkette(ctx, { id: rectId, c: 0, r: 0, w: rw, h: rh, variant: 0 }, cs, pMap);
+              ctx.restore();
+            } else if (global.DXEnv.drawVacant) {
+              ctx.fillStyle = '#b9c97c';
+              ctx.fillRect(bx, by, bW, bH);
+              ctx.save();
+              ctx.translate(bx, by);
+              global.DXEnv.drawVacant(ctx, { id: rectId, c: 0, r: 0, w: rw, h: rh, variant: 0 }, cs, pMap);
+              ctx.restore();
+            }
+          } else {
+            if (hv < 58 && global.DXEnv.drawHouse) {
+              const rect = { id: rectId, c: 0, r: 0, w: 4, h: 4, variant: hv % 5 };
+              global.DXEnv.drawHouse(ctx, rect, cs, pMap, {
+                box: { x0: bx, x1: bx + bW, y0: by, y1: by + bH, hw: bW, hh: bH, px: bx, py: by, pw: bW, ph: bH },
+                facingDir: 'bottom',
+                facesRoad: false,
+                clip: outerClip,
+                skipTree: true
+              });
+            } else if (hv < 72 && global.DXEnv.drawParkette) {
+              ctx.fillStyle = '#7fbf63';
+              ctx.fillRect(bx, by, bW, bH);
+              ctx.save();
+              ctx.translate(bx, by);
+              global.DXEnv.drawParkette(ctx, { id: rectId, c: 0, r: 0, w: rw, h: rh, variant: 0 }, cs, pMap);
+              ctx.restore();
+            } else if (hv < 82 && global.DXEnv.drawVacant) {
+              ctx.fillStyle = '#b9c97c';
+              ctx.fillRect(bx, by, bW, bH);
+              ctx.save();
+              ctx.translate(bx, by);
+              global.DXEnv.drawVacant(ctx, { id: rectId, c: 0, r: 0, w: rw, h: rh, variant: 0 }, cs, pMap);
+              ctx.restore();
+            } else if (hv < 91 && global.DXEnv.drawGardenPlot) {
+              ctx.fillStyle = '#8a6a45';
+              ctx.fillRect(bx, by, bW, bH);
+              ctx.save();
+              ctx.translate(bx, by);
+              global.DXEnv.drawGardenPlot(ctx, { id: rectId, c: 0, r: 0, w: rw, h: rh, variant: 0 }, cs, pMap);
+              ctx.restore();
+            } else if (global.DXEnv.drawParking) {
+              ctx.fillStyle = '#64748b';
+              ctx.fillRect(bx, by, bW, bH);
+              ctx.save();
+              ctx.translate(bx, by);
+              global.DXEnv.drawParking(ctx, { id: rectId, c: 0, r: 0, w: rw, h: rh, variant: 0 }, cs, pMap);
+              ctx.restore();
+            }
+          }
+        }
+      }
+    }
+
+    // 4. 延長歩道上の街灯（自然な等間隔配置）
+    if (global.DXEnv && global.DXEnv.drawLamp) {
+      if (horizRoad) {
+        for (let r = 0; r < gSize; r++) {
+          const ciL = envMap && envMap.cells[r * gSize];
+          const ciR = envMap && envMap.cells[r * gSize + gSize - 1];
+          if (ciL && ciL.t === 'sidewalk') {
+            for (let c = -3; c >= startC; c -= 4) {
+              global.DXEnv.drawLamp(ctx, (c + 0.5) * cs, (r + 0.55) * cs, cs);
+            }
+          }
+          if (ciR && ciR.t === 'sidewalk') {
+            for (let c = gSize + 2; c <= endC; c += 4) {
+              global.DXEnv.drawLamp(ctx, (c + 0.5) * cs, (r + 0.55) * cs, cs);
+            }
+          }
+        }
+      } else {
+        for (let c = 0; c < gSize; c++) {
+          const ciT = envMap && envMap.cells[c];
+          const ciB = envMap && envMap.cells[(gSize - 1) * gSize + c];
+          if (ciT && ciT.t === 'sidewalk') {
+            for (let r = -3; r >= startR; r -= 4) {
+              global.DXEnv.drawLamp(ctx, (c + 0.5) * cs, (r + 0.55) * cs, cs);
+            }
+          }
+          if (ciB && ciB.t === 'sidewalk') {
+            for (let r = gSize + 2; r <= endR; r += 4) {
+              global.DXEnv.drawLamp(ctx, (c + 0.5) * cs, (r + 0.55) * cs, cs);
+            }
+          }
+        }
+      }
+    }
+    ctx.restore();
 
     ctx.drawImage(offscreenBoardCanvas, drawX, drawY, boardPx, boardPx);
   }
