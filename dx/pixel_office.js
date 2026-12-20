@@ -367,6 +367,252 @@
   let bubbleTapCounts = {};
   const spriteBoundsCache = new Map();
 
+  // 社長の空き床タップ移動状態（office interactive画面のみ）
+  const BOSS_WALK_STEP = 0.25;
+  const BOSS_WALK_SPEED = 3.2;
+  const BOSS_IDLE_RETURN_MS = 7500;
+  const BOSS_WALK_CYCLE = [1, 0, 2, 0];
+  let bossWalk = {
+    level: -1,
+    mode: 'desk', // 'desk' | 'walking' | 'standing' | 'returning'
+    col: 0,
+    row: 0,
+    dir: 'down',
+    path: [],
+    lastMoveAt: 0,
+    standUntil: 0,
+    ripple: null // { col, row, startedAt }
+  };
+  let lastOfficeNav = null;
+
+  function resetBossWalk(level = -1) {
+    bossWalk.level = level;
+    bossWalk.mode = 'desk';
+    bossWalk.path = [];
+    bossWalk.dir = 'down';
+    bossWalk.lastMoveAt = 0;
+    bossWalk.standUntil = 0;
+    bossWalk.ripple = null;
+  }
+
+  function buildNavGrid(nav) {
+    const { minC, maxC, minR, maxR, obstacles } = nav;
+    const colsN = Math.max(1, Math.floor((maxC - minC) / BOSS_WALK_STEP) + 1);
+    const rowsN = Math.max(1, Math.floor((maxR - minR) / BOSS_WALK_STEP) + 1);
+    const blocked = new Uint8Array(colsN * rowsN);
+    for (let ir = 0; ir < rowsN; ir++) {
+      const r = minR + ir * BOSS_WALK_STEP;
+      for (let ic = 0; ic < colsN; ic++) {
+        const c = minC + ic * BOSS_WALK_STEP;
+        for (let i = 0; i < obstacles.length; i++) {
+          const o = obstacles[i];
+          if (c >= o.c0 && c <= o.c1 && r >= o.r0 && r <= o.r1) {
+            blocked[ir * colsN + ic] = 1;
+            break;
+          }
+        }
+      }
+    }
+    return { colsN, rowsN, minC, minR, blocked };
+  }
+
+  function findNearestWalkableCell(grid, targetC, targetR, maxRadiusCells = 1.5, preferFn = null) {
+    const baseC = Math.max(0, Math.min(grid.colsN - 1, Math.round((targetC - grid.minC) / BOSS_WALK_STEP)));
+    const baseR = Math.max(0, Math.min(grid.rowsN - 1, Math.round((targetR - grid.minR) / BOSS_WALK_STEP)));
+    if (!grid.blocked[baseR * grid.colsN + baseC]) {
+      return { ic: baseC, ir: baseR };
+    }
+    const maxStep = Math.ceil(maxRadiusCells / BOSS_WALK_STEP);
+    let best = null;
+    let bestScore = Infinity;
+    for (let dr = -maxStep; dr <= maxStep; dr++) {
+      for (let dc = -maxStep; dc <= maxStep; dc++) {
+        const ic = baseC + dc;
+        const ir = baseR + dr;
+        if (ic < 0 || ir < 0 || ic >= grid.colsN || ir >= grid.rowsN) continue;
+        if (grid.blocked[ir * grid.colsN + ic]) continue;
+        const dist = Math.hypot(dc * BOSS_WALK_STEP, dr * BOSS_WALK_STEP);
+        if (dist > maxRadiusCells) continue;
+        const score = dist + (preferFn ? preferFn(grid.minC + ic * BOSS_WALK_STEP, grid.minR + ir * BOSS_WALK_STEP) : 0);
+        if (score < bestScore) {
+          bestScore = score;
+          best = { ic, ir };
+        }
+      }
+    }
+    return best;
+  }
+
+  function resolveDeskExit(grid, nav) {
+    const h = nav.exitHint;
+    const cell = findNearestWalkableCell(
+      grid,
+      h.leftExitC,
+      h.midDeskR,
+      1.8,
+      (wc, wr) => Math.hypot(wc - h.seatC, wr - h.exitR) * 0.15
+    );
+    if (!cell) return { col: h.seatC, row: h.exitR };
+    return {
+      col: grid.minC + cell.ic * BOSS_WALK_STEP,
+      row: grid.minR + cell.ir * BOSS_WALK_STEP
+    };
+  }
+
+  function findBossPath(nav, startC, startR, goalC, goalR, maxGoalSnap = 1.25, gridOverride = null) {
+    const grid = gridOverride || buildNavGrid(nav);
+    const startCell = findNearestWalkableCell(grid, startC, startR, 1.5);
+    const goalCell = findNearestWalkableCell(grid, goalC, goalR, maxGoalSnap);
+    if (!startCell || !goalCell) return null;
+    if (startCell.ic === goalCell.ic && startCell.ir === goalCell.ir) {
+      return [{ col: grid.minC + goalCell.ic * BOSS_WALK_STEP, row: grid.minR + goalCell.ir * BOSS_WALK_STEP }];
+    }
+    const total = grid.colsN * grid.rowsN;
+    const startIdx = startCell.ir * grid.colsN + startCell.ic;
+    const goalIdx = goalCell.ir * grid.colsN + goalCell.ic;
+    const visited = new Uint8Array(total);
+    const prev = new Int32Array(total).fill(-1);
+    const queue = new Int32Array(total);
+    let qh = 0;
+    let qt = 0;
+    visited[startIdx] = 1;
+    queue[qt++] = startIdx;
+    const dirs = [1, 0, -1, 0, 0, 1, 0, -1];
+    let found = false;
+    while (qh < qt) {
+      const cur = queue[qh++];
+      if (cur === goalIdx) {
+        found = true;
+        break;
+      }
+      const cr = Math.floor(cur / grid.colsN);
+      const cc = cur - cr * grid.colsN;
+      for (let d = 0; d < 8; d += 2) {
+        const nc = cc + dirs[d];
+        const nr = cr + dirs[d + 1];
+        if (nc < 0 || nr < 0 || nc >= grid.colsN || nr >= grid.rowsN) continue;
+        const nIdx = nr * grid.colsN + nc;
+        if (visited[nIdx] || grid.blocked[nIdx]) continue;
+        visited[nIdx] = 1;
+        prev[nIdx] = cur;
+        queue[qt++] = nIdx;
+      }
+    }
+    if (!found) return null;
+    const rev = [];
+    for (let idx = goalIdx; idx !== -1 && idx !== startIdx; idx = prev[idx]) {
+      const ir = Math.floor(idx / grid.colsN);
+      const ic = idx - ir * grid.colsN;
+      rev.push({ col: grid.minC + ic * BOSS_WALK_STEP, row: grid.minR + ir * BOSS_WALK_STEP });
+    }
+    rev.reverse();
+    // 同一直線上の不要な中間点を間引く
+    if (rev.length <= 2) return rev;
+    const simplified = [];
+    for (let i = 0; i < rev.length; i++) {
+      if (i === 0 || i === rev.length - 1) {
+        simplified.push(rev[i]);
+        continue;
+      }
+      const a = simplified[simplified.length - 1];
+      const b = rev[i];
+      const c = rev[i + 1];
+      const sameX = Math.abs(a.col - b.col) < 0.01 && Math.abs(b.col - c.col) < 0.01;
+      const sameY = Math.abs(a.row - b.row) < 0.01 && Math.abs(b.row - c.row) < 0.01;
+      if (!sameX && !sameY) simplified.push(b);
+    }
+    return simplified;
+  }
+
+  function advanceBossWalk(now) {
+    if (bossWalk.ripple && now - bossWalk.ripple.startedAt > 520) {
+      bossWalk.ripple = null;
+    }
+    if (bossWalk.mode === 'desk') return;
+    if (bossWalk.mode === 'standing') {
+      if (now >= bossWalk.standUntil) {
+        if (!lastOfficeNav) {
+          resetBossWalk(bossWalk.level);
+          return;
+        }
+        const grid = buildNavGrid(lastOfficeNav);
+        const exit = resolveDeskExit(grid, lastOfficeNav);
+        const retPath = findBossPath(lastOfficeNav, bossWalk.col, bossWalk.row, exit.col, exit.row, 1.5, grid);
+        if (!retPath || retPath.length === 0) {
+          resetBossWalk(bossWalk.level);
+          return;
+        }
+        bossWalk.mode = 'returning';
+        bossWalk.path = retPath;
+        bossWalk.lastMoveAt = now;
+      }
+      return;
+    }
+    const dt = bossWalk.lastMoveAt ? Math.min(0.12, Math.max(0, (now - bossWalk.lastMoveAt) / 1000)) : 0;
+    bossWalk.lastMoveAt = now;
+    let budget = BOSS_WALK_SPEED * dt;
+    while (budget > 0 && bossWalk.path.length > 0) {
+      const next = bossWalk.path[0];
+      const dx = next.col - bossWalk.col;
+      const dy = next.row - bossWalk.row;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= 0.001) {
+        bossWalk.path.shift();
+        continue;
+      }
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        bossWalk.dir = dx >= 0 ? 'right' : 'left';
+      } else {
+        bossWalk.dir = dy >= 0 ? 'down' : 'up';
+      }
+      if (dist <= budget) {
+        bossWalk.col = next.col;
+        bossWalk.row = next.row;
+        bossWalk.path.shift();
+        budget -= dist;
+      } else {
+        bossWalk.col += (dx / dist) * budget;
+        bossWalk.row += (dy / dist) * budget;
+        budget = 0;
+      }
+    }
+    if (bossWalk.path.length === 0) {
+      if (bossWalk.mode === 'returning') {
+        resetBossWalk(bossWalk.level);
+      } else {
+        bossWalk.mode = 'standing';
+        bossWalk.dir = 'down';
+        bossWalk.standUntil = now + BOSS_IDLE_RETURN_MS;
+      }
+    }
+  }
+
+  function tryStartBossWalk(px, py) {
+    if (!lastOfficeNav) return false;
+    const { floorPx, cs, oy } = lastOfficeNav;
+    if (px < floorPx.x0 || px > floorPx.x1 || py < floorPx.y0 || py > floorPx.y1) return false;
+    const targetCol = px / cs;
+    const targetRow = (py - oy) / cs;
+    const grid = buildNavGrid(lastOfficeNav);
+    const startPt = bossWalk.mode === 'desk'
+      ? resolveDeskExit(grid, lastOfficeNav)
+      : { col: bossWalk.col, row: bossWalk.row };
+    const path = findBossPath(lastOfficeNav, startPt.col, startPt.row, targetCol, targetRow, 1.0, grid);
+    if (!path || path.length === 0) return false;
+    const endPt = path[path.length - 1];
+    const now = performance.now();
+    if (bossWalk.mode === 'desk') {
+      bossWalk.col = startPt.col;
+      bossWalk.row = startPt.row;
+    }
+    bossWalk.mode = 'walking';
+    bossWalk.path = path;
+    bossWalk.lastMoveAt = now;
+    bossWalk.standUntil = 0;
+    bossWalk.ripple = { col: endPt.col, row: endPt.row, startedAt: now };
+    return true;
+  }
+
   // 将来の全画面「時間帯切替」対応用の受け口（Phase 1 は昼トーン統一）
   const ENV_THEMES = {
     day: {
@@ -1749,7 +1995,7 @@
     const basePool = ['char_casual_blue', 'char_catlover', 'char_worker', 'staff_sales', 'staff_design', 'staff_field'];
     const pool = [...staffSprs, ...basePool];
     const count = Math.min(8, baseCount + Math.min(3, Math.floor((snap.hiredStaff || []).length * 0.8)));
-    const sprSize = Math.max(16, Math.round(cs * 0.56));
+    const sprSize = Math.max(16, Math.round(cs * 0.74));
     const spanW = (visX1 - visX0) + sprSize * 4;
     const WALK_CYCLE = [1, 0, 2, 0];
 
@@ -1766,10 +2012,11 @@
       const sprId = global.PixelAssets.getSprite(`${sprBase}_${dirKey}_${stepFrame}`)
         ? `${sprBase}_${dirKey}_${stepFrame}`
         : `${sprBase}_${stepFrame % 2}`;
-      const y = Math.round(walkY - sprSize + ((i % 2) * 3));
-      // 接地影
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
-      ctx.fillRect(Math.round(x + sprSize * 0.28), Math.round(y + sprSize - 2), Math.round(sprSize * 0.44), 2);
+      const footY = Math.round(walkY + ((i % 2) * 2));
+      const y = Math.round(footY - sprSize * 0.92);
+      // 接地影（足元0.92位置に合わせて接地）
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.17)';
+      ctx.fillRect(Math.round(x + sprSize * 0.28), footY - 1, Math.round(sprSize * 0.44), 2);
       global.PixelAssets.drawSprite(ctx, sprId, Math.round(x), y, sprSize, sprSize);
     }
   }
@@ -2611,6 +2858,43 @@
     const calCfg = layout.calendar;
     const bCfg = layout.boss;
     const rec = layout.reception;
+    const navObstacles = [];
+    const addNavObstacle = (vis, topTrimRatio = 0.20, padXCells = 0.12) => {
+      if (!interactive || !vis) return;
+      navObstacles.push({
+        c0: (vis.x - cs * padXCells) / cs,
+        c1: (vis.x + vis.w + cs * padXCells) / cs,
+        r0: (vis.y + vis.h * topTrimRatio - oy) / cs,
+        r1: (vis.y + vis.h + cs * 0.04 - oy) / cs
+      });
+    };
+
+    if (interactive) {
+      if (bossWalk.level !== layout.level) {
+        resetBossWalk(layout.level);
+      } else {
+        advanceBossWalk(now);
+      }
+      // 空き床タップの行き先波紋
+      if (bossWalk.ripple) {
+        const elapsed = now - bossWalk.ripple.startedAt;
+        if (elapsed >= 0 && elapsed <= 520) {
+          const p = elapsed / 520;
+          const rrx = bossWalk.ripple.col * cs;
+          const rry = oy + bossWalk.ripple.row * cs;
+          const radX = cs * (0.14 + 0.34 * p);
+          const radY = cs * (0.08 + 0.18 * p);
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 0.85 * (1 - p));
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(rrx, rry, radX, radY, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
 
     // 5a. 壁掛けカレンダー（Rank 1–2）または自立スタンドボード（Rank 3–5）
     let calDraw = null;
@@ -2657,6 +2941,7 @@
     if (calCfg.isWallPanel) {
       drawCalendarNode();
     } else {
+      addNavObstacle(calDraw.vis, 0.30, 0.10);
       renderQueue.push({ sortY: calDraw.vis.y + calDraw.vis.h, draw: drawCalendarNode });
     }
 
@@ -2669,6 +2954,7 @@
       (bsCfg.h || 1) * cs,
       { ...boundsInfo, snap: bsCfg.snap || 'nw', northReach: bsCfg.northReach || 0.52 }
     );
+    addNavObstacle(bsDraw.vis, 0.32, 0.10);
     const totalColItems = Math.max(1, snap.comboTotal + snap.furnTotal);
     const discRatio = (snap.comboFound + snap.furnFound) / totalColItems;
     renderQueue.push({
@@ -2697,6 +2983,7 @@
       (cabCfg.h || 1) * cs,
       { ...boundsInfo, snap: cabCfg.snap || 'ne', northReach: cabCfg.northReach || 0.52 }
     );
+    addNavObstacle(cabDraw.vis, 0.32, 0.10);
     renderQueue.push({
       sortY: cabDraw.vis.y + cabDraw.vis.h,
       draw: () => {
@@ -2722,6 +3009,8 @@
         (pr.h || 1) * cs,
         { ...boundsInfo, snap: pr.snap || null, northReach: 0.20 }
       );
+      const isPartition = String(pr.spr || '').startsWith('off_part_');
+      addNavObstacle(pDraw.vis, isPartition ? 0.36 : 0.24, isPartition ? 0.08 : 0.10);
       renderQueue.push({
         sortY: pDraw.vis.y + pDraw.vis.h,
         draw: () => global.PixelAssets.drawSprite(ctx, pr.spr, pDraw.dx, pDraw.dy, pDraw.dw, pDraw.dh)
@@ -2740,6 +3029,7 @@
         (compCfg.h || 0.92) * cs,
         { ...boundsInfo, snap: compCfg.snap || 'south', northReach: 0.20 }
       );
+      addNavObstacle(compDraw.vis, 0.28, 0.08);
       renderQueue.push({
         sortY: compDraw.vis.y + compDraw.vis.h,
         draw: () => {
@@ -2769,14 +3059,41 @@
     const bossCharTopY = bossDraw.dy - Math.round(cs * 0.34);
     const seatFracBoss = bCfg.seatFrac !== undefined ? bCfg.seatFrac : 0.5;
     const bossCharX = bossDraw.dx + bossDraw.dw * seatFracBoss - cs * 0.5;
+    const bossAwayFromDesk = interactive && bossWalk.mode !== 'desk';
+    addNavObstacle(bossDraw.vis, 0.22, 0.12);
     renderQueue.push({
       sortY: bossDraw.vis.y + bossDraw.vis.h,
       draw: () => {
-        const bossFrame = (tick % 4 === 1) ? 1 : 0;
-        global.PixelAssets.drawSprite(ctx, `${bCfg.charSpr}_${bossFrame}`, bossCharX, bossCharTopY, cs, cs);
+        if (!bossAwayFromDesk) {
+          const bossFrame = (tick % 4 === 1) ? 1 : 0;
+          global.PixelAssets.drawSprite(ctx, `${bCfg.charSpr}_${bossFrame}`, bossCharX, bossCharTopY, cs, cs);
+        }
         global.PixelAssets.drawSprite(ctx, bCfg.deskSpr, bossDraw.dx, bossDraw.dy, bossDraw.dw, bossDraw.dh);
       }
     });
+    if (bossAwayFromDesk) {
+      const bFootX = bossWalk.col * cs;
+      const bFootY = oy + bossWalk.row * cs;
+      const isMoving = bossWalk.mode === 'walking' || bossWalk.mode === 'returning';
+      renderQueue.push({
+        sortY: bFootY,
+        draw: () => {
+          let sprId;
+          if (isMoving) {
+            const stepFrame = BOSS_WALK_CYCLE[Math.floor(now / 145) % 4];
+            const cand = `${bCfg.charSpr}_${bossWalk.dir}_${stepFrame}`;
+            sprId = global.PixelAssets.getSprite(cand) ? cand : `${bCfg.charSpr}_${stepFrame % 2}`;
+          } else {
+            const idleFrame = (tick % 4 === 1) ? 1 : 0;
+            sprId = `${bCfg.charSpr}_${idleFrame}`;
+          }
+          // 接地影
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+          ctx.fillRect(Math.round(bFootX - cs * 0.22), Math.round(bFootY - 2), Math.round(cs * 0.44), 3);
+          global.PixelAssets.drawSprite(ctx, sprId, Math.round(bFootX - cs * 0.5), Math.round(bFootY - cs * 0.92), cs, cs);
+        }
+      });
+    }
 
     // 5f. スタッフデスク＋雇用社員
     if (interactive) hitStaffBoxes = [];
@@ -2799,6 +3116,7 @@
       const seatFrac = slot.seatFrac !== undefined ? slot.seatFrac : 0.5;
       const charX = sDraw.dx + dw * seatFrac - cs * 0.5;
       const charY = sDraw.dy - Math.round(cs * 0.34);
+      addNavObstacle(sDraw.vis, 0.22, 0.12);
 
       renderQueue.push({
         sortY: sDraw.vis.y + sDraw.vis.h,
@@ -2848,6 +3166,39 @@
     );
     const cliX = rec.clientC * cs;
     const cliY = oy + rec.clientR * cs;
+    addNavObstacle(recDraw.vis, 0.24, 0.12);
+    if (interactive) {
+      navObstacles.push({
+        c0: (cliX + cs * 0.14) / cs,
+        c1: (cliX + cs * 0.86) / cs,
+        r0: (cliY + cs * 0.45 - oy) / cs,
+        r1: (cliY + cs * 0.96 - oy) / cs
+      });
+      // 次回タップ時のBFS用に室内ナビ情報をスナップショット
+      const navMinC = (boundsInfo.innerLeft + cs * 0.22) / cs;
+      const navMaxC = (boundsInfo.innerRight - cs * 0.22) / cs;
+      const navMinR = (boundsInfo.innerTopY + cs * 0.22 - oy) / cs;
+      const navMaxR = (boundsInfo.innerBotY - cs * 0.08 - oy) / cs;
+      const tempNav = {
+        cs, oy,
+        minC: navMinC, maxC: navMaxC,
+        minR: navMinR, maxR: navMaxR,
+        obstacles: navObstacles,
+        floorPx: {
+          x0: boundsInfo.innerLeft,
+          x1: boundsInfo.innerRight,
+          y0: boundsInfo.innerTopY,
+          y1: boundsInfo.innerBotY
+        },
+        exitHint: {
+          seatC: (bossCharX + cs * 0.5) / cs,
+          exitR: (bossDraw.vis.y + bossDraw.vis.h + cs * 0.22 - oy) / cs,
+          leftExitC: (bossDraw.vis.x - cs * 0.26) / cs,
+          midDeskR: (bossDraw.vis.y + bossDraw.vis.h * 0.65 - oy) / cs
+        }
+      };
+      lastOfficeNav = tempNav;
+    }
 
     renderQueue.push({
       sortY: rec.isLShape
@@ -3157,7 +3508,8 @@
       rafId = null;
       return;
     }
-    if (now - lastDrawAt >= 85) {
+    const fastMode = (bossWalk.mode === 'walking' || bossWalk.mode === 'returning' || Boolean(bossWalk.ripple));
+    if (now - lastDrawAt >= (fastMode ? 55 : 85)) {
       lastDrawAt = now;
       renderOffice(now);
     }
@@ -3349,10 +3701,17 @@
       const pt = getLogicalXY(e);
       const hit = findTargetAt(pt.x, pt.y);
       if (!hit) {
+        let dirty = false;
         if (activeBubble) {
           activeBubble = null;
-          renderOffice(performance.now());
+          dirty = true;
         }
+        if (tryStartBossWalk(pt.x, pt.y)) {
+          if (typeof initAudio === 'function') initAudio();
+          if (typeof playSound === 'function') playSound('tap');
+          dirty = true;
+        }
+        if (dirty) renderOffice(performance.now());
         return;
       }
       if (hit.kind === 'staff') {
