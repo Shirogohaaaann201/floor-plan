@@ -661,7 +661,7 @@
         <div style="font-size:18px; font-weight:900; color:#f43f5e; letter-spacing:1px; margin-bottom:4px;">経営破綻（倒産）</div>
         <div id="go-company-name" style="font-size:13px; font-weight:bold; color:var(--c-text2); margin-bottom:12px;">焼飯不動産</div>
 
-        <div id="go-reason-box" style="background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.35); color:#fecdd3; font-size:11px; line-height:1.5; padding:10px 12px; border-radius:6px; margin-bottom:14px; text-align:left;">
+        <div id="go-reason-box" style="background:#fff1f2; border:1.5px solid #fb7185; color:#9f1239; font-size:11px; line-height:1.5; padding:10px 12px; border-radius:8px; margin-bottom:14px; text-align:left; font-weight:600;">
           運転資金および銀行の融資限度額が枯渇し、これ以上の物件建築・事業継続が不可能となりました。
         </div>
 
@@ -1587,33 +1587,36 @@
     </div>
 
     <!-- 緊急街金融資モーダル（パズル中資金ショート時のみ表示） -->
-    <div id="emergency-loan-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:280; align-items:center; justify-content:center; padding:16px;">
-      <div style="background:#1e1b4b; border:2px solid #f43f5e; border-radius:12px; width:100%; max-width:320px; max-height:85vh; overflow-y:auto; padding:16px; box-shadow:0 10px 25px rgba(0,0,0,0.6); text-align:center;">
-        <div style="display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:50%; background:rgba(244,63,94,0.2); color:#fb7185; font-size:24px; margin-bottom:10px;">
-          <i class="ph-bold ph-warning-octagon"></i>
-        </div>
-        <h3 style="font-size:15px; font-weight:bold; color:#be123c; margin-bottom:4px;">建築資金が不足しています！</h3>
-        <div style="font-size:11px; color:#475569; margin-bottom:12px; line-height:1.4;">
-          予算が足りません（不足: 約<span id="emerg-deficit-val" style="color:#fb7185; font-weight:bold;">0.0</span>万円）。<br>
-          背に腹は代えられない…！今すぐ<strong style="color:#92400e;">街金（スピード融資）</strong>から資金を調達しますか？
-        </div>
-        <div style="background:rgba(0,0,0,0.35); border:1px solid rgba(244,63,94,0.3); border-radius:8px; padding:10px; margin-bottom:14px; font-size:10.5px; text-align:left; color:#94a3b8; line-height:1.5;">
-          <div style="color:#fb7185; font-weight:bold; margin-bottom:2px;">⚠️ 街金のご利用条件:</div>
-          <div>・即時手数料: <strong style="color:#92400e;">10.0%</strong>（10万借入で残債11.0万）</div>
-          <div>・金利: <strong style="color:#92400e;">月利 10.0%</strong>（超高利）</div>
-          <div>・現在の街金借入: <strong id="emerg-current-debt" style="color:#be123c;">0.0万円</strong> / 上限 50.0万円</div>
-          <div style="color:#fb7185; font-size:9.5px; margin-top:4px; font-weight:bold;">※街金の残債がある間は【銀行の新規融資が全面停止（審査落ち）】になります！</div>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <button id="btn-borrow-emerg-10" class="btn" style="background:#e11d48; color:#fff; font-weight:bold; padding:10px; font-size:12px; justify-content:center; gap:6px; border:none; cursor:pointer;">
-            <i class="ph-bold ph-lightning"></i> +10万円を即日借入（手数料込残債11万）
-          </button>
-          <button id="btn-borrow-emerg-20" class="btn" style="background:#be123c; color:#fff; font-weight:bold; padding:10px; font-size:12px; justify-content:center; gap:6px; border:none; cursor:pointer;">
-            <i class="ph-bold ph-lightning"></i> +20万円を即日借入（手数料込残債22万）
-          </button>
-          <button id="btn-close-emerg-loan" class="btn btn-slate" style="padding:8px; font-size:11px; justify-content:center; margin-top:2px; cursor:pointer;">
-            あきらめる（キャンセル）
-          </button>
+    <div id="emergency-loan-modal" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.56); backdrop-filter:blur(3px); z-index:280; align-items:center; justify-content:center; padding:16px;">
+      <div class="mission-card emerg-loan-card" style="width:100%; max-width:330px; max-height:86vh; overflow-y:auto; padding:0; text-align:center;">
+        <div class="emerg-loan-stripe" aria-hidden="true"></div>
+        <div style="padding:16px;">
+          <div class="emerg-loan-icon-badge">
+            <i class="ph-bold ph-warning-octagon"></i>
+          </div>
+          <h3 class="emerg-loan-title">建築資金が不足しています！</h3>
+          <div style="font-size:11.5px; color:#334155; margin-bottom:12px; line-height:1.5; font-weight:600;">
+            予算が足りません（不足: 約<span id="emerg-deficit-val" style="color:#be123c; font-weight:900;">0.0</span>万円）。<br>
+            背に腹は代えられない…！今すぐ<strong class="emerg-loan-mark">街金（スピード融資）</strong>から資金を調達しますか？
+          </div>
+          <div class="emerg-loan-terms">
+            <div style="color:#be123c; font-weight:900; margin-bottom:3px;">⚠️ 街金のご利用条件:</div>
+            <div>・即時手数料: <strong style="color:#92400e;">10.0%</strong>（10万借入で残債11.0万）</div>
+            <div>・金利: <strong style="color:#92400e;">月利 10.0%</strong>（超高利）</div>
+            <div>・現在の街金借入: <strong id="emerg-current-debt" style="color:#be123c;">0.0万円</strong> / 上限 50.0万円</div>
+            <div style="color:#be123c; font-size:9.5px; margin-top:5px; font-weight:800; line-height:1.4;">※街金の残債がある間は【銀行の新規融資が全面停止（審査落ち）】になります！</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button id="btn-borrow-emerg-10" class="btn emerg-btn-borrow" type="button">
+              <i class="ph-bold ph-lightning"></i> +10万円を即日借入（手数料込残債11万）
+            </button>
+            <button id="btn-borrow-emerg-20" class="btn emerg-btn-borrow emerg-btn-borrow--heavy" type="button">
+              <i class="ph-bold ph-lightning"></i> +20万円を即日借入（手数料込残債22万）
+            </button>
+            <button id="btn-close-emerg-loan" class="btn btn-slate" type="button" style="padding:9px; font-size:11.5px; justify-content:center; margin-top:2px; cursor:pointer;">
+              あきらめる（キャンセル）
+            </button>
+          </div>
         </div>
       </div>
     </div>
