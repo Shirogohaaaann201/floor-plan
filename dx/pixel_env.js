@@ -1000,19 +1000,30 @@
   /* ============================================================
      5. 住宅街区・駅前商店街オブジェクト
   ============================================================ */
-  function drawHouse(ctx, rect, cs, map) {
-    const g0 = map.g;
-    const fd = map.facingDir;
-    const { x0, x1, y0, y1, hw, hh, px, py, pw, ph } = calcHouseBox(rect, cs, g0, fd);
+  function drawHouse(ctx, rect, cs, map, opts = null) {
+    const g0 = (map && map.g) || 12;
+    const fd = (opts && opts.facingDir) || (map && map.facingDir) || 'bottom';
+    const box = (opts && opts.box) ? opts.box : calcHouseBox(rect, cs, g0, fd);
+    const { x0, x1, y0, y1, hw, hh, px, py, pw, ph } = box;
     if (hw < cs * 1.6 || hh < cs * 1.4) return;
 
-    const midR = Math.min(g0 - 1, Math.max(0, fd === 'bottom' ? rect.r + rect.h : (fd === 'top' ? rect.r - 1 : rect.r + Math.floor(rect.h / 2))));
-    const midC = Math.min(g0 - 1, Math.max(0, fd === 'right' ? rect.c + rect.w : (fd === 'left' ? rect.c - 1 : rect.c + Math.floor(rect.w / 2))));
-    const beyond = map.cells[midR * g0 + midC];
-    const facesRoad = Boolean(beyond && beyond.t === 'sidewalk');
-    const roof = ROOFS[rect.variant % ROOFS.length];
+    const clipX0 = (opts && opts.clip) ? opts.clip.x0 : 0;
+    const clipX1 = (opts && opts.clip) ? opts.clip.x1 : (g0 * cs);
+    const clipY0 = (opts && opts.clip) ? opts.clip.y0 : 0;
+    const clipY1 = (opts && opts.clip) ? opts.clip.y1 : (g0 * cs);
+
+    let facesRoad = false;
+    if (opts && typeof opts.facesRoad === 'boolean') {
+      facesRoad = opts.facesRoad;
+    } else if (map && map.cells) {
+      const midR = Math.min(g0 - 1, Math.max(0, fd === 'bottom' ? rect.r + rect.h : (fd === 'top' ? rect.r - 1 : rect.r + Math.floor(rect.h / 2))));
+      const midC = Math.min(g0 - 1, Math.max(0, fd === 'right' ? rect.c + rect.w : (fd === 'left' ? rect.c - 1 : rect.c + Math.floor(rect.w / 2))));
+      const beyond = map.cells[midR * g0 + midC];
+      facesRoad = Boolean(beyond && beyond.t === 'sidewalk');
+    }
+    const roof = ROOFS[Math.abs(rect.variant || 0) % ROOFS.length];
     const u = cs / 24;
-    const seed = map.seed;
+    const seed = (map && map.seed) || 1;
 
     const dcx = (fd === 'bottom' || fd === 'top')
       ? x0 + hw * (0.35 + (rnd(seed, 'door', rect.id) % 30) / 100) : 0;
@@ -1020,17 +1031,17 @@
       ? y0 + hh * (0.35 + (rnd(seed, 'door', rect.id) % 30) / 100) : 0;
     const pathW = 0.36 * cs;
     if (facesRoad) {
-      if (fd === 'bottom') fr(ctx, dcx - pathW / 2, y1, pathW, py + ph - y1, '#e7e5e4');
-      if (fd === 'top') fr(ctx, dcx - pathW / 2, py, pathW, y0 - py, '#e7e5e4');
-      if (fd === 'right') fr(ctx, x1, dcy - pathW / 2, px + pw - x1, pathW, '#e7e5e4');
-      if (fd === 'left') fr(ctx, px, dcy - pathW / 2, x0 - px, pathW, '#e7e5e4');
+      if (fd === 'bottom' && py + ph > y1) fr(ctx, dcx - pathW / 2, y1, pathW, py + ph - y1, '#e7e5e4');
+      if (fd === 'top' && y0 > py) fr(ctx, dcx - pathW / 2, py, pathW, y0 - py, '#e7e5e4');
+      if (fd === 'right' && px + pw > x1) fr(ctx, x1, dcy - pathW / 2, px + pw - x1, pathW, '#e7e5e4');
+      if (fd === 'left' && x0 > px) fr(ctx, px, dcy - pathW / 2, x0 - px, pathW, '#e7e5e4');
     }
 
     const wallH = Math.max(9 * u, Math.min(13 * u, hh * 0.30));
     const roofBot = y1 - wallH + 2 * u;
     const roofH = roofBot - y0;
     const wallCols = ['#f8fafc', '#fef3c7', '#e2e8f0', '#f1f5f9', '#fef9c3'];
-    const wallCol = wallCols[rect.variant % wallCols.length];
+    const wallCol = wallCols[Math.abs(rect.variant || 0) % wallCols.length];
 
     fr(ctx, x0 + u, y1, hw, 3.5 * u, 'rgba(15,23,42,0.22)');
     fr(ctx, x0, y1 - wallH, hw, wallH, '#1e293b');
@@ -1042,7 +1053,7 @@
     const winH = Math.max(4 * u, wallH * 0.48);
     const winY = y1 - wallH + Math.max(2.5 * u, (wallH - winH) * 0.42);
     const drawWin = (wx) => {
-      if (wx < 0 || wx + winW > g0 * cs) return;
+      if (wx < clipX0 || wx + winW > clipX1) return;
       fr(ctx, wx - u, winY - u, winW + 2 * u, winH + 2 * u, '#ffffff');
       fr(ctx, wx, winY, winW, winH, '#38bdf8');
       fr(ctx, wx, winY, winW * 0.42, winH * 0.55, '#e0f2fe');
@@ -1081,8 +1092,8 @@
     }
 
     const extra = rnd(seed, 'extra', rect.id) % 3;
-    const visX0 = Math.max(ix + 4 * u, 4 * u), visX1 = Math.min(ix + iw - 4 * u, g0 * cs - 4 * u);
-    const visY0 = Math.max(iy + 3 * u, 4 * u), visY1 = Math.min(iy + ih - 3 * u, g0 * cs - 4 * u);
+    const visX0 = Math.max(ix + 4 * u, clipX0 + 4 * u), visX1 = Math.min(ix + iw - 4 * u, clipX1 - 4 * u);
+    const visY0 = Math.max(iy + 3 * u, clipY0 + 4 * u), visY1 = Math.min(iy + ih - 3 * u, clipY1 - 4 * u);
     if (extra === 0 && visX1 - visX0 >= 14 * u && visY1 - visY0 >= 8 * u) {
       const sw = 12 * u, sh = 6 * u;
       const sx = (visX0 + visX1) / 2 - sw / 2;
@@ -1098,25 +1109,27 @@
       fr(ctx, cx2 + u, cy2 + u, 1.8 * u, 1.8 * u, '#1f2937');
     }
 
-    const bush = rnd(seed, 'bush', rect.id) % 3;
-    if (bush !== 2) {
-      const leftPad = x0 - px, rightPad = (px + pw) - x1, botPad = (py + ph) - y1;
-      let tx = null, ty = null;
-      if (leftPad >= 0.45 * cs && x0 > 0) {
-        tx = px + leftPad * 0.5; ty = Math.min(g0 * cs - 0.35 * cs, Math.max(0.45 * cs, py + 0.5 * cs));
-      } else if (rightPad >= 0.45 * cs && x1 < g0 * cs) {
-        tx = x1 + rightPad * 0.5; ty = Math.min(g0 * cs - 0.35 * cs, Math.max(0.45 * cs, py + 0.5 * cs));
-      } else if (botPad >= 0.55 * cs && y1 < g0 * cs) {
-        tx = Math.min(g0 * cs - 0.4 * cs, Math.max(0.4 * cs, px + 0.5 * cs));
-        ty = y1 + botPad * 0.55;
+    if (!(opts && opts.skipTree)) {
+      const bush = rnd(seed, 'bush', rect.id) % 3;
+      if (bush !== 2) {
+        const leftPad = x0 - px, rightPad = (px + pw) - x1, botPad = (py + ph) - y1;
+        let tx = null, ty = null;
+        if (leftPad >= 0.45 * cs && x0 > clipX0) {
+          tx = px + leftPad * 0.5; ty = Math.min(clipY1 - 0.35 * cs, Math.max(clipY0 + 0.45 * cs, py + 0.5 * cs));
+        } else if (rightPad >= 0.45 * cs && x1 < clipX1) {
+          tx = x1 + rightPad * 0.5; ty = Math.min(clipY1 - 0.35 * cs, Math.max(clipY0 + 0.45 * cs, py + 0.5 * cs));
+        } else if (botPad >= 0.55 * cs && y1 < clipY1) {
+          tx = Math.min(clipX1 - 0.4 * cs, Math.max(clipX0 + 0.4 * cs, px + 0.5 * cs));
+          ty = y1 + botPad * 0.55;
+        }
+        if (tx !== null) drawTree(ctx, tx, ty, 0.24 * cs, bush % 2);
       }
-      if (tx !== null) drawTree(ctx, tx, ty, 0.24 * cs, bush % 2);
     }
 
     if (!facesRoad) return;
-    if (fd === 'top' && y0 > 0) fr(ctx, dcx - 0.25 * cs, y0 - 1.5 * u, 0.5 * cs, 2.5 * u, '#78350f');
-    if (fd === 'right' && x1 < g0 * cs) fr(ctx, x1 - u, dcy - 0.25 * cs, 2.5 * u, 0.5 * cs, '#78350f');
-    if (fd === 'left' && x0 > 0) fr(ctx, x0 - 1.5 * u, dcy - 0.25 * cs, 2.5 * u, 0.5 * cs, '#78350f');
+    if (fd === 'top' && y0 > clipY0) fr(ctx, dcx - 0.25 * cs, y0 - 1.5 * u, 0.5 * cs, 2.5 * u, '#78350f');
+    if (fd === 'right' && x1 < clipX1) fr(ctx, x1 - u, dcy - 0.25 * cs, 2.5 * u, 0.5 * cs, '#78350f');
+    if (fd === 'left' && x0 > clipX0) fr(ctx, x0 - 1.5 * u, dcy - 0.25 * cs, 2.5 * u, 0.5 * cs, '#78350f');
   }
 
   // 駅前商店街・商業ビル（駅周辺の左右・南に配置、カラフル軒先テント・ショーウィンドウ・屋上室外機）
@@ -1127,14 +1140,26 @@
     { wall: '#fff7ed', para: '#44403c', roof: '#78716c', deck: '#a8a29e', aw1: '#d97706', aw2: '#fef3c7', sign: '#ea580c' }
   ];
 
-  function drawShopBuilding(ctx, rect, cs, map) {
-    const g0 = map.g;
-    const { x0, x1, y0, y1, hw, hh, px, py, pw, ph } = calcHouseBox(rect, cs, g0, map.facingDir);
+  function drawShopBuilding(ctx, rect, cs, map, opts = null) {
+    const g0 = (map && map.g) || 12;
+    const fd = (opts && opts.facingDir) || (map && map.facingDir) || 'bottom';
+    const box = (opts && opts.box) ? opts.box : calcHouseBox(rect, cs, g0, fd);
+    const { x0, x1, y0, y1, hw, hh, px, py, pw, ph } = box;
     if (hw < cs * 1.6 || hh < cs * 1.4) return;
     const u = cs / 24;
-    const th = SHOP_THEMES[rect.variant % SHOP_THEMES.length];
+    const clipX0 = (opts && opts.clip) ? opts.clip.x0 : 0;
+    const clipX1 = (opts && opts.clip) ? opts.clip.x1 : (g0 * cs);
+    const clipY0 = (opts && opts.clip) ? opts.clip.y0 : 0;
+    const clipY1 = (opts && opts.clip) ? opts.clip.y1 : (g0 * cs);
+    const isModern = Boolean(opts && opts.modern);
+    const modernThemes = [
+      { wall: '#e2e8f0', para: '#334155', roof: '#94a3b8', deck: '#cbd5e1', aw1: '#0284c7', aw2: '#e0f2fe', sign: '#0284c7' },
+      { wall: '#f1f5f9', para: '#475569', roof: '#cbd5e1', deck: '#e2e8f0', aw1: '#0f766e', aw2: '#ccfbf1', sign: '#0f766e' },
+      { wall: '#eef2f6', para: '#1e293b', roof: '#64748b', deck: '#94a3b8', aw1: '#2563eb', aw2: '#dbeafe', sign: '#38bdf8' }
+    ];
+    const th = (opts && opts.themeOverride) || (isModern ? modernThemes : SHOP_THEMES)[Math.abs(rect.variant || 0) % (isModern ? modernThemes.length : SHOP_THEMES.length)];
     // 画面下端に接する商店ビルは軒先が見切れないよう下マージンを画面内に収める
-    const visY1 = Math.min(y1, g0 * cs - 2 * u);
+    const visY1 = (opts && opts.box) ? y1 : Math.min(y1, clipY1 - 2 * u);
     const wallH = Math.max(11 * u, Math.min(15 * u, hh * 0.32));
     const roofBot = visY1 - wallH + 2 * u;
     const roofH = Math.max(12 * u, roofBot - y0);
@@ -1143,36 +1168,53 @@
     fr(ctx, x0, visY1 - wallH, hw, wallH, '#1e293b');
     fr(ctx, x0 + u, visY1 - wallH, hw - 2 * u, wallH - u, th.wall);
     for (let wx = x0 + 0.42 * cs; wx + 0.72 * cs <= x1 - 0.35 * cs; wx += 1.20 * cs) {
-      if (wx >= 0 && wx + 0.72 * cs <= g0 * cs) {
-        fr(ctx, wx, visY1 - wallH + 4 * u, 0.72 * cs, wallH - 5 * u, '#38bdf8');
-        fr(ctx, wx + u, visY1 - wallH + 5 * u, 0.72 * cs - 2 * u, wallH - 7 * u, '#fef08a');
+      if (wx >= clipX0 && wx + 0.72 * cs <= clipX1) {
+        if (isModern) {
+          fr(ctx, wx, visY1 - wallH + 3.5 * u, 0.72 * cs, wallH - 5 * u, '#334155');
+          fr(ctx, wx + u, visY1 - wallH + 4.5 * u, 0.72 * cs - 2 * u, wallH - 7 * u, '#7dd3fc');
+          fr(ctx, wx + u, visY1 - wallH + 4.5 * u, (0.72 * cs - 2 * u) * 0.42, (wallH - 7 * u) * 0.52, '#e0f2fe');
+        } else {
+          fr(ctx, wx, visY1 - wallH + 4 * u, 0.72 * cs, wallH - 5 * u, '#38bdf8');
+          fr(ctx, wx + u, visY1 - wallH + 5 * u, 0.72 * cs - 2 * u, wallH - 7 * u, '#fef08a');
+        }
       }
     }
-    const awY = visY1 - wallH - 2 * u;
-    fr(ctx, x0 - u, awY, hw + 2 * u, 6 * u, '#0f172a');
-    for (let sx = x0, si = 0; sx < x1; sx += 5 * u, si++) {
-      fr(ctx, sx, awY + u, Math.min(5 * u, x1 - sx), 4 * u, (si % 2 === 0) ? th.aw1 : th.aw2);
+    if (!isModern) {
+      const awY = visY1 - wallH - 2 * u;
+      fr(ctx, x0 - u, awY, hw + 2 * u, 6 * u, '#0f172a');
+      for (let sx = x0, si = 0; sx < x1; sx += 5 * u, si++) {
+        fr(ctx, sx, awY + u, Math.min(5 * u, x1 - sx), 4 * u, (si % 2 === 0) ? th.aw1 : th.aw2);
+      }
+    } else {
+      // 近代ビルの水平アルミ庇ライン
+      fr(ctx, x0 - u, visY1 - wallH - u, hw + 2 * u, 2.5 * u, '#334155');
+      fr(ctx, x0, visY1 - wallH - 0.5 * u, hw, 1.2 * u, '#94a3b8');
     }
 
     // パラペット＋陸屋根ペントハウス＋天窓・看板＋室外機バンク
     fr(ctx, x0 - u, y0, hw + 2 * u, roofH, th.para);
     fr(ctx, x0 + 2 * u, y0 + 2.5 * u, hw - 4 * u, Math.max(4 * u, roofH - 5 * u), th.roof);
-    const vx0 = Math.max(x0 + 5 * u, 5 * u), vx1 = Math.min(x1 - 5 * u, g0 * cs - 5 * u);
-    const vy0 = Math.max(y0 + 5 * u, 5 * u), vy1 = Math.min(roofBot - 4 * u, g0 * cs - 6 * u);
+    const vx0 = Math.max(x0 + 5 * u, clipX0 + 5 * u), vx1 = Math.min(x1 - 5 * u, clipX1 - 5 * u);
+    const vy0 = Math.max(y0 + 5 * u, clipY0 + 5 * u), vy1 = Math.min(roofBot - 4 * u, clipY1 - 6 * u);
     if (vx1 - vx0 >= 16 * u && vy1 - vy0 >= 12 * u) {
       const mx = (vx0 + vx1) * 0.5, my = (vy0 + vy1) * 0.5;
-      // ペントハウス＋屋上看板ボード
+      // ペントハウス＋屋上看板ボード（または近代ビルの屋上緑化）
       fr(ctx, mx - 8 * u, my - 5 * u, 16 * u, 10 * u, th.para);
       fr(ctx, mx - 7 * u, my - 4 * u, 14 * u, 8 * u, th.deck);
-      fr(ctx, vx0 + 2 * u, vy1 - 5 * u, Math.min(18 * u, vx1 - vx0 - 4 * u), 4 * u, '#f8fafc');
-      fr(ctx, vx0 + 3 * u, vy1 - 4 * u, Math.min(16 * u, vx1 - vx0 - 6 * u), 2 * u, th.sign);
+      if (isModern && (Math.abs(rect.variant || 0) % 2 === 0) && (vx1 - vx0 >= 28 * u)) {
+        fr(ctx, vx0 + 2 * u, vy0 + 2 * u, 11 * u, Math.min(10 * u, vy1 - vy0 - 4 * u), '#15803d');
+        fr(ctx, vx0 + 3 * u, vy0 + 3 * u, 9 * u, Math.min(8 * u, vy1 - vy0 - 6 * u), '#22c55e');
+      } else {
+        fr(ctx, vx0 + 2 * u, vy1 - 5 * u, Math.min(18 * u, vx1 - vx0 - 4 * u), 4 * u, '#f8fafc');
+        fr(ctx, vx0 + 3 * u, vy1 - 4 * u, Math.min(16 * u, vx1 - vx0 - 6 * u), 2 * u, th.sign);
+      }
       // 室外機2連
       fr(ctx, vx1 - 12 * u, vy0 + u, 9 * u, 5 * u, '#cbd5e1');
       circle(ctx, vx1 - 9.5 * u, vy0 + 3.5 * u, 1.5 * u, '#334155');
       circle(ctx, vx1 - 5.5 * u, vy0 + 3.5 * u, 1.5 * u, '#334155');
     }
-    if (py + ph - visY1 >= 0.45 * cs && x0 + 8 * u > 0 && x0 + 16 * u < g0 * cs) {
-      drawVendingMachine(ctx, x0 + 8 * u, visY1 - 2 * u, cs, rect.variant % 2 === 0);
+    if (!(opts && opts.skipVending) && !isModern && py + ph - visY1 >= 0.45 * cs && x0 + 8 * u > clipX0 && x0 + 16 * u < clipX1) {
+      drawVendingMachine(ctx, x0 + 8 * u, visY1 - 2 * u, cs, (rect.variant || 0) % 2 === 0);
     }
   }
 

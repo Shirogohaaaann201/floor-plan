@@ -1356,153 +1356,36 @@
     ctx.fillRect(Math.round(cx - 1.1 * u), Math.round(cy - 1.1 * u), Math.round(2.2 * u), Math.round(2.2 * u));
   }
 
-  function drawMiniNeighborHouse(ctx, x, y, w, h, cs, variant, season) {
-    if (w < cs * 0.9 || h < cs * 0.8) return;
-    const u = Math.max(1, cs / 24);
-    const hv = extHash(variant, Math.round(w), Math.round(h));
-    const roofPal = [
-      ['#7f1d1d', '#b91c1c', '#dc2626'],
-      ['#1e3a8a', '#2563eb', '#3b82f6'],
-      ['#451a03', '#92400e', '#b45309'],
-      ['#334155', '#475569', '#64748b'],
-      ['#14532d', '#166534', '#22c55e']
-    ][hv % 5];
-    const wallCol = ['#f8fafc', '#fef3c7', '#e2e8f0', '#f1f5f9', '#ffedd5'][(hv >> 3) % 5];
-    const wallH = Math.max(12, Math.round(Math.min(h * 0.34, cs * 0.90)));
-    const roofH = Math.max(12, h - wallH);
-
-    // 影
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
-    ctx.fillRect(Math.round(x + 3), Math.round(y + 4), Math.round(w), Math.round(h));
-    // 屋根
-    ctx.fillStyle = roofPal[0];
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(roofH + 2));
-    ctx.fillStyle = roofPal[1];
-    ctx.fillRect(Math.round(x + 2), Math.round(y + 2), Math.round(w - 4), Math.max(2, Math.round(roofH * 0.50)));
-    ctx.fillStyle = roofPal[2];
-    ctx.fillRect(Math.round(x + 2), Math.round(y + 2 + roofH * 0.50), Math.round(w - 4), Math.max(2, Math.round(roofH * 0.48)));
-    // 棟ライン＆屋根の瓦テクスチャ
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(Math.round(x + 2), Math.round(y + roofH * 0.48), Math.round(w - 4), Math.max(2, Math.round(1.8 * u)));
-    if ((hv & 1) === 0) {
-      // 小さな天窓またはドーマー
-      const dw = Math.max(8, Math.round(cs * 0.48));
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(Math.round(x + w * 0.24), Math.round(y + roofH * 0.58), dw, Math.max(6, Math.round(roofH * 0.26)));
-      ctx.fillStyle = '#7dd3fc';
-      ctx.fillRect(Math.round(x + w * 0.24 + 2), Math.round(y + roofH * 0.58 + 2), dw - 4, Math.max(3, Math.round(roofH * 0.26 - 4)));
-    }
-    // 外壁・基礎
-    const wy = y + roofH;
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(Math.round(x + 1), Math.round(wy), Math.round(w - 2), Math.round(wallH));
-    ctx.fillStyle = wallCol;
-    ctx.fillRect(Math.round(x + 2), Math.round(wy), Math.round(w - 4), Math.max(2, Math.round(wallH - 2)));
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(Math.round(x + 2), Math.round(wy + wallH - 3), Math.round(w - 4), 2);
-    // 玄関ドア（中央寄りに1つ）
-    const doorW = Math.max(7, Math.round(cs * 0.42));
-    const doorH = Math.max(9, Math.round(wallH * 0.72));
-    const doorX = Math.round(x + w * (((hv >> 6) % 2 === 0) ? 0.20 : 0.62));
-    ctx.fillStyle = '#451a03';
-    ctx.fillRect(doorX, Math.round(wy + wallH - doorH - 1), doorW, doorH);
-    ctx.fillStyle = '#92400e';
-    ctx.fillRect(doorX + 1, Math.round(wy + wallH - doorH), Math.max(3, doorW - 2), Math.max(4, doorH - 2));
-    // 窓
-    const winW = Math.max(6, Math.round(cs * 0.46));
-    const winH = Math.max(6, Math.round(wallH * 0.46));
-    const winY = wy + Math.round((wallH - winH) * 0.28);
-    for (let wx = x + 8; wx + winW <= x + w - 8; wx += winW + Math.max(8, Math.round(cs * 0.34))) {
-      if (wx + winW > doorX - 3 && wx < doorX + doorW + 3) continue;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(Math.round(wx - 1), Math.round(winY - 1), winW + 2, winH + 2);
-      ctx.fillStyle = '#7dd3fc';
-      ctx.fillRect(Math.round(wx), Math.round(winY), winW, winH);
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(Math.round(wx + 1), Math.round(winY + 1), Math.max(2, Math.round(winW * 0.38)), Math.max(2, Math.round(winH * 0.50)));
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(Math.round(wx + winW * 0.5), Math.round(winY), 1, winH);
-    }
-    drawSeasonalRoofCap(ctx, x + 2, y + 1, w - 4, cs, season, variant * 19 + Math.round(x));
+  // パズル外構（DXEnv.drawHouse / drawShopBuilding）をそのまま共用し、画風・2.5D俯瞰アングル・縮尺を完全統一
+  function drawEnvHouse(ctx, x, y, w, h, cs, seedId, season, facesRoad, clip, pathBottomY) {
+    if (!global.DXEnv || typeof global.DXEnv.drawHouse !== 'function') return;
+    const hv = extHash(seedId, Math.round(w), Math.round(h));
+    const rect = { id: (Math.abs(seedId) % 997) + 1, c: 0, r: 0, w: 4, h: 4, variant: hv % 5 };
+    const fakeMap = { g: 12, seed: 777, facingDir: 'bottom' };
+    const ph = pathBottomY !== undefined ? Math.max(h, pathBottomY - y) : h;
+    global.DXEnv.drawHouse(ctx, rect, cs, fakeMap, {
+      box: { x0: x, x1: x + w, y0: y, y1: y + h, hw: w, hh: h, px: x, py: y, pw: w, ph },
+      facesRoad: Boolean(facesRoad),
+      facingDir: 'bottom',
+      clip,
+      skipTree: true
+    });
+    drawSeasonalRoofCap(ctx, x + 2, y + 1, w - 4, cs, season, seedId);
   }
 
-  function drawMiniCityBuilding(ctx, x, y, w, h, cs, variant, season, isModern) {
-    if (w < cs * 0.8 || h < cs * 0.7) return;
-    const u = Math.max(1, cs / 24);
-    const hv = extHash(variant, Math.round(w), Math.round(h));
-    const modernPals = [
-      { para: '#64748b', roof: '#cbd5e1', wall: '#e2e8f0', win: '#7dd3fc', accent: '#38bdf8' },
-      { para: '#475569', roof: '#94a3b8', wall: '#f1f5f9', win: '#93c5fd', accent: '#0284c7' },
-      { para: '#52606d', roof: '#d9e2ec', wall: '#f8fafc', win: '#bae6fd', accent: '#64748b' },
-      { para: '#3f5a5c', roof: '#c8d6d5', wall: '#f1f5f9', win: '#7dd3fc', accent: '#0f766e' }
-    ];
-    const shopPals = [
-      { para: '#334155', roof: '#cbd5e1', wall: '#fef3c7', win: '#bae6fd', aw1: '#dc2626', aw2: '#f8fafc', sign: '#f97316' },
-      { para: '#1e3a5f', roof: '#bfdbfe', wall: '#f8fafc', win: '#93c5fd', aw1: '#0284c7', aw2: '#f8fafc', sign: '#38bdf8' },
-      { para: '#3f6212', roof: '#d9f99d', wall: '#f1f5f9', win: '#a7f3d0', aw1: '#16a34a', aw2: '#f8fafc', sign: '#22c55e' },
-      { para: '#78350f', roof: '#e7e5e4', wall: '#ffedd5', win: '#fde68a', aw1: '#b45309', aw2: '#fef3c7', sign: '#f59e0b' }
-    ];
-    const pal = isModern ? modernPals[hv % modernPals.length] : shopPals[hv % shopPals.length];
-    const wallH = Math.max(8, Math.round(Math.min(h * 0.34, cs * 0.42)));
-    const roofH = Math.max(6, h - wallH);
-
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
-    ctx.fillRect(Math.round(x + 3), Math.round(y + 4), Math.round(w), Math.round(h));
-    // 屋上パラペット＋スラブ
-    ctx.fillStyle = pal.para;
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(roofH + 2));
-    ctx.fillStyle = pal.roof;
-    ctx.fillRect(Math.round(x + 3), Math.round(y + 3), Math.max(2, Math.round(w - 6)), Math.max(2, Math.round(roofH - 4)));
-    // 屋上ディテール（空調・ペントハウス・屋上緑化バリエーション）
-    if (w >= cs * 1.15 && roofH >= cs * 0.55) {
-      const mode = hv % 3;
-      if (mode === 0 && isModern) {
-        // 屋上緑化テラス
-        ctx.fillStyle = season.hasSnow ? '#e2e8f0' : (season.id === 'autumn' ? '#d97706' : '#22c55e');
-        ctx.fillRect(Math.round(x + 6), Math.round(y + 6), Math.round(w * 0.45), Math.max(4, Math.round(roofH * 0.46)));
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(Math.round(x + w * 0.58), Math.round(y + 6), Math.round(w * 0.28), Math.max(4, Math.round(roofH * 0.36)));
-      } else {
-        ctx.fillStyle = isModern ? '#94a3b8' : '#cbd5e1';
-        ctx.fillRect(Math.round(x + 6), Math.round(y + 6), Math.round(Math.min(w * 0.38, cs * 0.78)), Math.round(Math.min(roofH * 0.42, cs * 0.38)));
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(Math.round(x + 8), Math.round(y + 8), Math.max(3, Math.round(Math.min(w * 0.16, cs * 0.32))), Math.max(3, Math.round(Math.min(roofH * 0.22, cs * 0.2))));
-        if (isModern) {
-          ctx.fillStyle = pal.accent;
-          ctx.fillRect(Math.round(x + w - Math.min(w * 0.32, cs * 0.62) - 6), Math.round(y + 6), Math.round(Math.min(w * 0.32, cs * 0.62)), Math.round(Math.min(roofH * 0.34, cs * 0.28)));
-        } else {
-          // 商店街屋上看板ボード
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillRect(Math.round(x + w - cs * 0.68 - 5), Math.round(y + roofH - 8), Math.round(Math.min(w * 0.46, cs * 0.68)), 5);
-          ctx.fillStyle = pal.sign;
-          ctx.fillRect(Math.round(x + w - cs * 0.68 - 4), Math.round(y + roofH - 7), Math.round(Math.min(w * 0.46, cs * 0.68) - 2), 3);
-        }
-      }
-    }
-    // 側面外壁＆窓
-    const wy = y + roofH;
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(Math.round(x), Math.round(wy), Math.round(w), Math.round(wallH));
-    ctx.fillStyle = pal.wall;
-    ctx.fillRect(Math.round(x + 1), Math.round(wy), Math.round(w - 2), Math.max(2, Math.round(wallH - 1)));
-    if (!isModern) {
-      const awY = wy - 1;
-      for (let ax = x; ax < x + w; ax += Math.max(4, Math.round(5 * u))) {
-        const awW = Math.min(Math.max(4, Math.round(5 * u)), x + w - ax);
-        ctx.fillStyle = ((Math.round((ax - x) / Math.max(4, 5 * u))) % 2 === 0) ? pal.aw1 : pal.aw2;
-        ctx.fillRect(Math.round(ax), Math.round(awY), Math.round(awW), Math.max(3, Math.round(3.6 * u)));
-      }
-    }
-    const winW = Math.max(4, Math.round(cs * (isModern ? 0.34 : 0.28)));
-    const winH = Math.max(3, Math.round(wallH * 0.52));
-    const winY = wy + Math.round((wallH - winH) * 0.52);
-    for (let wx = x + 4; wx + winW <= x + w - 4; wx += winW + Math.max(4, Math.round(cs * 0.16))) {
-      ctx.fillStyle = pal.win;
-      ctx.fillRect(Math.round(wx), Math.round(winY), winW, winH);
-      ctx.fillStyle = 'rgba(255,255,255,0.5)';
-      ctx.fillRect(Math.round(wx + 1), Math.round(winY + 1), Math.max(1, Math.round(winW * 0.35)), Math.max(1, winH - 2));
-    }
-    drawSeasonalRoofCap(ctx, x + 2, y + 1, w - 4, cs, season, variant * 29 + Math.round(y));
+  function drawEnvBuilding(ctx, x, y, w, h, cs, seedId, season, isModern, clip) {
+    if (!global.DXEnv || typeof global.DXEnv.drawShopBuilding !== 'function') return;
+    const hv = extHash(seedId, Math.round(w), Math.round(h));
+    const rect = { id: (Math.abs(seedId) % 997) + 1, c: 0, r: 0, w: 4, h: 3, variant: hv % 4 };
+    const fakeMap = { g: 12, seed: 777, facingDir: 'bottom' };
+    global.DXEnv.drawShopBuilding(ctx, rect, cs, fakeMap, {
+      box: { x0: x, x1: x + w, y0: y, y1: y + h, hw: w, hh: h, px: x, py: y, pw: w, ph: h },
+      facingDir: 'bottom',
+      clip,
+      modern: Boolean(isModern),
+      skipVending: true
+    });
+    drawSeasonalRoofCap(ctx, x + 2, y + 1, w - 4, cs, season, seedId);
   }
 
   function drawOfficeNorthStation(ctx, visX0, visX1, platBotY, doorCx, cs, now, season) {
@@ -1831,6 +1714,7 @@
     const visY1 = extViewH - oyOff;
     const spanW = visX1 - visX0;
     const spanH = visY1 - visY0;
+    const bClip = { x0: visX0 - cs * 6, x1: visX1 + cs * 6, y0: visY0 - cs * 6, y1: visY1 + cs * 6 };
 
     ctx.save();
     ctx.translate(oxOff, oyOff);
@@ -1938,42 +1822,42 @@
       drawFlowerBed(ctx, yardL + cs * 0.26, outB - cs * 0.42, cs * 0.96, cs * 0.42, cs, season, 31);
       drawFlowerBed(ctx, outR + cs * 0.26, parkY - cs * 0.56, cs * 0.96, cs * 0.38, cs, season, 47);
 
-      // 隣家（事務所 4×4 と同スケールの自然な一軒家をワールド固定グリッドで配置）
-      const houseW = Math.round(cs * 3.55);
-      const houseH = Math.round(cs * 3.20);
+      // 隣家（パズル外構と同じ DXEnv.drawHouse をそのまま使用！自宅兼事務所4×4より立派な一軒家スケール）
+      const houseW = Math.round(cs * 5.00);
+      const houseH = Math.round(cs * 3.85);
       const houseRowY = Math.round(outB - houseH + cs * 0.14);
-      const houseGapX = Math.round(cs * 0.72);
+      const houseGapX = Math.round(cs * 0.88);
       const hStepX = houseW + houseGapX;
-      for (let i = 0, hx = yardL - cs * 0.45 - houseW; hx + houseW > visX0 - 10; i++, hx -= hStepX) {
-        drawMiniNeighborHouse(ctx, hx, houseRowY, houseW, houseH, cs, extHash(10, i, 1), season);
-        drawSeasonalTree(ctx, hx + houseW + houseGapX * 0.46, houseRowY + houseH - cs * 0.52, cs * 0.28, i, season);
+      for (let i = 0, hx = yardL - cs * 0.50 - houseW; hx + houseW > visX0 - 10; i++, hx -= hStepX) {
+        drawEnvHouse(ctx, hx, houseRowY, houseW, houseH, cs, extHash(10, i, 1), season, true, bClip, swY);
+        drawSeasonalTree(ctx, hx + houseW + houseGapX * 0.48, houseRowY + houseH - cs * 0.48, cs * 0.30, i, season);
       }
-      for (let i = 0, hx = yardR + cs * 0.45; hx < visX1 + 10; i++, hx += hStepX) {
-        drawMiniNeighborHouse(ctx, hx, houseRowY, houseW, houseH, cs, extHash(13, i, 2), season);
-        drawSeasonalTree(ctx, hx - houseGapX * 0.46, houseRowY + houseH - cs * 0.52, cs * 0.28, i + 1, season);
+      for (let i = 0, hx = yardR + cs * 0.50; hx < visX1 + 10; i++, hx += hStepX) {
+        drawEnvHouse(ctx, hx, houseRowY, houseW, houseH, cs, extHash(13, i, 2), season, true, bClip, swY);
+        drawSeasonalTree(ctx, hx - houseGapX * 0.48, houseRowY + houseH - cs * 0.48, cs * 0.30, i + 1, season);
       }
-      const nStepX = houseW + Math.round(cs * 0.92);
-      const nRowStep = houseH + Math.round(cs * 0.68);
-      for (let ny = yardT - houseH - Math.round(cs * 0.56), row = 0; ny + houseH > visY0 - 10; ny -= nRowStep, row++) {
-        const anchorX = outL + ((row % 2) ? Math.round(cs * 1.1) : -Math.round(cs * 0.8));
+      const nStepX = houseW + Math.round(cs * 1.05);
+      const nRowStep = houseH + Math.round(cs * 0.72);
+      for (let ny = yardT - houseH - Math.round(cs * 0.58), row = 0; ny + houseH > visY0 - 10; ny -= nRowStep, row++) {
+        const anchorX = outL + ((row % 2) ? Math.round(cs * 1.4) : -Math.round(cs * 1.1));
         const i0 = Math.floor((visX0 - anchorX) / nStepX) - 1;
         const i1 = Math.ceil((visX1 - anchorX) / nStepX) + 1;
         for (let i = i0; i <= i1; i++) {
-          drawMiniNeighborHouse(ctx, anchorX + i * nStepX, ny, houseW, houseH, cs, extHash(row + 20, i, 3), season);
+          drawEnvHouse(ctx, anchorX + i * nStepX, ny, houseW, houseH, cs, extHash(row + 20, i, 3), season, false, bClip);
         }
       }
 
-      // 前面道路より南（向かい側の住宅屋根帯）
+      // 前面道路より南（向かい側の住宅街・同じ DXEnv.drawHouse）
       if (visY1 > southEdgeY) {
         ctx.fillStyle = season.lawnB;
         ctx.fillRect(Math.floor(visX0), Math.round(southEdgeY), Math.ceil(spanW), Math.ceil(visY1 - southEdgeY));
         drawWorldScatter(ctx, visX0, visX1, southEdgeY + 2, visY1 - southEdgeY, cs, 1103, season, 0.7);
-        for (let ny = southEdgeY + 12, row = 0; ny < visY1; ny += nRowStep, row++) {
-          const anchorX = outL + ((row % 2) ? Math.round(cs * 0.9) : -Math.round(cs * 0.9));
+        for (let ny = southEdgeY + 14, row = 0; ny < visY1; ny += nRowStep, row++) {
+          const anchorX = outL + ((row % 2) ? Math.round(cs * 1.1) : -Math.round(cs * 1.2));
           const i0 = Math.floor((visX0 - anchorX) / nStepX) - 1;
           const i1 = Math.ceil((visX1 - anchorX) / nStepX) + 1;
           for (let i = i0; i <= i1; i++) {
-            drawMiniNeighborHouse(ctx, anchorX + i * nStepX, ny, houseW, houseH, cs, extHash(row + 40, i, 4), season);
+            drawEnvHouse(ctx, anchorX + i * nStepX, ny, houseW, houseH, cs, extHash(row + 40, i, 4), season, false, bClip);
           }
         }
       }
@@ -2026,24 +1910,23 @@
       }
       drawWorldScatter(ctx, visX0, visX1, visY0, swY - visY0, cs, 2002, season, 0.55);
 
-      // 隣接商店ビル群（ワールド固定）
-      const bW = Math.round(cs * 2.1);
-      const bH = Math.round(cs * 2.2);
-      const bStepX = bW + Math.round(cs * 0.50);
-      for (let i = 0, bx = outL - cs * 0.35 - bW; bx + bW > visX0 - 10; i++, bx -= bW + cs * 0.4) {
-        drawMiniCityBuilding(ctx, bx, outT + cs * 0.25, bW, bH, cs, extHash(10, i, 21), season, false);
-        drawMiniCityBuilding(ctx, bx, outT + cs * 2.75, bW, bH * 0.85, cs, extHash(11, i, 21), season, false);
+      // 隣接商店ビル群（DXEnv.drawShopBuilding 本物・ワールド固定）
+      const bW = Math.round(cs * 3.8);
+      const bH = Math.round(cs * 3.15);
+      const bRowY = Math.round(outB - bH + cs * 0.12);
+      const bStepX = bW + Math.round(cs * 0.72);
+      for (let i = 0, bx = outL - cs * 0.50 - bW; bx + bW > visX0 - 10; i++, bx -= bStepX) {
+        drawEnvBuilding(ctx, bx, bRowY, bW, bH, cs, extHash(10, i, 21), season, false, bClip);
       }
-      for (let i = 0, bx = outR + cs * 1.48; bx < visX1 + 10; i++, bx += bW + cs * 0.4) {
-        drawMiniCityBuilding(ctx, bx, outT + cs * 0.15, bW, bH, cs, extHash(12, i, 22), season, false);
-        drawMiniCityBuilding(ctx, bx, outT + cs * 2.65, bW, bH * 0.85, cs, extHash(13, i, 22), season, false);
+      for (let i = 0, bx = outR + cs * 1.56; bx < visX1 + 10; i++, bx += bStepX) {
+        drawEnvBuilding(ctx, bx, bRowY, bW, bH, cs, extHash(12, i, 22), season, false, bClip);
       }
-      for (let ny = outT - bH - 14, row = 0; ny + bH > visY0 - 10; ny -= bH + cs * 0.42, row++) {
-        const anchorX = outL + ((row % 2) ? Math.round(cs * 0.6) : -Math.round(cs * 0.4));
+      for (let ny = outT - bH - Math.round(cs * 0.55), row = 0; ny + bH > visY0 - 10; ny -= bH + Math.round(cs * 0.65), row++) {
+        const anchorX = outL + ((row % 2) ? Math.round(cs * 0.9) : -Math.round(cs * 0.7));
         const i0 = Math.floor((visX0 - anchorX) / bStepX) - 1;
         const i1 = Math.ceil((visX1 - anchorX) / bStepX) + 1;
         for (let i = i0; i <= i1; i++) {
-          drawMiniCityBuilding(ctx, anchorX + i * bStepX, ny, bW, bH, cs, extHash(row + 30, i, 23), season, false);
+          drawEnvBuilding(ctx, anchorX + i * bStepX, ny, bW, bH, cs, extHash(row + 30, i, 23), season, false, bClip);
         }
       }
 
@@ -2079,11 +1962,11 @@
       if (visY1 > southEdgeY) {
         ctx.fillStyle = '#cbd5e1';
         ctx.fillRect(Math.floor(visX0), Math.round(southEdgeY), Math.ceil(spanW), Math.ceil(visY1 - southEdgeY));
-        const sStepX = bW + Math.round(cs * 0.7);
+        const sStepX = bW + Math.round(cs * 0.8);
         const i0 = Math.floor((visX0 - outL) / sStepX) - 1;
         const i1 = Math.ceil((visX1 - outL) / sStepX) + 1;
         for (let i = i0; i <= i1; i++) {
-          drawMiniCityBuilding(ctx, outL + i * sStepX, southEdgeY + 8, bW, bH * 0.8, cs, extHash(50, i, 24), season, false);
+          drawEnvBuilding(ctx, outL + i * sStepX, southEdgeY + 12, bW, bH, cs, extHash(50, i, 24), season, false, bClip);
         }
       }
 
@@ -2122,16 +2005,16 @@
       }
       drawWorldScatter(ctx, visX0, visX1, outT - cs * 0.42, swY - (outT - cs * 0.42), cs, 3003, season, 0.58);
 
-      // 左右の駅前商店ビル（ワールド固定）
-      const bW = Math.round(cs * 2.0);
-      const bH = Math.round(cs * 2.1);
-      for (let i = 0, bx = outL - cs * 0.85 - bW; bx + bW > visX0 - 10; i++, bx -= bW + cs * 0.35) {
-        drawMiniCityBuilding(ctx, bx, outT + cs * 0.2, bW, bH, cs, extHash(10, i, 31), season, false);
-        drawMiniCityBuilding(ctx, bx, outT + cs * 2.6, bW, bH, cs, extHash(11, i, 31), season, true);
+      // 左右の駅前商店ビル（DXEnv.drawShopBuilding 本物・ワールド固定）
+      const bW = Math.round(cs * 3.8);
+      const bH = Math.round(cs * 2.95);
+      for (let i = 0, bx = outL - cs * 0.90 - bW; bx + bW > visX0 - 10; i++, bx -= bW + cs * 0.65) {
+        drawEnvBuilding(ctx, bx, outT + cs * 0.12, bW, bH, cs, extHash(10, i, 31), season, false, bClip);
+        drawEnvBuilding(ctx, bx, outT + cs * 3.50, bW, bH, cs, extHash(11, i, 31), season, true, bClip);
       }
-      for (let i = 0, bx = outR + cs * 0.85; bx < visX1 + 10; i++, bx += bW + cs * 0.35) {
-        drawMiniCityBuilding(ctx, bx, outT + cs * 0.2, bW, bH, cs, extHash(12, i, 32), season, false);
-        drawMiniCityBuilding(ctx, bx, outT + cs * 2.6, bW, bH, cs, extHash(13, i, 32), season, true);
+      for (let i = 0, bx = outR + cs * 0.90; bx < visX1 + 10; i++, bx += bW + cs * 0.65) {
+        drawEnvBuilding(ctx, bx, outT + cs * 0.12, bW, bH, cs, extHash(12, i, 32), season, false, bClip);
+        drawEnvBuilding(ctx, bx, outT + cs * 3.50, bW, bH, cs, extHash(13, i, 32), season, true, bClip);
       }
 
       // 北側の駅ホーム・線路・ミニ電車（ユーザー確定：駅は北！）
@@ -2142,12 +2025,12 @@
         ctx.fillStyle = season.lawnB;
         ctx.fillRect(Math.floor(visX0), Math.floor(visY0), Math.ceil(spanW), Math.ceil(trackTopY - visY0));
         drawWorldScatter(ctx, visX0, visX1, visY0, trackTopY - visY0, cs, 3109, season, 0.45);
-        const nbStepX = bW + Math.round(cs * 0.52);
-        for (let ny = trackTopY - cs * 1.48 - 10, row = 0; ny + cs * 1.48 > visY0 - 10; ny -= cs * 1.72, row++) {
+        const nbStepX = bW + Math.round(cs * 0.72);
+        for (let ny = trackTopY - bH - Math.round(cs * 0.42), row = 0; ny + bH > visY0 - 10; ny -= bH + Math.round(cs * 0.60), row++) {
           const i0 = Math.floor((visX0 - outL) / nbStepX) - 1;
           const i1 = Math.ceil((visX1 - outL) / nbStepX) + 1;
           for (let i = i0; i <= i1; i++) {
-            drawMiniCityBuilding(ctx, outL + i * nbStepX, ny, bW, Math.round(cs * 1.48), cs, extHash(row + 30, i, 33), season, row % 2 === 0);
+            drawEnvBuilding(ctx, outL + i * nbStepX, ny, bW, bH, cs, extHash(row + 30, i, 33), season, row % 2 === 0, bClip);
           }
         }
       }
@@ -2157,11 +2040,11 @@
       if (visY1 > southEdgeY) {
         ctx.fillStyle = '#cbd5e1';
         ctx.fillRect(Math.floor(visX0), Math.round(southEdgeY), Math.ceil(spanW), Math.ceil(visY1 - southEdgeY));
-        const sStepX = bW + Math.round(cs * 0.65);
+        const sStepX = bW + Math.round(cs * 0.80);
         const i0 = Math.floor((visX0 - outL) / sStepX) - 1;
         const i1 = Math.ceil((visX1 - outL) / sStepX) + 1;
         for (let i = i0; i <= i1; i++) {
-          drawMiniCityBuilding(ctx, outL + i * sStepX, southEdgeY + 10, bW, bH * 0.75, cs, extHash(50, i, 34), season, true);
+          drawEnvBuilding(ctx, outL + i * sStepX, southEdgeY + 12, bW, bH, cs, extHash(50, i, 34), season, true, bClip);
         }
       }
 
@@ -2230,34 +2113,34 @@
       drawBollardLamp(ctx, tx + tw * 0.22, ty + th * 0.90, cs, theme);
       drawSeasonalTree(ctx, tx + tw * 0.50, ty + th * 0.48, cs * 0.26, 0, season);
 
-      // 外周の近代オフィスビル群（ワールド固定）
-      const bW = Math.round(cs * 2.25);
-      const bH = Math.round(cs * 2.25);
-      const bStepX = bW + Math.round(cs * 0.55);
-      for (let i = 0, bx = outL - cs * 0.85 - bW; bx + bW > visX0 - 10; i++, bx -= bW + cs * 0.45) {
-        drawMiniCityBuilding(ctx, bx, outT + cs * 0.2, bW, bH, cs, extHash(10, i, 41), season, true);
-        drawMiniCityBuilding(ctx, bx, outT + cs * 2.8, bW, bH, cs, extHash(11, i, 41), season, true);
+      // 外周の近代オフィスビル群（DXEnv.drawShopBuilding modern 本物・ワールド固定）
+      const bW = Math.round(cs * 4.0);
+      const bH = Math.round(cs * 3.15);
+      const bStepX = bW + Math.round(cs * 0.72);
+      for (let i = 0, bx = outL - cs * 0.90 - bW; bx + bW > visX0 - 10; i++, bx -= bStepX) {
+        drawEnvBuilding(ctx, bx, outT + cs * 0.18, bW, bH, cs, extHash(10, i, 41), season, true, bClip);
+        drawEnvBuilding(ctx, bx, outT + cs * 3.85, bW, bH, cs, extHash(11, i, 41), season, true, bClip);
       }
-      for (let i = 0, bx = tx + tw + cs * 0.45; bx < visX1 + 10; i++, bx += bW + cs * 0.45) {
-        drawMiniCityBuilding(ctx, bx, outT + cs * 0.2, bW, bH, cs, extHash(12, i, 42), season, true);
-        drawMiniCityBuilding(ctx, bx, outT + cs * 2.8, bW, bH, cs, extHash(13, i, 42), season, true);
+      for (let i = 0, bx = tx + tw + cs * 0.55; bx < visX1 + 10; i++, bx += bStepX) {
+        drawEnvBuilding(ctx, bx, outT + cs * 0.18, bW, bH, cs, extHash(12, i, 42), season, true, bClip);
+        drawEnvBuilding(ctx, bx, outT + cs * 3.85, bW, bH, cs, extHash(13, i, 42), season, true, bClip);
       }
-      for (let ny = outT - bH * 0.72 - 14, row = 0; ny + bH * 0.72 > visY0 - 10; ny -= bH * 0.72 + cs * 0.42, row++) {
-        const anchorX = outL + ((row % 2) ? Math.round(cs * 0.65) : -Math.round(cs * 0.45));
+      for (let ny = outT - bH - Math.round(cs * 0.55), row = 0; ny + bH > visY0 - 10; ny -= bH + Math.round(cs * 0.65), row++) {
+        const anchorX = outL + ((row % 2) ? Math.round(cs * 0.95) : -Math.round(cs * 0.75));
         const i0 = Math.floor((visX0 - anchorX) / bStepX) - 1;
         const i1 = Math.ceil((visX1 - anchorX) / bStepX) + 1;
         for (let i = i0; i <= i1; i++) {
-          drawMiniCityBuilding(ctx, anchorX + i * bStepX, ny, bW, Math.round(bH * 0.72), cs, extHash(row + 30, i, 43), season, true);
+          drawEnvBuilding(ctx, anchorX + i * bStepX, ny, bW, bH, cs, extHash(row + 30, i, 43), season, true, bClip);
         }
       }
       if (visY1 > southEdgeY) {
         ctx.fillStyle = '#cbd5e1';
         ctx.fillRect(Math.floor(visX0), Math.round(southEdgeY), Math.ceil(spanW), Math.ceil(visY1 - southEdgeY));
-        const sStepX = bW + Math.round(cs * 0.65);
+        const sStepX = bW + Math.round(cs * 0.80);
         const i0 = Math.floor((visX0 - outL) / sStepX) - 1;
         const i1 = Math.ceil((visX1 - outL) / sStepX) + 1;
         for (let i = i0; i <= i1; i++) {
-          drawMiniCityBuilding(ctx, outL + i * sStepX, southEdgeY + 10, bW, bH * 0.78, cs, extHash(50, i, 44), season, true);
+          drawEnvBuilding(ctx, outL + i * sStepX, southEdgeY + 12, bW, bH, cs, extHash(50, i, 44), season, true, bClip);
         }
       }
 
@@ -2290,36 +2173,34 @@
       }
       drawWorldScatter(ctx, visX0, visX1, visY0, swY - visY0, cs, 5005, season, 0.48);
 
-      // 周囲の高層オフィスビル群（ワールド固定）
-      const bW = Math.round(cs * 2.4);
-      const bH = Math.round(cs * 2.4);
-      const bStepX = bW + Math.round(cs * 0.52);
-      for (let i = 0, bx = outL - cs * 1.15 - bW; bx + bW > visX0 - 10; i++, bx -= bW + cs * 0.5) {
-        drawMiniCityBuilding(ctx, bx, outT + cs * 0.15, bW, bH, cs, extHash(10, i, 51), season, true);
-        drawMiniCityBuilding(ctx, bx, outT + cs * 2.95, bW, bH, cs, extHash(11, i, 51), season, true);
-        drawMiniCityBuilding(ctx, bx, outT + cs * 5.75, bW, bH * 0.85, cs, extHash(12, i, 51), season, true);
+      // 周囲の高層オフィスビル群（DXEnv.drawShopBuilding modern 本物・ワールド固定）
+      const bW = Math.round(cs * 4.2);
+      const bH = Math.round(cs * 3.3);
+      const bStepX = bW + Math.round(cs * 0.76);
+      for (let i = 0, bx = outL - cs * 1.15 - bW; bx + bW > visX0 - 10; i++, bx -= bStepX) {
+        drawEnvBuilding(ctx, bx, outT + cs * 0.22, bW, bH, cs, extHash(10, i, 51), season, true, bClip);
+        drawEnvBuilding(ctx, bx, outT + cs * 4.10, bW, bH, cs, extHash(11, i, 51), season, true, bClip);
       }
-      for (let i = 0, bx = outR + cs * 1.15; bx < visX1 + 10; i++, bx += bW + cs * 0.5) {
-        drawMiniCityBuilding(ctx, bx, outT + cs * 0.15, bW, bH, cs, extHash(13, i, 52), season, true);
-        drawMiniCityBuilding(ctx, bx, outT + cs * 2.95, bW, bH, cs, extHash(14, i, 52), season, true);
-        drawMiniCityBuilding(ctx, bx, outT + cs * 5.75, bW, bH * 0.85, cs, extHash(15, i, 52), season, true);
+      for (let i = 0, bx = outR + cs * 1.15; bx < visX1 + 10; i++, bx += bStepX) {
+        drawEnvBuilding(ctx, bx, outT + cs * 0.22, bW, bH, cs, extHash(13, i, 52), season, true, bClip);
+        drawEnvBuilding(ctx, bx, outT + cs * 4.10, bW, bH, cs, extHash(14, i, 52), season, true, bClip);
       }
-      for (let ny = outT - bH * 0.72 - 14, row = 0; ny + bH * 0.72 > visY0 - 10; ny -= bH * 0.72 + cs * 0.42, row++) {
-        const anchorX = outL + ((row % 2) ? Math.round(cs * 0.7) : -Math.round(cs * 0.5));
+      for (let ny = outT - bH - Math.round(cs * 0.55), row = 0; ny + bH > visY0 - 10; ny -= bH + Math.round(cs * 0.65), row++) {
+        const anchorX = outL + ((row % 2) ? Math.round(cs * 1.0) : -Math.round(cs * 0.8));
         const i0 = Math.floor((visX0 - anchorX) / bStepX) - 1;
         const i1 = Math.ceil((visX1 - anchorX) / bStepX) + 1;
         for (let i = i0; i <= i1; i++) {
-          drawMiniCityBuilding(ctx, anchorX + i * bStepX, ny, bW, Math.round(bH * 0.72), cs, extHash(row + 30, i, 53), season, true);
+          drawEnvBuilding(ctx, anchorX + i * bStepX, ny, bW, bH, cs, extHash(row + 30, i, 53), season, true, bClip);
         }
       }
       if (visY1 > southEdgeY) {
         ctx.fillStyle = '#cbd5e1';
         ctx.fillRect(Math.floor(visX0), Math.round(southEdgeY), Math.ceil(spanW), Math.ceil(visY1 - southEdgeY));
-        const sStepX = bW + Math.round(cs * 0.65);
+        const sStepX = bW + Math.round(cs * 0.80);
         const i0 = Math.floor((visX0 - outL) / sStepX) - 1;
         const i1 = Math.ceil((visX1 - outL) / sStepX) + 1;
         for (let i = i0; i <= i1; i++) {
-          drawMiniCityBuilding(ctx, outL + i * sStepX, southEdgeY + 10, bW, bH * 0.8, cs, extHash(50, i, 54), season, true);
+          drawEnvBuilding(ctx, outL + i * sStepX, southEdgeY + 12, bW, bH, cs, extHash(50, i, 54), season, true, bClip);
         }
       }
 
