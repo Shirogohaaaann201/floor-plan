@@ -367,9 +367,10 @@
   let bubbleTapCounts = {};
   const spriteBoundsCache = new Map();
 
-  // 社長の空き床タップ移動状態（office interactive画面のみ）
+  // 社長の空き床タップ＆各アクション先への移動状態（office interactive画面のみ）
   const BOSS_WALK_STEP = 0.25;
   const BOSS_WALK_SPEED = 3.2;
+  const BOSS_ACTION_SPEED = 5.4;
   const BOSS_IDLE_RETURN_MS = 7500;
   const BOSS_WALK_CYCLE = [1, 0, 2, 0];
   let bossWalk = {
@@ -378,10 +379,13 @@
     col: 0,
     row: 0,
     dir: 'down',
+    standFacing: 'down',
+    speed: BOSS_WALK_SPEED,
     path: [],
     lastMoveAt: 0,
     standUntil: 0,
-    ripple: null // { col, row, startedAt }
+    ripple: null, // { col, row, startedAt, color }
+    pendingAction: null // { kind: 'hotspot'|'staff', id, box?, facePt?, destCol, destRow, isReturnToDesk? }
   };
   let lastOfficeNav = null;
 
@@ -390,9 +394,18 @@
     bossWalk.mode = 'desk';
     bossWalk.path = [];
     bossWalk.dir = 'down';
+    bossWalk.standFacing = 'down';
+    bossWalk.speed = BOSS_WALK_SPEED;
     bossWalk.lastMoveAt = 0;
     bossWalk.standUntil = 0;
     bossWalk.ripple = null;
+    bossWalk.pendingAction = null;
+  }
+
+  function facingFromDelta(dx, dy, fallback = 'down') {
+    if (Math.hypot(dx, dy) < 0.05) return fallback;
+    if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'right' : 'left';
+    return dy >= 0 ? 'down' : 'up';
   }
 
   function buildNavGrid(nav) {
@@ -550,7 +563,7 @@
     }
     const dt = bossWalk.lastMoveAt ? Math.min(0.12, Math.max(0, (now - bossWalk.lastMoveAt) / 1000)) : 0;
     bossWalk.lastMoveAt = now;
-    let budget = BOSS_WALK_SPEED * dt;
+    let budget = (bossWalk.speed || BOSS_WALK_SPEED) * dt;
     while (budget > 0 && bossWalk.path.length > 0) {
       const next = bossWalk.path[0];
       const dx = next.col - bossWalk.col;
@@ -560,11 +573,7 @@
         bossWalk.path.shift();
         continue;
       }
-      if (Math.abs(dx) >= Math.abs(dy)) {
-        bossWalk.dir = dx >= 0 ? 'right' : 'left';
-      } else {
-        bossWalk.dir = dy >= 0 ? 'down' : 'up';
-      }
+      bossWalk.dir = facingFromDelta(dx, dy, bossWalk.dir);
       if (dist <= budget) {
         bossWalk.col = next.col;
         bossWalk.row = next.row;
@@ -577,12 +586,28 @@
       }
     }
     if (bossWalk.path.length === 0) {
+      const act = bossWalk.pendingAction;
+      bossWalk.pendingAction = null;
       if (bossWalk.mode === 'returning') {
         resetBossWalk(bossWalk.level);
+        if (act && act.kind === 'hotspot') {
+          setTimeout(() => { if (isOfficeScreenVisible()) triggerHotspot(act.id); }, 0);
+        }
       } else {
         bossWalk.mode = 'standing';
-        bossWalk.dir = 'down';
+        bossWalk.speed = BOSS_WALK_SPEED;
+        bossWalk.standFacing = act && act.facePt
+          ? facingFromDelta(act.facePt.col - bossWalk.col, act.facePt.row - bossWalk.row, act.fallbackFacing || 'down')
+          : 'down';
+        bossWalk.dir = bossWalk.standFacing;
         bossWalk.standUntil = now + BOSS_IDLE_RETURN_MS;
+        if (act) {
+          if (act.kind === 'staff' && act.box) {
+            showStaffBubble(act.box, now);
+          } else if (act.kind === 'hotspot') {
+            setTimeout(() => { if (isOfficeScreenVisible()) triggerHotspot(act.id); }, 0);
+          }
+        }
       }
     }
   }
@@ -606,11 +631,165 @@
       bossWalk.row = startPt.row;
     }
     bossWalk.mode = 'walking';
+    bossWalk.speed = BOSS_WALK_SPEED;
+    bossWalk.standFacing = 'down';
+    bossWalk.pendingAction = null;
     bossWalk.path = path;
     bossWalk.lastMoveAt = now;
     bossWalk.standUntil = 0;
-    bossWalk.ripple = { col: endPt.col, row: endPt.row, startedAt: now };
+    bossWalk.ripple = { col: endPt.col, row: endPt.row, startedAt: now, color: '#d97706' };
     return true;
+  }
+
+  function isActionTutorialBlocked(id) {
+    const tutPhase = (typeof GameState !== 'undefined' && GameState && GameState.tutorialPhase) ? GameState.tutorialPhase : 'done';
+    if (tutPhase === 'start_home' && id !== 'reception') return true;
+    if (tutPhase === 'home_advance_month' && id !== 'calendar') return true;
+    return false;
+  }
+
+  function executePendingActionNow(act) {
+    if (!act) return;
+    const now = performance.now();
+    bossWalk.pendingAction = null;
+    bossWalk.path = [];
+    if (act.isReturnToDesk) {
+      resetBossWalk(bossWalk.level);
+    } else if (typeof act.destCol === 'number' && typeof act.destRow === 'number') {
+      bossWalk.mode = 'standing';
+      bossWalk.col = act.destCol;
+      bossWalk.row = act.destRow;
+      bossWalk.speed = BOSS_WALK_SPEED;
+      bossWalk.standFacing = act.facePt
+        ? facingFromDelta(act.facePt.col - act.destCol, act.facePt.row - act.destRow, act.fallbackFacing || 'down')
+        : 'down';
+      bossWalk.dir = bossWalk.standFacing;
+      bossWalk.standUntil = now + BOSS_IDLE_RETURN_MS;
+    }
+    if (act.kind === 'staff' && act.box) {
+      showStaffBubble(act.box, now);
+      renderOffice(now);
+    } else if (act.kind === 'hotspot') {
+      renderOffice(now);
+      triggerHotspot(act.id);
+    }
+  }
+
+  function dispatchBossAction(kind, id, box = null) {
+    // チュートリアル中の誤タップ警告は即表示
+    if (kind === 'hotspot' && isActionTutorialBlocked(id)) {
+      activeBubble = null;
+      triggerHotspot(id);
+      return;
+    }
+    // 同じ目的地へ移動中にもう一度タップしたら即実行（連打・慣れたプレイヤー配慮）
+    if (bossWalk.pendingAction && bossWalk.pendingAction.kind === kind && bossWalk.pendingAction.id === id) {
+      executePendingActionNow(bossWalk.pendingAction);
+      return;
+    }
+    // 社長机：すでに着席していれば即オープン、離席中なら戻ってからオープン
+    if (kind === 'hotspot' && id === 'boss' && bossWalk.mode === 'desk') {
+      activeBubble = null;
+      triggerHotspot('boss');
+      return;
+    }
+    if (!lastOfficeNav) {
+      if (kind === 'staff' && box) {
+        showStaffBubble(box, performance.now());
+        renderOffice(performance.now());
+      } else {
+        activeBubble = null;
+        triggerHotspot(id);
+      }
+      return;
+    }
+
+    const now = performance.now();
+    const grid = buildNavGrid(lastOfficeNav);
+    const startPt = bossWalk.mode === 'desk'
+      ? resolveDeskExit(grid, lastOfficeNav)
+      : { col: bossWalk.col, row: bossWalk.row };
+
+    if (kind === 'hotspot' && id === 'boss') {
+      const exit = resolveDeskExit(grid, lastOfficeNav);
+      const retPath = findBossPath(lastOfficeNav, startPt.col, startPt.row, exit.col, exit.row, 1.5, grid);
+      if (!retPath || retPath.length === 0) {
+        resetBossWalk(bossWalk.level);
+        activeBubble = null;
+        triggerHotspot('boss');
+        return;
+      }
+      if (typeof initAudio === 'function') initAudio();
+      if (typeof playSound === 'function') playSound('tap');
+      activeBubble = null;
+      bossWalk.mode = 'returning';
+      bossWalk.speed = BOSS_ACTION_SPEED;
+      bossWalk.path = retPath;
+      bossWalk.lastMoveAt = now;
+      bossWalk.pendingAction = { kind: 'hotspot', id: 'boss', isReturnToDesk: true };
+      bossWalk.ripple = { col: exit.col, row: exit.row, startedAt: now, color: '#d97706' };
+      renderOffice(now);
+      return;
+    }
+
+    const spot = kind === 'staff'
+      ? (lastOfficeNav.staffSpots && lastOfficeNav.staffSpots[id])
+      : (lastOfficeNav.hotspotSpots && lastOfficeNav.hotspotSpots[id]);
+
+    if (!spot) {
+      if (kind === 'staff' && box) {
+        showStaffBubble(box, now);
+        renderOffice(now);
+      } else {
+        activeBubble = null;
+        triggerHotspot(id);
+      }
+      return;
+    }
+
+    const path = findBossPath(lastOfficeNav, startPt.col, startPt.row, spot.col, spot.row, 1.8, grid);
+    if (!path || path.length === 0) {
+      if (kind === 'staff' && box) {
+        showStaffBubble(box, now);
+        renderOffice(now);
+      } else {
+        activeBubble = null;
+        triggerHotspot(id);
+      }
+      return;
+    }
+
+    const endPt = path[path.length - 1];
+    const distLeft = Math.hypot(endPt.col - startPt.col, endPt.row - startPt.row);
+    if (typeof initAudio === 'function') initAudio();
+    if (typeof playSound === 'function') playSound('tap');
+    activeBubble = null;
+    if (bossWalk.mode === 'desk') {
+      bossWalk.col = startPt.col;
+      bossWalk.row = startPt.row;
+    }
+    const act = {
+      kind,
+      id,
+      box,
+      facePt: spot.facePt,
+      fallbackFacing: spot.fallbackFacing || 'down',
+      destCol: endPt.col,
+      destRow: endPt.row
+    };
+    // すでに目の前に立っているなら移動待ちせず即実行
+    if (bossWalk.mode !== 'desk' && distLeft < 0.20) {
+      executePendingActionNow(act);
+      return;
+    }
+    bossWalk.mode = 'walking';
+    bossWalk.speed = BOSS_ACTION_SPEED;
+    bossWalk.path = path;
+    bossWalk.lastMoveAt = now;
+    bossWalk.standUntil = 0;
+    bossWalk.pendingAction = act;
+    bossWalk.ripple = { col: endPt.col, row: endPt.row, startedAt: now, color: '#0284c7' };
+    renderOffice(now);
   }
 
   // 将来の全画面「時間帯切替」対応用の受け口（Phase 1 は昼トーン統一）
@@ -2875,7 +3054,7 @@
       } else {
         advanceBossWalk(now);
       }
-      // 空き床タップの行き先波紋
+      // タップ行き先波紋（通常移動はアンバー、アクション実行移動はスカイ）
       if (bossWalk.ripple) {
         const elapsed = now - bossWalk.ripple.startedAt;
         if (elapsed >= 0 && elapsed <= 520) {
@@ -2886,7 +3065,7 @@
           const radY = cs * (0.08 + 0.18 * p);
           ctx.save();
           ctx.globalAlpha = Math.max(0, 0.85 * (1 - p));
-          ctx.strokeStyle = '#d97706';
+          ctx.strokeStyle = bossWalk.ripple.color || '#d97706';
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.ellipse(rrx, rry, radX, radY, 0, 0, Math.PI * 2);
@@ -3080,12 +3259,17 @@
         draw: () => {
           let sprId;
           if (isMoving) {
-            const stepFrame = BOSS_WALK_CYCLE[Math.floor(now / 145) % 4];
+            const stepFrame = BOSS_WALK_CYCLE[Math.floor(now / (bossWalk.speed > 4 ? 105 : 145)) % 4];
             const cand = `${bCfg.charSpr}_${bossWalk.dir}_${stepFrame}`;
             sprId = global.PixelAssets.getSprite(cand) ? cand : `${bCfg.charSpr}_${stepFrame % 2}`;
           } else {
-            const idleFrame = (tick % 4 === 1) ? 1 : 0;
-            sprId = `${bCfg.charSpr}_${idleFrame}`;
+            const face = bossWalk.standFacing || 'down';
+            if (face !== 'down' && global.PixelAssets.getSprite(`${bCfg.charSpr}_${face}_0`)) {
+              sprId = `${bCfg.charSpr}_${face}_0`;
+            } else {
+              const idleFrame = (tick % 4 === 1) ? 1 : 0;
+              sprId = `${bCfg.charSpr}_${idleFrame}`;
+            }
           }
           // 接地影
           ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
@@ -3174,16 +3358,78 @@
         r0: (cliY + cs * 0.45 - oy) / cs,
         r1: (cliY + cs * 0.96 - oy) / cs
       });
-      // 次回タップ時のBFS用に室内ナビ情報をスナップショット
+      // 次回タップ時のBFS用に室内ナビ情報＋各ホットスポット／社員の立ち位置をスナップショット
+      const toCol = (px) => px / cs;
+      const toRow = (py) => (py - oy) / cs;
       const navMinC = (boundsInfo.innerLeft + cs * 0.22) / cs;
       const navMaxC = (boundsInfo.innerRight - cs * 0.22) / cs;
       const navMinR = (boundsInfo.innerTopY + cs * 0.22 - oy) / cs;
       const navMaxR = (boundsInfo.innerBotY - cs * 0.08 - oy) / cs;
+      const hotspotSpots = {
+        bookshelf: {
+          col: toCol(bsDraw.vis.x + bsDraw.vis.w * 0.5),
+          row: toRow(bsDraw.vis.y + bsDraw.vis.h + cs * 0.30),
+          facePt: { col: toCol(bsDraw.vis.x + bsDraw.vis.w * 0.5), row: toRow(bsDraw.vis.y + bsDraw.vis.h * 0.5) },
+          fallbackFacing: 'up'
+        },
+        cabinet: {
+          col: toCol(cabDraw.vis.x + cabDraw.vis.w * 0.5),
+          row: toRow(cabDraw.vis.y + cabDraw.vis.h + cs * 0.30),
+          facePt: { col: toCol(cabDraw.vis.x + cabDraw.vis.w * 0.5), row: toRow(cabDraw.vis.y + cabDraw.vis.h * 0.5) },
+          fallbackFacing: 'up'
+        },
+        calendar: {
+          col: toCol(calDraw.vis.x + calDraw.vis.w * 0.5),
+          row: toRow(calDraw.vis.y + calDraw.vis.h + cs * (calCfg.isWallPanel ? 0.52 : 0.32)),
+          facePt: { col: toCol(calDraw.vis.x + calDraw.vis.w * 0.5), row: toRow(calDraw.vis.y) },
+          fallbackFacing: 'up'
+        },
+        reception: rec.isLShape
+          ? {
+            col: toCol(recDraw.vis.x + recDraw.vis.w + cs * 0.26),
+            row: toRow(cliY + cs * 0.72),
+            facePt: { col: toCol(cliX + cs * 0.5), row: toRow(cliY + cs * 0.6) },
+            fallbackFacing: 'left'
+          }
+          : {
+            col: toCol(cliX + cs * 0.5),
+            row: toRow(recDraw.vis.y - cs * 0.22),
+            facePt: { col: toCol(cliX + cs * 0.5), row: toRow(cliY + cs * 0.5) },
+            fallbackFacing: 'down'
+          }
+      };
+      if (compDraw) {
+        hotspotSpots.competition = {
+          col: toCol(compDraw.vis.x - cs * 0.28),
+          row: toRow(compDraw.vis.y + compDraw.vis.h * 0.72),
+          facePt: { col: toCol(compDraw.vis.x + compDraw.vis.w * 0.5), row: toRow(compDraw.vis.y + compDraw.vis.h * 0.5) },
+          fallbackFacing: 'right'
+        };
+      }
+      if (trophySpotRect) {
+        hotspotSpots.trophy = {
+          col: toCol(trophySpotRect.tx + trophySpotRect.tw * 0.5),
+          row: toRow(boundsInfo.innerTopY + cs * 0.42),
+          facePt: { col: toCol(trophySpotRect.tx + trophySpotRect.tw * 0.5), row: toRow(wallTopY) },
+          fallbackFacing: 'up'
+        };
+      }
+      const staffSpots = {};
+      hitStaffBoxes.forEach(sb => {
+        staffSpots[sb.id] = {
+          col: toCol(sb.anchorX),
+          row: toRow(sb.y + sb.h + cs * 0.28),
+          facePt: { col: toCol(sb.anchorX), row: toRow(sb.anchorY + cs * 0.4) },
+          fallbackFacing: 'up'
+        };
+      });
       const tempNav = {
         cs, oy,
         minC: navMinC, maxC: navMaxC,
         minR: navMinR, maxR: navMaxR,
         obstacles: navObstacles,
+        hotspotSpots,
+        staffSpots,
         floorPx: {
           x0: boundsInfo.innerLeft,
           x1: boundsInfo.innerRight,
@@ -3588,6 +3834,18 @@
     return linesByMode[cycleIdx % linesByMode.length];
   }
 
+  function showStaffBubble(box, now = performance.now()) {
+    const count = (bubbleTapCounts[box.id] || 0);
+    bubbleTapCounts[box.id] = count + 1;
+    activeBubble = {
+      targetId: box.id,
+      x: box.anchorX,
+      y: box.anchorY,
+      lines: buildStaffLines(box.staff, count),
+      expiresAt: now + 3600
+    };
+  }
+
   function triggerHotspot(id) {
     if (typeof initAudio === 'function') initAudio();
     if (typeof playSound === 'function') playSound('tap');
@@ -3715,24 +3973,11 @@
         return;
       }
       if (hit.kind === 'staff') {
-        if (typeof initAudio === 'function') initAudio();
-        if (typeof playSound === 'function') playSound('tap');
-        const box = hit.box;
-        const count = (bubbleTapCounts[box.id] || 0);
-        bubbleTapCounts[box.id] = count + 1;
-        activeBubble = {
-          targetId: box.id,
-          x: box.anchorX,
-          y: box.anchorY,
-          lines: buildStaffLines(box.staff, count),
-          expiresAt: performance.now() + 3600
-        };
-        renderOffice(performance.now());
+        dispatchBossAction('staff', hit.box.id, hit.box);
         return;
       }
       if (hit.kind === 'hotspot') {
-        activeBubble = null;
-        triggerHotspot(hit.id);
+        dispatchBossAction('hotspot', hit.id);
       }
     });
 
