@@ -3953,7 +3953,7 @@
     }
     .title-top-bar {
       width: 100%;
-      max-width: 100%;
+      max-width: 540px;
       display: flex;
       justify-content: flex-start;
       align-items: center;
