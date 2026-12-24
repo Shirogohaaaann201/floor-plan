@@ -597,14 +597,17 @@
   }
 
   /* ============================================================
-     3. リノベーション（リフォーム）案件定義
+     3. リノベーション（リフォーム）案件定義（全11種・成立住宅ベース）
   ============================================================ */
   const RENOVATION_TEMPLATES = [
+    // --- A. NG解消・環境改善型 ---
     {
       id: 'reno_ub_single',
+      category: 'fix',
       title: '築古ワンルームのBT分離改修',
       summary: '古いUBを解体し、風呂・トイレ別＆独立洗面所へ再生！',
       minLevel: 1,
+      minBrand: 1,
       clientType: 'single',
       lotType: 'rect_6x4',
       entranceCells: [{ r: 8, c: 5 }],
@@ -612,26 +615,30 @@
       client: {
         name: '桜井 俊介',
         avatar: '🔨',
-        quote: '「昔ながらのワンルームなんですが、ユニットバスだけはどうしても苦手で…。ゆっくり湯船に浸かれて、朝の身支度もしやすいお部屋にしてほしいです！」',
+        quote: '「昔ながらのワンルームで一通り暮らせてはいるんですが、ユニットバスだけはどうしても苦手で…。ゆっくり湯船に浸かれて、朝の身支度もしやすいお部屋にしてほしいです！」',
         typeBadge: 'リフォーム依頼・単身'
       },
       reqKeys: ['reno_no_ub', 'wash', 'reach'],
       optKeys: ['opt-closet', 'opt-kitchen'],
       initialBudget: 1450,
+      contractBase: 62.0,
+      expectedSpend: 42.0,
       targetRent: 5.5,
       maxTurns: 12,
       pieces: [
-        { r: 3, c: 6, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: true, lockedWalls: [{ r: 1, c: 1, dir: 'bottom' }] },
+        { r: 3, c: 5, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: true, lockedWalls: [{ r: 1, c: 1, dir: 'bottom' }] },
+        { r: 5, c: 5, h: 1, w: 1, type: 'ldk', label: 'K', libId: 'k-1', locked: false },
         { r: 6, c: 5, h: 2, w: 1, type: 'corridor', label: '廊下', libId: 'corr-i2', locked: false },
-        { r: 6, c: 6, h: 2, w: 1, type: 'bath', label: 'UB', libId: 'unit-bath', locked: false },
-        { r: 5, c: 6, h: 1, w: 1, type: 'ldk', label: 'K', libId: 'k-1', locked: false, walls: [{ r: 0, c: 0, dir: 'left' }] }
+        { r: 6, c: 6, h: 2, w: 1, type: 'bath', label: 'UB', libId: 'unit-bath', locked: false }
       ]
     },
     {
       id: 'reno_ng_fix_dinks',
+      category: 'fix',
       title: '珍間取り欠陥マンション改修',
-      summary: '「玄関直風呂」と「LDK直結トイレ」を解体して快適2LDKに！',
+      summary: '「玄関直風呂」と「LDK直結トイレ」を解体して快適1LDKに！',
       minLevel: 1,
+      minBrand: 1,
       clientType: 'dinks',
       lotType: 'rect_7x5',
       entranceCells: [{ r: 9, c: 5 }],
@@ -639,111 +646,66 @@
       client: {
         name: '高木 麻衣',
         avatar: '🛠️',
-        quote: '「リビングの雰囲気はすごく気に入ってるんです！ただ水回りがあまりにも独特すぎて…普通に安心して暮らせる間取りに整えてもらえますか？」',
+        quote: '「リビングの雰囲気はすごく気に入って暮らしているんです！ただ水回りがあまりにも独特すぎて…普通に安心して暮らせる間取りに整えてもらえますか？」',
         typeBadge: 'リフォーム依頼・DINKS'
       },
       reqKeys: ['reno_no_ng', 'ldk1_room1', 'btsep', 'wash', 'reach'],
       optKeys: ['opt-housework', 'opt-soundproof'],
       initialBudget: 2600,
+      contractBase: 72.0,
+      expectedSpend: 48.0,
       targetRent: 9.2,
       maxTurns: 14,
       pieces: [
-        { r: 5, c: 4, h: 2, w: 3, type: 'ldk', label: 'LDK', libId: 'ldk-23', locked: true, lockedWalls: [{ r: 1, c: 0, dir: 'bottom' }, { r: 0, c: 2, dir: 'right' }] },
-        { r: 8, c: 5, h: 1, w: 2, type: 'bath', label: '浴室', libId: 'bath', locked: false },
-        { r: 6, c: 7, h: 1, w: 1, type: 'toilet', label: 'WC', libId: 'toilet', locked: false },
-        { r: 3, c: 4, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: false }
+        { r: 5, c: 4, h: 2, w: 3, type: 'ldk', label: 'LDK', libId: 'ldk-23', locked: true, lockedWalls: [{ r: 1, c: 0, dir: 'bottom' }] },
+        { r: 3, c: 4, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: false },
+        { r: 7, c: 5, h: 2, w: 1, type: 'corridor', label: '廊下', libId: 'corr-i2', locked: false },
+        { r: 9, c: 6, h: 1, w: 2, type: 'bath', label: '浴室', libId: 'bath', locked: false },
+        { r: 6, c: 7, h: 1, w: 1, type: 'toilet', label: 'WC', libId: 'toilet', locked: false }
       ]
     },
     {
-      id: 'reno_sealed_wall_single',
-      title: '壁に囲まれた孤立和室リノベ',
-      summary: '赤い壁で塞がれた和室を解放し、古いUBから1LDKへ刷新！',
+      id: 'reno_highway_noise',
+      category: 'fix',
+      title: '幹線道路沿い・防音間取り改修',
+      summary: '北側道路に開いた居室・DKの窓を収納や水回りで塞ぎ、静寂を取り戻す！',
       minLevel: 1,
-      clientType: 'single',
-      lotType: 'square_xs',
-      entranceCells: [{ r: 7, c: 5 }],
+      minBrand: 1,
+      clientType: 'dinks',
+      lotType: 'square_s',
+      locationId: 'highway_road',
+      locationSide: 'north',
+      entranceCells: [{ r: 8, c: 5 }],
       entranceFacing: 'bottom',
       client: {
-        name: '藤本 悠',
-        avatar: '🧱',
-        quote: '「奥にある和室がすごく素敵なのに、なぜか壁に塞がれて入れないみたいで…。畳のお部屋と水回りをきれいにして、落ち着いて暮らしたいです！」',
-        typeBadge: 'リフォーム依頼・単身'
-      },
-      reqKeys: ['reno_no_ub', 'ldk1_room1', 'reach'],
-      optKeys: ['opt-washitsu', 'opt-wash'],
-      initialBudget: 1650,
-      targetRent: 6.2,
-      maxTurns: 12,
-      pieces: [
-        {
-          r: 3, c: 3, h: 2, w: 2, type: 'room', label: '和室', libId: 'room-wa', locked: true,
-          lockedWalls: [{ r: 0, c: 1, dir: 'right' }, { r: 1, c: 1, dir: 'right' }],
-          walls: [{ r: 1, c: 0, dir: 'bottom' }, { r: 1, c: 1, dir: 'bottom' }]
-        },
-        { r: 5, c: 5, h: 2, w: 2, type: 'ldk', label: 'DK', libId: 'dk-22', locked: false, walls: [{ r: 1, c: 0, dir: 'bottom' }] },
-        { r: 5, c: 7, h: 2, w: 1, type: 'bath', label: 'UB', libId: 'unit-bath', locked: false }
-      ]
-    },
-    {
-      id: 'reno_skeleton_family',
-      title: 'スケルトンバス邸宅の大改修',
-      summary: '玄関丸見え風呂＆危険動線のファミリー住宅を正常化！',
-      minLevel: 2,
-      clientType: 'family',
-      lotType: 'rect_9x6',
-      entranceCells: [{ r: 10, c: 5 }],
-      entranceFacing: 'bottom',
-      client: {
-        name: '黒沢 家族',
-        avatar: '🏡',
-        quote: '「家族みんなで引っ越したいんですが、お風呂やトイレの位置がちょっと落ち着かなくて…。みんなのプライバシーを守れる安心な間取りにしてほしいです！」',
-        typeBadge: 'リフォーム依頼・ファミリー'
+        name: '北村 健一',
+        avatar: '🚗',
+        quote: '「以前は静かな裏通りだったのに、家の北側に大きな幹線道路が開通してしまって…。北向きの窓から車の騒音が直撃するので、部屋の配置を入れ替えて静かに暮らせる家にしてください！」',
+        typeBadge: 'リフォーム依頼・騒音対策'
       },
       reqKeys: ['reno_no_ng', 'ldk1_room2', 'btsep', 'wash', 'reach'],
-      optKeys: ['opt-circulation', 'opt-plumbing'],
-      initialBudget: 4100,
-      targetRent: 13.0,
-      maxTurns: 16,
+      optKeys: ['opt-closet', 'opt-soundproof'],
+      initialBudget: 2800,
+      contractBase: 76.0,
+      expectedSpend: 50.0,
+      targetRent: 9.8,
+      maxTurns: 15,
       pieces: [
-        { r: 4, c: 2, h: 2, w: 3, type: 'ldk', label: 'LDK', libId: 'ldk-23', locked: true, lockedWalls: [{ r: 0, c: 2, dir: 'right' }] },
-        { r: 2, c: 6, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: true },
-        { r: 7, c: 5, h: 3, w: 1, type: 'corridor', label: '廊下', libId: 'corr-i3', locked: false },
-        { r: 6, c: 5, h: 1, w: 2, type: 'bath', label: '浴室', libId: 'bath', locked: false },
-        { r: 5, c: 5, h: 1, w: 1, type: 'toilet', label: 'WC', libId: 'toilet', locked: false }
-      ]
-    },
-    {
-      id: 'reno_narrow_machiya',
-      title: '細長町家・再生リフォーム',
-      summary: 'うなぎの寝床の玄関直風呂を撤去し、趣ある和モダン住宅へ！',
-      minLevel: 2,
-      clientType: 'dinks',
-      lotType: 'machiya_36',
-      entranceCells: [{ r: 10, c: 5 }],
-      entranceFacing: 'bottom',
-      client: {
-        name: '京極 夫妻',
-        avatar: '🏮',
-        quote: '「細長い町家の佇まいに一目惚れしたんです。昔ながらの趣は大事にしつつ、今どきの暮らしに合う心地よい住まいに整えていただけますか？」',
-        typeBadge: 'リフォーム依頼・和モダン'
-      },
-      reqKeys: ['reno_no_ng', 'ldk1_room1', 'btsep', 'reach'],
-      optKeys: ['opt-washitsu', 'opt-closet'],
-      initialBudget: 2750,
-      targetRent: 9.6,
-      maxTurns: 14,
-      pieces: [
-        { r: 2, c: 4, h: 2, w: 2, type: 'room', label: '和室', libId: 'room-wa', locked: true },
-        { r: 6, c: 4, h: 1, w: 2, type: 'corridor', label: '廊下', libId: 'corr-i2', locked: true, lockedWalls: [{ r: 0, c: 0, dir: 'bottom' }] },
-        { r: 9, c: 5, h: 1, w: 2, type: 'bath', label: '浴室', libId: 'bath', locked: false },
-        { r: 4, c: 6, h: 2, w: 2, type: 'ldk', label: 'DK', libId: 'dk-22', locked: false }
+        { r: 5, c: 3, h: 2, w: 2, type: 'room', label: '和室', libId: 'room-wa', locked: true },
+        { r: 3, c: 4, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: false },
+        { r: 4, c: 6, h: 2, w: 2, type: 'ldk', label: 'DK', libId: 'dk-22', locked: false },
+        { r: 6, c: 5, h: 2, w: 1, type: 'corridor', label: '廊下', libId: 'corr-i2', locked: false },
+        { r: 6, c: 6, h: 2, w: 1, type: 'bath', label: '浴室', libId: 'bath', locked: false, walls: [{ r: 0, c: 0, dir: 'top' }] },
+        { r: 7, c: 4, h: 1, w: 1, type: 'toilet', label: 'WC', libId: 'toilet', locked: false, walls: [{ r: 0, c: 0, dir: 'top' }] }
       ]
     },
     {
       id: 'reno_park_villa',
+      category: 'fix',
       title: '公園沿い古民家・南窓再生',
-      summary: '南の公園ビューを塞ぐ古いUBを解体し、明るい公園ビューLDKへ！',
-      minLevel: 2,
+      summary: '南の公園ビューを塞ぐ古いUBと配置を刷新し、明るい公園ビューLDKへ！',
+      minLevel: 1,
+      minBrand: 1,
       clientType: 'family',
       lotType: 'rect_6x7',
       locationId: 'park_south',
@@ -753,20 +715,272 @@
       client: {
         name: '椎名 ファミリー',
         avatar: '🌳',
-        quote: '「目の前の公園がすごく綺麗なので、ここに住みたくて！せっかくなら日当たりのいい明るいリビングで、公園の緑を眺めながら暮らしたいです！」',
+        quote: '「目の前の公園がすごく綺麗で住みやすいんですが、南側に水回りが固まっていて景色が楽しめなくて…。公園の緑を眺めながら家族でくつろげるリビングに生まれ変わらせてください！」',
         typeBadge: 'リフォーム依頼・ファミリー'
       },
       reqKeys: ['reno_no_ub', 'ldk1_room2', 'wash', 'reach'],
       optKeys: ['opt-south', 'opt-garden'],
       initialBudget: 4300,
+      contractBase: 82.0,
+      expectedSpend: 56.0,
       targetRent: 13.8,
       maxTurns: 16,
       pieces: [
         { r: 5, c: 2, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: true },
-        { r: 5, c: 7, h: 2, w: 2, type: 'room', label: '和室', libId: 'room-wa', locked: true },
-        { r: 9, c: 5, h: 1, w: 1, type: 'corridor', label: '廊下', libId: 'corr-1', locked: false },
-        { r: 10, c: 5, h: 1, w: 1, type: 'toilet', label: 'WC', libId: 'toilet', locked: false },
-        { r: 9, c: 6, h: 2, w: 1, type: 'bath', label: 'UB', libId: 'unit-bath', locked: false }
+        { r: 7, c: 6, h: 2, w: 2, type: 'room', label: '和室', libId: 'room-wa', locked: true },
+        { r: 7, c: 2, h: 2, w: 2, type: 'ldk', label: 'DK', libId: 'dk-22', locked: false },
+        { r: 9, c: 2, h: 1, w: 3, type: 'corridor', label: '廊下', libId: 'corr-i3', locked: false },
+        { r: 9, c: 5, h: 1, w: 2, type: 'corridor', label: '廊下', libId: 'corr-i2', locked: false },
+        { r: 10, c: 4, h: 1, w: 2, type: 'bath', label: 'UB', libId: 'unit-bath', locked: false }
+      ]
+    },
+    {
+      id: 'reno_narrow_machiya',
+      category: 'fix',
+      title: '細長町家・再生リフォーム',
+      summary: '玄関正面丸見え風呂＆DK直結WCを解体し、趣ある和モダン住宅へ！',
+      minLevel: 2,
+      minBrand: 1,
+      clientType: 'dinks',
+      lotType: 'machiya_36',
+      entranceCells: [{ r: 10, c: 5 }],
+      entranceFacing: 'bottom',
+      client: {
+        name: '京極 夫妻',
+        avatar: '🏮',
+        quote: '「細長い町家の佇まいに一目惚れして暮らしていますが、玄関から丸見えのお風呂とキッチン脇のトイレだけは直したくて…。奥の和室は残しつつ、心地よい和モダンの住まいに整えていただけますか？」',
+        typeBadge: 'リフォーム依頼・和モダン'
+      },
+      reqKeys: ['reno_no_ng', 'ldk1_room1', 'btsep', 'wash', 'reach'],
+      optKeys: ['opt-washitsu', 'opt-closet'],
+      initialBudget: 2750,
+      contractBase: 80.0,
+      expectedSpend: 54.0,
+      targetRent: 9.6,
+      maxTurns: 14,
+      pieces: [
+        { r: 2, c: 4, h: 2, w: 2, type: 'room', label: '和室', libId: 'room-wa', locked: true },
+        { r: 4, c: 4, h: 2, w: 2, type: 'ldk', label: 'DK', libId: 'dk-22', locked: false },
+        { r: 5, c: 6, h: 1, w: 1, type: 'toilet', label: 'WC', libId: 'toilet', locked: false, walls: [{ r: 0, c: 0, dir: 'bottom' }] },
+        { r: 6, c: 4, h: 2, w: 1, type: 'corridor', label: '廊下', libId: 'corr-i2', locked: false },
+        { r: 8, c: 4, h: 1, w: 1, type: 'corridor', label: '廊下', libId: 'corr-1', locked: false },
+        { r: 8, c: 5, h: 2, w: 1, type: 'corridor', label: '廊下', libId: 'corr-i2', locked: false },
+        { r: 7, c: 5, h: 1, w: 2, type: 'bath', label: '浴室', libId: 'bath', locked: false, walls: [{ r: 0, c: 0, dir: 'left' }, { r: 0, c: 0, dir: 'top' }, { r: 0, c: 1, dir: 'top' }] }
+      ]
+    },
+
+    // --- B. NGなし・ライフステージ変化（増築・改築型） ---
+    {
+      id: 'reno_couple_expand',
+      category: 'lifestage',
+      title: '新婚・同棲スタートの2LDK増築',
+      summary: '住み心地のいい1DKをベースに、個室・独立洗面・収納を増築！',
+      minLevel: 1,
+      minBrand: 1,
+      clientType: 'dinks',
+      lotType: 'square_xs',
+      entranceCells: [{ r: 7, c: 4 }],
+      entranceFacing: 'bottom',
+      client: {
+        name: '橘 ゆうた',
+        avatar: '💐',
+        quote: '「今までひとりで暮らしていたお気に入りの1DKなんですが、結婚してふたりで住むことになりまして！今の部屋を活かしたまま、もう1部屋と独立洗面所・収納を増築できますか？」',
+        typeBadge: 'リフォーム依頼・新婚増築'
+      },
+      reqKeys: ['ldk1_room2', 'btsep', 'wash', 'closet2', 'reach'],
+      optKeys: ['opt-housework', 'opt-soundproof'],
+      initialBudget: 2100,
+      contractBase: 54.0,
+      expectedSpend: 32.0,
+      targetRent: 8.6,
+      maxTurns: 12,
+      pieces: [
+        { r: 4, c: 3, h: 2, w: 2, type: 'ldk', label: 'DK', libId: 'dk-22', locked: true },
+        { r: 3, c: 5, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: true },
+        { r: 6, c: 4, h: 1, w: 3, type: 'corridor', label: '廊下', libId: 'corr-i3', locked: false },
+        { r: 7, c: 6, h: 1, w: 1, type: 'toilet', label: 'WC', libId: 'toilet', locked: false },
+        { r: 5, c: 7, h: 2, w: 1, type: 'bath', label: '浴室', libId: 'bath', locked: false }
+      ]
+    },
+    {
+      id: 'reno_skeleton_family',
+      category: 'lifestage',
+      title: '親世帯同居・部屋＆トイレ増設',
+      summary: 'ゆとりある平屋2LDKに部屋と「トイレ2箇所」を増築し二世帯仕様へ！',
+      minLevel: 2,
+      minBrand: 2,
+      clientType: 'family',
+      lotType: 'rect_9x6',
+      entranceCells: [{ r: 10, c: 4 }],
+      entranceFacing: 'bottom',
+      client: {
+        name: '黒沢 家族',
+        avatar: '🏡',
+        quote: '「今の2LDKはとても暮らしやすいんですが、親と同居することになって部屋とトイレが足りなくて…。住み慣れた間取りを活かしつつ、3LDK以上＆トイレ2箇所へ増築してもらえますか？」',
+        typeBadge: 'リフォーム依頼・二世帯増築'
+      },
+      reqKeys: ['reno_no_ng', 'ldk2', 'toilet2', 'btsep', 'wash', 'reach'],
+      optKeys: ['opt-washitsu', 'opt-closet2'],
+      initialBudget: 4100,
+      contractBase: 105.0,
+      expectedSpend: 76.0,
+      targetRent: 13.0,
+      maxTurns: 16,
+      pieces: [
+        { r: 5, c: 2, h: 2, w: 3, type: 'ldk', label: 'LDK', libId: 'ldk-23', locked: true, lockedWalls: [{ r: 0, c: 2, dir: 'right' }] },
+        { r: 3, c: 2, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: true },
+        { r: 4, c: 5, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: false },
+        { r: 6, c: 5, h: 1, w: 1, type: 'corridor', label: '廊下', libId: 'corr-1', locked: false },
+        { r: 7, c: 4, h: 1, w: 2, type: 'corridor', label: '廊下', libId: 'corr-i2', locked: false },
+        { r: 8, c: 4, h: 2, w: 1, type: 'corridor', label: '廊下', libId: 'corr-i2', locked: true },
+        { r: 8, c: 3, h: 1, w: 1, type: 'toilet', label: 'WC', libId: 'toilet', locked: false },
+        { r: 8, c: 5, h: 1, w: 1, type: 'washroom', label: '洗面', libId: 'wash', locked: false },
+        { r: 8, c: 6, h: 2, w: 1, type: 'bath', label: '浴室', libId: 'bath', locked: false }
+      ]
+    },
+    {
+      id: 'reno_wfh_laundry',
+      category: 'lifestage',
+      title: '共働き子育て・ランドリー室改築',
+      summary: '既存2LDKの空地を活かしてランドリー室を増築し、家事効率を大幅UP！',
+      minLevel: 2,
+      minBrand: 2,
+      clientType: 'family',
+      lotType: 'wide_rect',
+      requiredPieceId: 'wash-laundry',
+      entranceCells: [{ r: 7, c: 6 }],
+      entranceFacing: 'bottom',
+      client: {
+        name: '佐伯 美沙',
+        avatar: '🧺',
+        quote: '「子どもが成長して洗濯物が山のように増えちゃって…。今の家を活かして『ランドリー室』を増築し、家事がサクッと回る間取りに改築したいです！」',
+        typeBadge: 'リフォーム依頼・家事改築'
+      },
+      reqKeys: ['reno_no_ng', 'req_laundry', 'ldk1_room2', 'btsep', 'reach'],
+      optKeys: ['opt-housework', 'opt-closet2'],
+      initialBudget: 3200,
+      contractBase: 74.0,
+      expectedSpend: 46.0,
+      targetRent: 12.2,
+      maxTurns: 15,
+      pieces: [
+        { r: 3, c: 4, h: 2, w: 3, type: 'ldk', label: 'LDK', libId: 'ldk-23', locked: true },
+        { r: 3, c: 2, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: true },
+        { r: 3, c: 7, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: false },
+        { r: 5, c: 5, h: 1, w: 1, type: 'corridor', label: '廊下', libId: 'corr-1', locked: false },
+        { r: 6, c: 4, h: 1, w: 3, type: 'corridor', label: '廊下', libId: 'corr-i3', locked: false },
+        { r: 7, c: 4, h: 1, w: 1, type: 'toilet', label: 'WC', libId: 'toilet', locked: false },
+        { r: 6, c: 3, h: 1, w: 1, type: 'washroom', label: '洗面', libId: 'wash', locked: false },
+        { r: 6, c: 2, h: 2, w: 1, type: 'bath', label: '浴室', libId: 'bath', locked: false }
+      ]
+    },
+
+    // --- C. 趣味部屋増築型（R&Dパーツ主役） ---
+    {
+      id: 'reno_hobby_garage',
+      category: 'hobby',
+      title: '愛車のためのガレージ増築',
+      summary: '既存2LDKの玄関横に「土間ガレージ(4)」を増築し、趣味空間を実現！',
+      minLevel: 2,
+      minBrand: 2,
+      clientType: 'dinks',
+      lotType: 'square_ms',
+      requiredPieceId: 'closet-garage',
+      entranceCells: [{ r: 8, c: 4 }],
+      entranceFacing: 'bottom',
+      client: {
+        name: '轟 ギア',
+        avatar: '🏎️',
+        quote: '「今の家も気に入ってるんだが、やっぱり屋根付きのインナーガレージで愛車を眺めながら整備したくてな！玄関の横の空きスペースを活かしてガレージを増築してくれ！」',
+        typeBadge: 'リフォーム依頼・趣味増築'
+      },
+      reqKeys: ['reno_no_ng', 'req_garage', 'ldk1_room2', 'btsep', 'wash', 'reach'],
+      optKeys: ['opt-closet2', 'opt-housework'],
+      initialBudget: 3600,
+      contractBase: 94.0,
+      expectedSpend: 62.0,
+      targetRent: 13.5,
+      maxTurns: 16,
+      pieces: [
+        { r: 4, c: 3, h: 2, w: 3, type: 'ldk', label: 'LDK', libId: 'ldk-23', locked: true },
+        { r: 2, c: 3, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: true },
+        { r: 2, c: 5, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: false },
+        { r: 6, c: 4, h: 2, w: 1, type: 'corridor', label: '廊下', libId: 'corr-i2', locked: false },
+        { r: 6, c: 5, h: 1, w: 1, type: 'corridor', label: '廊下', libId: 'corr-1', locked: false },
+        { r: 7, c: 5, h: 1, w: 1, type: 'toilet', label: 'WC', libId: 'toilet', locked: false },
+        { r: 5, c: 6, h: 1, w: 1, type: 'washroom', label: '洗面', libId: 'wash', locked: false },
+        { r: 4, c: 7, h: 2, w: 1, type: 'bath', label: '浴室', libId: 'bath', locked: false }
+      ]
+    },
+    {
+      id: 'reno_hobby_studio',
+      category: 'hobby',
+      title: '深夜配信・防音スタジオ増築',
+      summary: '既存1LDKに「防音書斎(2)」を増築！既存部屋や収納で囲って遮音せよ！',
+      minLevel: 2,
+      minBrand: 2,
+      clientType: 'single',
+      lotType: 'mid_l',
+      requiredPieceId: 'room-studio',
+      entranceCells: [{ r: 9, c: 5 }],
+      entranceFacing: 'bottom',
+      client: {
+        name: '音無 レイ',
+        avatar: '🎙️',
+        quote: '「引っ越しはせずに、今の住まいに深夜でも気兼ねなく配信や楽器演奏ができる『防音書斎』を増築したくて！外に音が漏れない配置にしてくれると嬉しいです！」',
+        typeBadge: 'リフォーム依頼・趣味増築'
+      },
+      reqKeys: ['reno_no_ng', 'req_studio', 'ldk1_room1', 'btsep', 'wash', 'reach'],
+      optKeys: ['opt-closet2', 'opt-soundproof'],
+      initialBudget: 3500,
+      contractBase: 98.0,
+      expectedSpend: 66.0,
+      targetRent: 12.6,
+      maxTurns: 16,
+      pieces: [
+        { r: 4, c: 3, h: 2, w: 3, type: 'ldk', label: 'LDK', libId: 'ldk-23', locked: true },
+        { r: 2, c: 3, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: true },
+        { r: 6, c: 5, h: 3, w: 1, type: 'corridor', label: '廊下', libId: 'corr-i3', locked: false },
+        { r: 7, c: 4, h: 1, w: 1, type: 'washroom', label: '洗面', libId: 'wash', locked: false },
+        { r: 7, c: 3, h: 2, w: 1, type: 'bath', label: '浴室', libId: 'bath', locked: false },
+        { r: 7, c: 6, h: 1, w: 1, type: 'toilet', label: 'WC', libId: 'toilet', locked: false }
+      ]
+    },
+    {
+      id: 'reno_hobby_sunroom',
+      category: 'hobby',
+      title: '桜並木と愛猫のサンルーム増築',
+      summary: '東の桜並木と庭を望む既存1LDKに「サンルーム(2)」を増築！',
+      minLevel: 2,
+      minBrand: 2,
+      clientType: 'dinks',
+      lotType: 'square_s',
+      locationId: 'sakura_alley',
+      locationSide: 'east',
+      requiredPieceId: 'room-sunroom',
+      entranceCells: [{ r: 8, c: 4 }],
+      entranceFacing: 'bottom',
+      client: {
+        name: '三毛田 タマコ',
+        avatar: '🐱',
+        quote: '「保護猫を迎えたのを機に、東の桜並木やひだまりを眺めながら猫たちがのんびりできる『サンルーム』を増築したいんですニャ♪」',
+        typeBadge: 'リフォーム依頼・趣味増築'
+      },
+      reqKeys: ['reno_no_ng', 'req_sunroom', 'ldk1_room1', 'btsep', 'wash', 'reach'],
+      optKeys: ['opt-garden', 'opt-sunlight'],
+      initialBudget: 3000,
+      contractBase: 78.0,
+      expectedSpend: 48.0,
+      targetRent: 11.8,
+      maxTurns: 15,
+      pieces: [
+        { r: 4, c: 3, h: 2, w: 3, type: 'ldk', label: 'LDK', libId: 'ldk-23', locked: true },
+        { r: 3, c: 6, h: 2, w: 2, type: 'room', label: '洋室', libId: 'room-22', locked: true },
+        { r: 6, c: 4, h: 2, w: 1, type: 'corridor', label: '廊下', libId: 'corr-i2', locked: false },
+        { r: 6, c: 5, h: 1, w: 1, type: 'corridor', label: '廊下', libId: 'corr-1', locked: false },
+        { r: 7, c: 3, h: 1, w: 1, type: 'toilet', label: 'WC', libId: 'toilet', locked: false },
+        { r: 7, c: 5, h: 1, w: 1, type: 'washroom', label: '洗面', libId: 'wash', locked: false },
+        { r: 7, c: 6, h: 2, w: 1, type: 'bath', label: '浴室', libId: 'bath', locked: false }
       ]
     }
   ];
@@ -801,6 +1015,8 @@
       (loc && (loc.id === 'park_south' || loc.id === 'ocean_view' || loc.id === 'sakura_alley')) ||
       [...reqList, ...optList].some(x => x && (x.id === 'garden_small' || x.id === 'garden_large' || x.id === 'opt-garden' || x.id === 'opt-garden-large'))
     );
+    const contractBase = Math.round((Number(tpl.contractBase) || Math.max(50, baseLotCells * 2.0)) * 10) / 10;
+    const expectedSpend = Math.round((Number(tpl.expectedSpend) || (contractBase * 0.65)) * 10) / 10;
 
     return {
       id: level + 1,
@@ -808,7 +1024,7 @@
       lotName: lotDef.name,
       lotType: tpl.lotType,
       baseLotCells,
-      targetCoveragePct: 80,
+      targetCoveragePct: (global.DXDifficulty && global.DXDifficulty.getCoverageTargetPct) ? global.DXDifficulty.getCoverageTargetPct() : 80,
       allowGardenCoverage,
       rentBoostMult: 1.0,
       usesCoverageModel: true,
@@ -824,11 +1040,16 @@
       requests: reqList,
       optionalRequests: optList,
       customCombo: null,
+      requiredPieceId: tpl.requiredPieceId || null,
       location: loc,
       renovation: {
         id: tpl.id,
+        category: tpl.category || 'fix',
         title: tpl.title,
         summary: tpl.summary,
+        isSpotContract: true,
+        contractBase,
+        expectedSpend,
         lockedCount,
         removableCount,
         pieces: JSON.parse(JSON.stringify(tpl.pieces))
@@ -837,16 +1058,113 @@
   }
 
   function generateRenovationMission(level = 1, brandLevel = 1, salesMultiplier = 1.0, forcedId = null) {
-    let pool = RENOVATION_TEMPLATES;
+    const pool = RENOVATION_TEMPLATES;
     if (forcedId) {
       const exact = pool.find(t => t.id === forcedId);
       if (exact) return buildRenovationStage(exact, level, salesMultiplier);
     }
     const maxMinLevel = brandLevel >= 3 ? 2 : (level >= 2 ? 2 : 1);
-    const eligible = pool.filter(t => (t.minLevel || 1) <= maxMinLevel);
-    const list = eligible.length > 0 ? eligible : pool;
+    const eligible = pool.filter(t => (t.minLevel || 1) <= maxMinLevel && (t.minBrand || 1) <= brandLevel);
+    const list = eligible.length > 0 ? eligible : pool.filter(t => !t.requiredPieceId);
     const picked = list[Math.floor(Math.random() * list.length)];
     return buildRenovationStage(picked, level, salesMultiplier);
+  }
+
+  function calcRenovationReward(stageObj, ctx = {}) {
+    if (!stageObj || !stageObj.renovation) return null;
+    const reno = stageObj.renovation;
+    const contractBase = Math.round((Number(reno.contractBase) || Math.max(50, (stageObj.baseLotCells || 24) * 2.1)) * 10) / 10;
+    const counts = ctx.counts || {};
+    const combos = Array.isArray(ctx.combos) ? ctx.combos : [];
+    const cov = ctx.cov || { coveragePct: 0, targetCoveragePct: 80, coverageOk: false };
+    const sat = Math.round(Number(ctx.sat) || 0);
+    const satisfiedCount = Number(ctx.satisfiedCount) || 0;
+    const totalRequests = Number(ctx.totalRequests) || 0;
+    const optSatisfiedCount = Number(ctx.optSatisfiedCount) || 0;
+    const totalSpentCost = Math.round((Number(ctx.totalSpentCost) || 0) * 10) / 10;
+    const buildBaseCost = Number(ctx.buildBaseCost) || 0;
+    const demolishCount = Number(ctx.demolishCount) || 0;
+    const wallRemoveCount = Number(ctx.wallRemoveCount) || 0;
+    const badCombos = Number(ctx.badCombos) || 0;
+    const salesMult = Number(ctx.salesMult) || 1.0;
+    const negMult = Number(ctx.negMult) || 1.0;
+    const boostMult = Number(ctx.boostMult) || 1.0;
+
+    const reqAllMet = (totalRequests <= 0) || (satisfiedCount >= totalRequests);
+    const hasWorkDone = (buildBaseCost > 0) || (demolishCount > 0) || (wallRemoveCount > 0);
+    const hasAmenities = Boolean(counts.hasToilet) && Boolean(counts.hasBath);
+    const noUnreachable = (counts.unreachable || 0) === 0;
+    const noDefect = (badCombos === 0) && noUnreachable && hasAmenities;
+    const isComplete = Boolean(cov.coverageOk && reqAllMet && noDefect && hasWorkDone);
+
+    const goodComboList = combos.filter(c => c && (c.bonus || 0) > 0);
+    const goodComboCount = goodComboList.length;
+    const goodComboBonusSum = goodComboList.reduce((acc, c) => acc + (c.bonus || 0), 0);
+    const feeMult = salesMult * negMult * boostMult;
+
+    if (!hasWorkDone) {
+      return {
+        isComplete: false,
+        hasWorkDone: false,
+        contractBase,
+        basePayout: 0,
+        qualityBonus: 0,
+        salesBonus: 0,
+        totalPayout: 0,
+        netProfit: -totalSpentCost,
+        settlementRatePct: 0
+      };
+    }
+
+    if (isComplete) {
+      const satExtra = Math.min(15.0, Math.max(0, sat - 100) * 0.35);
+      const comboExtra = Math.min(22.0, goodComboCount * 2.5 + goodComboBonusSum * 1.1);
+      const optExtra = optSatisfiedCount * 4.5;
+      const qualityBonusRaw = Math.round((satExtra + comboExtra + optExtra) * 10) / 10;
+      const rawSubtotal = contractBase + qualityBonusRaw;
+      const totalPayout = Math.round(rawSubtotal * feeMult * 10) / 10;
+      const salesBonus = Math.round((totalPayout - rawSubtotal) * 10) / 10;
+      const netProfit = Math.round((totalPayout - totalSpentCost) * 10) / 10;
+      return {
+        isComplete: true,
+        hasWorkDone: true,
+        contractBase,
+        basePayout: contractBase,
+        qualityBonus: qualityBonusRaw,
+        salesBonus,
+        totalPayout,
+        netProfit,
+        settlementRatePct: 100
+      };
+    }
+
+    // 未達成・欠陥残存時の減額精算（やり逃げ防止のため実費の最大70%まで）
+    const unmetCount = Math.max(0, totalRequests - satisfiedCount);
+    let rate = 0.70;
+    if (!cov.coverageOk) rate -= 0.15;
+    rate -= unmetCount * 0.15;
+    rate -= (badCombos + (noUnreachable ? 0 : 1)) * 0.15;
+    if (!counts.hasToilet) rate -= 0.20;
+    if (!counts.hasBath) rate -= 0.15;
+    const lowSatMult = (global.DXDifficulty && typeof global.DXDifficulty.getProfile === 'function')
+      ? (Number(global.DXDifficulty.getProfile().spotLowSatMult) || 1.0)
+      : 1.0;
+    rate = Math.max(0.20, Math.min(0.70, rate * lowSatMult));
+
+    const cappedCostBase = Math.min(contractBase, totalSpentCost);
+    const totalPayout = Math.round(cappedCostBase * rate * 10) / 10;
+    const netProfit = Math.round((totalPayout - totalSpentCost) * 10) / 10;
+    return {
+      isComplete: false,
+      hasWorkDone: true,
+      contractBase,
+      basePayout: totalPayout,
+      qualityBonus: 0,
+      salesBonus: 0,
+      totalPayout,
+      netProfit,
+      settlementRatePct: Math.round(rate * 100)
+    };
   }
 
   function injectRenovationGrid(targetGrid, stageObj, makeCellFn) {
@@ -1388,6 +1706,7 @@
     detectLocationCombos,
     buildRenovationStage,
     generateRenovationMission,
+    calcRenovationReward,
     injectRenovationGrid,
     hasLockedWall,
     getDemolishCost,

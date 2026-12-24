@@ -2085,7 +2085,7 @@
       lotName: lotDef.name,
       lotType: lotKey,
       baseLotCells: baseLotCells,
-      targetCoveragePct: 80,
+      targetCoveragePct: (window.DXDifficulty && window.DXDifficulty.getCoverageTargetPct) ? window.DXDifficulty.getCoverageTargetPct(GameState) : 80,
       rentBoostMult: 1.0,
       usesCoverageModel: true,
       client: clientData,
@@ -2212,6 +2212,12 @@
       stage.allowGardenCoverage = isGardenCoverageAllowed(stage);
       if (stage.rentBoostMult === undefined) stage.rentBoostMult = 1.0;
       stage.usesCoverageModel = true;
+      if (stage.renovation) {
+        if (stage.renovation.isSpotContract === undefined) stage.renovation.isSpotContract = true;
+        if (stage.renovation.contractBase === undefined) {
+          stage.renovation.contractBase = Math.round(Math.max(50, (stage.baseLotCells || 24) * 2.1) * 10) / 10;
+        }
+      }
     }
     return stage;
   }
@@ -2267,7 +2273,7 @@
       lotName: lotDef.name,
       lotType: 'tut_xxs',
       baseLotCells: baseLotCells,
-      targetCoveragePct: 80,
+      targetCoveragePct: (window.DXDifficulty && window.DXDifficulty.getCoverageTargetPct) ? window.DXDifficulty.getCoverageTargetPct(GameState) : 80,
       rentBoostMult: 1.0,
       usesCoverageModel: true,
       client: {
@@ -2488,10 +2494,13 @@
   const SAVE_KEY = 'floorplan_pixel_sandbox_v1';
   const GameState = {
     companyName: '焼飯不動産',
+    difficulty: 'normal',
     tutorialPhase: 'start_home',
     hasCleared: false,
+    hasTrueCleared: false,
     clearedMonth: null,
     clearedSnapshot: null,
+    trueClearedMonth: null,
     funds: 100.0,
     month: 1,
     level: 0,
@@ -3164,21 +3173,83 @@
     // 旧ヘッダー(#game-subtitle)削除済みのため呼び出し互換スタブとして維持
   }
 
+  function resetGameStateFields() {
+    GameState.companyName = '焼飯不動産';
+    GameState.hasNamedCompany = false;
+    GameState.difficulty = 'normal';
+    GameState.tutorialPhase = 'start_home';
+    GameState.hasCleared = false;
+    GameState.hasTrueCleared = false;
+    GameState.clearedMonth = null;
+    GameState.clearedSnapshot = null;
+    GameState.trueClearedMonth = null;
+    GameState.funds = 100.0;
+    GameState.lastFunds = 100.0;
+    GameState.month = 1;
+    GameState.level = 0;
+    GameState.attempts = 2;
+    GameState.currentMission = null;
+    GameState.activeBuild = null;
+    GameState.availableMissions = [];
+    GameState.properties = [];
+    GameState.discovered = (window.DXSave && typeof window.DXSave.getSharedDiscovered === 'function')
+      ? window.DXSave.getSharedDiscovered()
+      : { combos: [], furniture: [] };
+    GameState.company = {
+      salesLevel: 1,
+      brandLevel: 1,
+      officeLevel: 0,
+      deskCount: 0,
+      capacityLevel: 0,
+      debt: 0,
+      emergencyDebt: 0,
+      features: { freeFlip: 0, extraRerolls: 0, extraAttempts: 0, handSize: 0 },
+      hiredStaff: [],
+      recruitment: { status: 'none', candidates: [] },
+      unlockedPieces: [...STARTER_UNLOCKED_IDS],
+      deck: { slotOverrides: {}, customSlots: [null, null, null, null] }
+    };
+    GameState.stats = {
+      lifetimeClearedMissions: 0,
+      lifetimeEarnedRent: 0,
+      lifetimeGoodCombos: 0,
+      lifetimeBadCombos: 0
+    };
+    GameState.events = null;
+    GameState.competition = null;
+    GameState.pendingTrainingResults = [];
+    delete GameState._summaryNetIncome;
+    delete GameState.savedAt;
+    STAGE = null;
+  }
+
   function saveGame() {
-    if (isTutorialPracticeMode) return;
+    if (isTutorialPracticeMode || window._inFreeMode) return;
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(GameState));
+      if (window._latestHomeFinance && typeof window._latestHomeFinance.netIncome === 'number') {
+        GameState._summaryNetIncome = window._latestHomeFinance.netIncome;
+      }
+      if (window.DXSave && typeof window.DXSave.writeSlotRaw === 'function') {
+        window.DXSave.writeSlotRaw(window.DXSave.getActiveSlot(), GameState);
+      } else {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(GameState));
+      }
     } catch(e) {}
   }
 
   function ensureGameState() {
+    if (GameState.difficulty !== 'easy' && GameState.difficulty !== 'hard') {
+      GameState.difficulty = 'normal';
+    }
     if (typeof DXCompetition !== 'undefined' && typeof DXCompetition.ensureState === 'function') {
       DXCompetition.ensureState(GameState);
     }
     const hadMissingClearFlag = (GameState.hasCleared === undefined);
     if (GameState.hasCleared === undefined) GameState.hasCleared = false;
+    if (GameState.hasTrueCleared === undefined) GameState.hasTrueCleared = false;
     if (GameState.clearedMonth === undefined) GameState.clearedMonth = null;
     if (GameState.clearedSnapshot === undefined) GameState.clearedSnapshot = null;
+    if (GameState.trueClearedMonth === undefined) GameState.trueClearedMonth = null;
     if (!GameState.discovered) GameState.discovered = { combos: [], furniture: [] };
     if (!Array.isArray(GameState.discovered.combos)) GameState.discovered.combos = [];
     if (!Array.isArray(GameState.discovered.furniture)) GameState.discovered.furniture = [];
@@ -3199,6 +3270,10 @@
         }
       }
     }
+    if (window.DXSave && typeof window.DXSave.mergeDiscoveredIntoMeta === 'function') {
+      window.DXSave.mergeDiscoveredIntoMeta(GameState.discovered, !isTutorialPracticeMode);
+      GameState.discovered = window.DXSave.getSharedDiscovered();
+    }
     if (window.DXEvents && typeof window.DXEvents.ensureEventsState === 'function') {
       window.DXEvents.ensureEventsState(GameState);
     }
@@ -3207,12 +3282,21 @@
     }
   }
 
-  function loadGame() {
-    if (isTutorialPracticeMode) return;
+  function loadGame(targetSlot) {
+    if (isTutorialPracticeMode || window._inFreeMode) return;
     try {
-      const data = localStorage.getItem(SAVE_KEY);
-      if (data) {
-        const parsed = JSON.parse(data);
+      let parsed = null;
+      if (window.DXSave && typeof window.DXSave.readSlotRaw === 'function') {
+        window.DXSave.initMigration();
+        const slotNo = targetSlot ? Number(targetSlot) : window.DXSave.getActiveSlot();
+        if (targetSlot) window.DXSave.setActiveSlot(slotNo);
+        parsed = window.DXSave.readSlotRaw(slotNo);
+      } else {
+        const data = localStorage.getItem(SAVE_KEY);
+        if (data) parsed = JSON.parse(data);
+      }
+      resetGameStateFields();
+      if (parsed) {
         Object.assign(GameState, parsed);
         if (!GameState.companyName || GameState.companyName === '和歌山不動産') {
           GameState.companyName = '焼飯不動産';
@@ -3222,6 +3306,9 @@
         }
         if (parsed.tutorialPhase === undefined) {
           GameState.tutorialPhase = 'done';
+        }
+        if (GameState.difficulty !== 'easy' && GameState.difficulty !== 'hard') {
+          GameState.difficulty = 'normal';
         }
         if (!GameState.company) {
           GameState.company = {
@@ -3307,15 +3394,29 @@
      SOUND
   ============================================================ */
   function showFloatingText(text, color = null) {
-    const ctnr = document.getElementById('canvas-container');
+    const gameActive = document.getElementById('screen-game')?.classList.contains('active');
+    const ctnr = gameActive ? document.getElementById('canvas-container') : document.body;
+    if (!ctnr) return;
     const el = document.createElement('div');
     el.className = 'floating-text';
     el.textContent = text;
     if (color) el.style.color = color;
-    const x = 50 + (Math.random() * 20 - 10);
-    const y = 40 + (Math.random() * 20 - 10);
-    el.style.left = x + '%';
-    el.style.top = y + '%';
+    if (gameActive) {
+      const x = 50 + (Math.random() * 20 - 10);
+      const y = 40 + (Math.random() * 20 - 10);
+      el.style.left = x + '%';
+      el.style.top = y + '%';
+    } else {
+      el.style.position = 'fixed';
+      el.style.left = '50%';
+      el.style.top = '16%';
+      el.style.zIndex = '420';
+      el.style.background = 'rgba(15, 23, 42, 0.94)';
+      el.style.padding = '8px 14px';
+      el.style.borderRadius = '8px';
+      el.style.border = '1px solid rgba(255, 255, 255, 0.18)';
+      el.style.boxShadow = '0 8px 20px rgba(0, 0, 0, 0.45)';
+    }
     ctnr.appendChild(el);
     setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
   }
@@ -3484,12 +3585,18 @@
     const insideLotFloorCells = Math.max(0, floorCells - encroachedCells);
     const unusedLotCells = Math.max(0, baseLotCells - insideLotFloorCells - marginGardenCells);
     const allowGardenCoverage = isGardenCoverageAllowed(stageOrProp);
-    const gardenCap = allowGardenCoverage ? Math.floor(baseLotCells * 0.35) : 0;
+    const gardenCapRatio = (window.DXDifficulty && typeof window.DXDifficulty.getGardenCapRatio === 'function')
+      ? window.DXDifficulty.getGardenCapRatio(GameState)
+      : 0.35;
+    const gardenCap = allowGardenCoverage ? Math.floor(baseLotCells * gardenCapRatio) : 0;
     const countedGardenCells = allowGardenCoverage ? Math.min(marginGardenCells, gardenCap) : 0;
     const effectiveCells = floorCells + countedGardenCells;
     const hasPlaced = safeFp.hasPlacedPiece !== undefined ? safeFp.hasPlacedPiece : (floorCells > 0);
     const coveragePct = hasPlaced ? Math.round((effectiveCells / Math.max(1, baseLotCells)) * 100) : 0;
-    const targetCoveragePct = (stageOrProp && typeof stageOrProp.targetCoveragePct === 'number') ? stageOrProp.targetCoveragePct : 80;
+    const defaultTargetCov = (window.DXDifficulty && typeof window.DXDifficulty.getCoverageTargetPct === 'function')
+      ? window.DXDifficulty.getCoverageTargetPct(GameState)
+      : 80;
+    const targetCoveragePct = (stageOrProp && typeof stageOrProp.targetCoveragePct === 'number') ? stageOrProp.targetCoveragePct : defaultTargetCov;
 
     return {
       baseLotCells,
@@ -3765,8 +3872,11 @@
     const rawBaseMaint = (floorCells * 0.04 + marginGardenCells * gardenUnitRate + unusedLotCells * 0.08 + encroachedCells * 0.20) * locMaintMult;
     const baseMaintCost = Math.max(0.2, Math.round(rawBaseMaint * 10) / 10);
     const ageMaintMult = 1 + buildingAge * 0.04;
-    // 経年老朽化による修繕維持費上昇: 1ヶ月あたり +4% (1年で+48%)
-    const maintCost = Math.round(baseMaintCost * ageMaintMult * 10) / 10;
+    const diffMaintMult = (window.DXDifficulty && typeof window.DXDifficulty.getMonthlyCostMult === 'function')
+      ? window.DXDifficulty.getMonthlyCostMult(GameState)
+      : 1.0;
+    // 経年老朽化による修繕維持費上昇: 1ヶ月あたり +4% (1年で+48%) × 難易度倍率
+    const maintCost = Math.round(baseMaintCost * ageMaintMult * diffMaintMult * 10) / 10;
     const effectiveRentMonthly = (window.DXEvents && typeof window.DXEvents.getEffectivePropRent === 'function')
       ? window.DXEvents.getEffectivePropRent(p, GameState)
       : currentRent;
@@ -4099,7 +4209,7 @@
   }
 
   function saveActiveBuild(screenName) {
-    if (!STAGE) return;
+    if (!STAGE || window._inFreeMode) return;
     try {
       GameState.activeBuild = {
         screen: screenName,
@@ -4275,6 +4385,7 @@
     return 50;
   }
   function getMirrorCostMultiplier() {
+    if (window._inFreeMode) return 1.0;
     const flipLv = getFeatureLevel('freeFlip');
     const lvDef = UPGRADE_CONFIG?.features?.freeFlip?.levels?.[flipLv];
     return (lvDef && typeof lvDef.mult === 'number') ? lvDef.mult : (flipLv >= 2 ? 1.0 : (flipLv === 1 ? 1.1 : 1.2));
@@ -4282,6 +4393,7 @@
 
   function getPieceCost(piece, mirrored = false, overrideCycle = null) {
     if (!piece) return 0;
+    if (window._inFreeMode) return 0;
     let base = piece.cost || 0;
     const isComp = Boolean(STAGE && STAGE.competition);
     if (!isComp) {
@@ -4854,6 +4966,7 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
   }
 
   function getWallRemoveCost(count = wallRemoveCount) {
+    if (window._inFreeMode) return 0;
     const table = [5.0, 10.0, 20.0, 40.0];
     return table[Math.min(Math.max(0, count || 0), table.length - 1)];
   }
@@ -4936,6 +5049,14 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
 
   function updateBudgetUI() {
     const el = document.getElementById('hdr-budget');
+    if (window._inFreeMode) {
+      if (el) { el.textContent = '∞'; el.style.color = 'var(--c-emerald)'; }
+      const spentEl = document.getElementById('hdr-spent-cost');
+      const breakEl = document.getElementById('hdr-cost-breakdown');
+      if (spentEl) spentEl.textContent = 'FREE';
+      if (breakEl) { breakEl.textContent = '自由設計モード'; breakEl.style.color = '#0284c7'; }
+      return;
+    }
     if (el) {
       el.innerHTML = `${budget.toFixed(1)}<span style="font-size:9px;color:var(--c-text2);">万</span>`;
       el.style.color = budget < 0 ? 'var(--c-rose)' : 'var(--c-emerald)';
@@ -5879,6 +6000,19 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
     hintDismissedForBuild = true;
     playSound('place');
     
+    if (window._inFreeMode) {
+      hoverCell = null;
+      previewMode = false;
+      showConfirmUI(false);
+      turnsLeft = 999;
+      selectedRot = 0;
+      isMirrored = false;
+      updateBudgetUI();
+      updatePieceLabel();
+      if (typeof updateRealtimeRent === 'function') updateRealtimeRent();
+      drawPlan();
+      return;
+    }
     if (piece && piece.id) {
       discardPile.push(piece.id);
     }
@@ -6748,6 +6882,27 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
   canvas.addEventListener('pointerdown', e => {
     initAudio();
     cancelRerollConfirm();
+    if (window._inFreeMode && window.DXFreeMode && window.DXFreeMode.isEraseMode && window.DXFreeMode.isEraseMode()) {
+      const rect = canvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      const rawC = Math.floor((cx - rect.left) / cellSize);
+      const rawR = Math.floor((cy - rect.top) / cellSize);
+      const cell = grid[rawR]?.[rawC];
+      if (cell && cell.type !== T.EMPTY && cell.type !== T.OBSTACLE && cell.type !== T.ENTRANCE && cell.roomId !== null) {
+        const rid = cell.roomId;
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            if (grid[r]?.[c]?.roomId === rid) grid[r][c] = makeCell(T.EMPTY);
+          }
+        }
+        playSound('tap');
+        showFloatingText('🧹 部屋を撤去しました', '#64748b');
+        if (typeof updateRealtimeRent === 'function') updateRealtimeRent();
+        drawPlan();
+      }
+      return;
+    }
     const tutStep = getCurrentTutorialStep();
     if (tutStep) {
       selectedWallTarget = null;

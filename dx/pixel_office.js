@@ -3140,14 +3140,52 @@
       sortY: bsDraw.vis.y + bsDraw.vis.h,
       draw: () => {
         global.PixelAssets.drawSprite(ctx, bsCfg.spr || 'off_bookshelf', bsDraw.dx, bsDraw.dy, bsDraw.dw, bsDraw.dh);
+        // 記録帳収集率に応じた書庫ビジュアル成長（5段階：積本・金背表紙・コンプ王冠プレート）
+        const bw = bsDraw.vis.w;
+        const bx = bsDraw.vis.x;
+        const by = bsDraw.vis.y;
+        const topY = Math.round(by);
+        if (discRatio >= 0.20) {
+          // 収集20%+：天板に増えた設計図バインダー（青・緑）
+          ctx.fillStyle = '#0284c7';
+          ctx.fillRect(Math.round(bx + bw * 0.14), topY - 2, Math.max(4, Math.round(bw * 0.13)), 3);
+          ctx.fillStyle = '#10b981';
+          ctx.fillRect(Math.round(bx + bw * 0.16), topY - 4, Math.max(3, Math.round(bw * 0.10)), 2);
+        }
+        if (discRatio >= 0.45) {
+          // 収集45%+：右側にも赤・橙の分厚い図鑑スタック＋栞リボン
+          ctx.fillStyle = '#be123c';
+          ctx.fillRect(Math.round(bx + bw * 0.72), topY - 3, Math.max(4, Math.round(bw * 0.14)), 4);
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(Math.round(bx + bw * 0.74), topY - 5, Math.max(3, Math.round(bw * 0.11)), 2);
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fillRect(Math.round(bx + bw * 0.30), topY + 2, 2, 2);
+        }
+        if (discRatio >= 0.75) {
+          // 収集75%+：中央に金縁百科事典スタンド
+          ctx.fillStyle = '#92400e';
+          ctx.fillRect(Math.round(bx + bw * 0.40), topY - 3, Math.max(6, Math.round(bw * 0.20)), 4);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(Math.round(bx + bw * 0.42), topY - 2, Math.max(4, Math.round(bw * 0.16)), 2);
+        }
+        if (discRatio >= 1.0) {
+          // 100%コンプ：輝く黄金クラウンプレート
+          const cx = Math.round(bx + bw * 0.50);
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(cx - 4, topY - 7, 8, 4);
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(cx - 3, topY - 9, 2, 2);
+          ctx.fillRect(cx - 1, topY - 10, 2, 3);
+          ctx.fillRect(cx + 1, topY - 9, 2, 2);
+        }
         // 収集率に応じた天板・陳列キラキラ演出
         if (discRatio >= 0.30) {
           const glOn = (tick % 3 === 0);
           ctx.fillStyle = discRatio >= 0.65 ? (glOn ? '#fde047' : '#ffffff') : (glOn ? '#bae6fd' : '#f8fafc');
-          ctx.fillRect(Math.round(bsDraw.vis.x + bsDraw.vis.w * 0.48), Math.round(bsDraw.vis.y + 3), 2, 2);
+          ctx.fillRect(Math.round(bx + bw * 0.48), Math.round(by + 3), 2, 2);
           if (discRatio >= 0.65) {
-            ctx.fillRect(Math.round(bsDraw.vis.x + bsDraw.vis.w * 0.25), Math.round(bsDraw.vis.y + 4), 2, 2);
-            ctx.fillRect(Math.round(bsDraw.vis.x + bsDraw.vis.w * 0.74), Math.round(bsDraw.vis.y + 4), 2, 2);
+            ctx.fillRect(Math.round(bx + bw * 0.25), Math.round(by + 4), 2, 2);
+            ctx.fillRect(Math.round(bx + bw * 0.74), Math.round(by + 4), 2, 2);
           }
         }
       }

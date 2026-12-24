@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#1e293b">
@@ -12,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Lilita+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
   <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js"></script>
-  <link rel="stylesheet" href="style.css?v=t13">
+  <link rel="stylesheet" href="style.css?v=s7">
 
 </head>
 
@@ -29,6 +30,10 @@
     <div id="title-content" class="title-content">
       <div class="title-top-bar">
         <div class="title-top-actions">
+          <button id="btn-title-slots" class="title-util-btn title-util-btn--wiki" type="button" title="セーブデータ管理・引き継ぎ">
+            <i class="ph-bold ph-floppy-disk"></i>
+            <span>データ</span>
+          </button>
           <button id="btn-title-sound" class="title-util-btn" type="button" title="サウンド ON/OFF">
             <i id="icon-sound-title" class="ph-bold ph-speaker-high"></i>
           </button>
@@ -41,6 +46,7 @@
 
       <header id="title-logo-zone" class="title-logo-zone">
         <div class="title-logo-stage">
+          <canvas id="title-logo-mascot" class="title-logo-mascot" width="48" height="48" aria-hidden="true"></canvas>
           <svg id="title-logo-svg" class="title-logo-svg" viewBox="16 7 296 68" role="img" aria-label="マドリビルダー DX">
             <defs>
               <linearGradient id="titleLogoWarmGrad" gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="0" y2="60">
@@ -65,9 +71,6 @@
             <g id="title-logo-layers"></g>
             <g id="title-logo-dx-layer"></g>
           </svg>
-          <canvas id="title-logo-mascot" class="title-logo-mascot" width="48" height="48" aria-hidden="true"></canvas>
-          <canvas id="title-logo-prop-a" class="title-logo-prop title-logo-prop--a" width="48" height="48" aria-hidden="true"></canvas>
-          <canvas id="title-logo-prop-b" class="title-logo-prop title-logo-prop--b" width="48" height="48" aria-hidden="true"></canvas>
           <span class="title-logo-sparkle title-logo-sparkle--l" aria-hidden="true"></span>
           <span class="title-logo-sparkle title-logo-sparkle--r" aria-hidden="true"></span>
         </div>
@@ -98,8 +101,20 @@
               <i id="icon-title-sec-left" class="ph-bold ph-book-open-text"></i>
               <span id="label-title-sec-left">遊び方</span>
             </button>
+            <button id="btn-title-freemode" type="button" class="title-btn title-btn--cream">
+              <i class="ph-bold ph-compass-tool" style="color:#0284c7;"></i>
+              <span>フリー設計</span>
+              <span id="title-free-lock-pill" class="diff-lock-pill" style="display:none;">🔒完全版</span>
+            </button>
+          </div>
+          <div class="title-menu-row">
+            <button id="btn-title-trophy" type="button" class="title-btn title-btn--cream">
+              <i class="ph-fill ph-medal" style="color:#d97706;"></i>
+              <span>トロフィー</span>
+              <span id="title-trophy-pill" class="title-btn-count">0/10</span>
+            </button>
             <button id="btn-title-records" type="button" class="title-btn title-btn--gold">
-              <i class="ph-fill ph-trophy"></i>
+              <i class="ph-fill ph-book-open-text"></i>
               <span>図鑑・記録帳</span>
               <span id="title-records-pill" class="title-btn-count">0/124</span>
             </button>
@@ -747,8 +762,9 @@
         <div class="mission-card-title" style="color:var(--c-rose); margin-bottom:10px; display:flex; align-items:center; gap:6px;">
           <i class="ph-bold ph-warning-octagon"></i> データ初期化
         </div>
-        <div style="background:rgba(244,63,94,0.1); border:1px solid rgba(244,63,94,0.28); border-radius:8px; padding:10px 12px; margin-bottom:14px; font-size:12px; color:#fecdd3; line-height:1.55;">
-          資金・所有物件・オフィス・記録帳を含むすべてのデータを削除し、最初からやり直します。<br>
+        <div style="background:#fff1f2; border:1.5px solid #fda4af; border-radius:8px; padding:10px 12px; margin-bottom:14px; font-size:12px; color:#881337; line-height:1.55;">
+          現在のスロット（<strong id="reset-confirm-slot-label">スロット1</strong>）の資金・所有物件・オフィスを削除し、最初からやり直します。<br>
+          ※ 共通の図鑑・記録帳や他のスロットのデータは残ります。<br>
           <strong>この操作は取り消せません。</strong>
         </div>
         <div style="display:flex; gap:8px;">
@@ -761,21 +777,21 @@
     <!-- エンディング（本社自社ビル到達・表彰状）モーダル -->
     <div id="modal-ending" style="display:none; position:fixed; inset:0; background:rgba(30,41,59,0.50); backdrop-filter:blur(3px); z-index:320; align-items:center; justify-content:center; padding:16px;">
       <canvas id="ending-confetti-canvas" style="position:absolute; inset:0; pointer-events:none; z-index:1; width:100%; height:100%;"></canvas>
-      <div class="mission-card" style="position:relative; z-index:2; width:100%; max-width:390px; max-height:90vh; overflow-y:auto; -webkit-overflow-scrolling:touch; text-align:center; border:2.5px solid #f59e0b; background:linear-gradient(180deg, #1e293b 0%, #0f172a 100%); box-shadow:0 15px 45px rgba(245,158,11,0.35); padding:22px 18px; box-sizing:border-box;">
+      <div class="mission-card" style="position:relative; z-index:2; width:100%; max-width:390px; max-height:90vh; overflow-y:auto; -webkit-overflow-scrolling:touch; text-align:center; border:3px solid #d97706; background:linear-gradient(180deg, #fffdf7 0%, #fef9e7 100%); box-shadow:0 8px 0 #92400e, 0 18px 45px rgba(15,23,42,0.35); padding:22px 18px; box-sizing:border-box;">
         <button id="btn-close-ending-top" type="button" style="position:absolute; top:8px; right:10px; background:none; border:none; color:var(--c-text2); font-size:22px; cursor:pointer; padding:6px; line-height:1;" title="閉じる"><i class="ph-bold ph-x"></i></button>
-        <div style="font-size:42px; line-height:1; margin-bottom:6px;">🏆</div>
-        <div style="font-size:11px; font-weight:800; color:#fbbf24; letter-spacing:2px; margin-bottom:2px;">CERTIFICATE OF EXCELLENCE</div>
-        <div style="font-size:19px; font-weight:900; color:#92400e; letter-spacing:0.5px; margin-bottom:6px;">一流不動産会社認定 表彰状</div>
+        <div id="ending-icon" style="font-size:42px; line-height:1; margin-bottom:6px;">🏆</div>
+        <div id="ending-eng-subtitle" style="font-size:11px; font-weight:800; color:#b45309; letter-spacing:2px; margin-bottom:2px;">CERTIFICATE OF EXCELLENCE</div>
+        <div id="ending-main-title" style="font-size:19px; font-weight:900; color:#92400e; letter-spacing:0.5px; margin-bottom:6px;">一流不動産会社認定 表彰状</div>
         <div id="ending-company-name" style="font-size:15px; font-weight:900; color:#0284c7; margin-bottom:12px;">焼飯不動産 殿</div>
 
-        <div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); color:#fef3c7; font-size:11.5px; line-height:1.6; padding:10px 12px; border-radius:8px; margin-bottom:14px; text-align:left;">
+        <div id="ending-body-copy" style="background:#fffbeb; border:1.5px solid #f59e0b; color:#451a03; font-size:11.5px; line-height:1.6; padding:10px 12px; border-radius:8px; margin-bottom:14px; text-align:left;">
           おめでとうございます！小さな個人事務所から始まった不動産屋は、立派な本社自社ビルを築き上げ、見事「4大大会 全4冠」を達成して全国屈指の建築・不動産会社へと昇り詰めました！
         </div>
 
         <div style="background:var(--c-surface2); border:1.5px solid #cbd5e1; border-radius:8px; padding:12px; margin-bottom:14px; text-align:left; font-size:12px;">
           <div style="font-size:11px; color:#b45309; font-weight:bold; margin-bottom:8px; border-bottom:1px solid #cbd5e1; padding-bottom:4px; display:flex; align-items:center; justify-content:space-between; gap:5px;">
             <span style="display:inline-flex; align-items:center; gap:5px;"><i class="ph-fill ph-buildings"></i> 経営達成レコード</span>
-            <span style="font-size:10px; font-weight:700; color:#047857;">🏆 4大大会 全4冠制覇</span>
+            <span id="ending-record-badge" style="font-size:10px; font-weight:700; color:#047857;">🏆 4大大会 全4冠制覇</span>
           </div>
           <div style="display:flex; justify-content:space-between; margin-bottom:6px; gap:8px;">
             <span style="color:var(--c-text2);">完全制覇達成時期:</span>
@@ -1193,8 +1209,11 @@
               <button id="btn-replay-tutorial-footer" type="button" style="background:none; border:none; padding:3px 2px; color:#0284c7; font-size:10.5px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:3px; text-decoration:underline; text-underline-offset:2px;">
                 <i class="ph-bold ph-graduation-cap"></i> チュートリアル
               </button>
+              <button id="btn-open-save-transfer" type="button" style="background:none; border:none; padding:3px 2px; color:#0284c7; font-size:10.5px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:3px; text-decoration:underline; text-underline-offset:2px;">
+                <i class="ph-bold ph-floppy-disk"></i> データ管理
+              </button>
               <button id="btn-open-reset-confirm" type="button" style="background:none; border:none; padding:3px 2px; color:#64748b; font-size:10.5px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:3px; text-decoration:underline; text-underline-offset:2px;">
-                <i class="ph-bold ph-trash"></i> データ初期化
+                <i class="ph-bold ph-trash"></i> スロット初期化
               </button>
             </div>
           </div>
@@ -2056,8 +2075,12 @@
   <script src="pixel_env.js?v=env11"></script>
   <script src="pixel_renderer.js?v=dir4"></script>
   <script src="pixel_office.js?v=t1"></script>
-  <script src="dx_title.js?v=dir4"></script>
-  <script src="game-1.js?v=t4"></script>
-  <script src="game-2.js?v=t4"></script>
+  <script src="dx_save.js?v=s1"></script>
+  <script src="dx_difficulty.js?v=s2"></script>
+  <script src="dx_trophy.js?v=s3"></script>
+  <script src="dx_freemode.js?v=s5"></script>
+  <script src="dx_title.js?v=s8"></script>
+  <script src="game-1.js?v=s1"></script>
+  <script src="game-2.js?v=s5"></script>
 </body>
 </html>

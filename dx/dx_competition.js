@@ -644,10 +644,31 @@
   /* ============================================================
      4. 事務所移転の必須関門判定（階級ごとに完全独立）
   ============================================================ */
+  function getEffectiveCompScores(compDef, gs) {
+    const state = gs || getGs();
+    const off = (global.DXDifficulty && typeof global.DXDifficulty.getCompScoreOffset === 'function')
+      ? Number(global.DXDifficulty.getCompScoreOffset(state)) || 0
+      : 0;
+    return {
+      goldScore: Math.min(98, Math.max(50, (Number(compDef.goldScore) || 84) + off)),
+      silverScore: Math.min(90, Math.max(40, (Number(compDef.silverScore) || 66) + off))
+    };
+  }
+
   function getOfficeUpgradeGate(targetLevel, gs) {
     const state = gs || getGs();
     ensureState(state);
     if (targetLevel <= 0) return { unlocked: true, label: '', progressText: '' };
+
+    if (global.DXDifficulty && typeof global.DXDifficulty.isTrialLockedRank === 'function' && global.DXDifficulty.isTrialLockedRank(targetLevel)) {
+      return {
+        unlocked: false,
+        trialLocked: true,
+        label: '🔒 完全版で開放（Rank 4〜5）',
+        progressText: '体験版はRank 3まで',
+        pct: 0
+      };
+    }
 
     const checkTierList = (tierName) => COMPETITIONS.filter(c => c.tier === tierName);
 
@@ -672,6 +693,16 @@
         if (RANK_SCORE[rk] >= RANK_SCORE.silver) silverPlus++;
         if (rk === 'gold') golds++;
       });
+      const isEasyShort = Boolean(global.DXDifficulty && typeof global.DXDifficulty.isRank3Shortened === 'function' && global.DXDifficulty.isRank3Shortened(state));
+      if (isEasyShort) {
+        const ok = silverPlus >= 2 && golds >= 1;
+        return {
+          unlocked: ok,
+          label: '🏆 一般 任意2大会銀賞以上・金賞1',
+          progressText: `銀以上 ${Math.min(silverPlus, 2)}/2 ・ 金 ${Math.min(golds, 1)}/1`,
+          pct: Math.min(100, Math.round(((Math.min(2, silverPlus) + Math.min(1, golds)) / 3) * 100))
+        };
+      }
       const ok = silverPlus >= list.length && golds >= 1;
       return {
         unlocked: ok,
@@ -770,6 +801,14 @@
   function renderRank5GoalHtml(gs) {
     const state = gs || getGs();
     const g = getTrueEndingGate(state);
+    if (state && state.difficulty === 'hard' && global.DXTrophy && typeof global.DXTrophy.renderHardGoalBoxHtml === 'function') {
+      return `
+        <div style="font-size:11px; color:var(--c-emerald); font-weight:bold; text-align:center; padding:8px 10px; background:rgba(16,185,129,0.1); border-radius:6px; border:1px solid rgba(16,185,129,0.25);">
+          ★ 本社自社ビル完成（最高ランク到達済み）
+        </div>
+        <div style="margin-top:8px;">${global.DXTrophy.renderHardGoalBoxHtml(state)}</div>
+      `;
+    }
     return `
       <div style="font-size:11px; color:var(--c-emerald); font-weight:bold; text-align:center; padding:8px 10px; background:rgba(16,185,129,0.1); border-radius:6px; border:1px solid rgba(16,185,129,0.25);">
         ★ 本社自社ビル完成（最高ランク到達済み）
@@ -825,6 +864,11 @@
     const missingPieces = (compDef.requiredPieces || []).filter(pid => !isPieceUnlockedSafe(pid));
     const pMap = getPieceMapSafe();
     const lockReasons = [];
+    let trialLocked = false;
+    if (global.DXDifficulty && typeof global.DXDifficulty.isTrialLockedCompTier === 'function' && global.DXDifficulty.isTrialLockedCompTier(compDef.tier)) {
+      trialLocked = true;
+      lockReasons.push('🔒 完全版で開放');
+    }
     if (officeLv < compDef.minOfficeLevel) {
       lockReasons.push(`Rank ${compDef.minOfficeLevel + 1} で開放`);
     }
@@ -835,6 +879,7 @@
     const fundsOk = (state.funds || 0) >= compDef.entryFee;
     return {
       canEnter: lockReasons.length === 0,
+      trialLocked,
       rankOk: officeLv >= compDef.minOfficeLevel,
       techOk: missingPieces.length === 0,
       missingPieces,
@@ -1010,8 +1055,8 @@
         maxFloorCells,
         entryFee: compDef.entryFee,
         prizes: { ...compDef.prizes },
-        goldScore: compDef.goldScore,
-        silverScore: compDef.silverScore,
+        goldScore: getEffectiveCompScores(compDef, state).goldScore,
+        silverScore: getEffectiveCompScores(compDef, state).silverScore,
         noNgForGold: !!compDef.noNgForGold,
         scoringVer: 2,
         month: curMonth
@@ -1234,12 +1279,15 @@
     const ngDeduction = ngCount > 0 ? Math.min(preNgScore, ngCount * 15) : 0;
     const totalScore = preNgScore - ngDeduction;
 
-    const ngGoldBlocked = Boolean(passedGate && compDef.noNgForGold && ngCount > 0 && totalScore >= compDef.goldScore);
+    const effScores = (stage.competition && typeof stage.competition.goldScore === 'number' && typeof stage.competition.silverScore === 'number')
+      ? { goldScore: stage.competition.goldScore, silverScore: stage.competition.silverScore }
+      : getEffectiveCompScores(compDef);
+    const ngGoldBlocked = Boolean(passedGate && compDef.noNgForGold && ngCount > 0 && totalScore >= effScores.goldScore);
     let rank = 'none';
     if (passedGate) {
-      if (totalScore >= compDef.goldScore && !ngGoldBlocked) {
+      if (totalScore >= effScores.goldScore && !ngGoldBlocked) {
         rank = 'gold';
-      } else if (totalScore >= compDef.silverScore) {
+      } else if (totalScore >= effScores.silverScore) {
         rank = 'silver';
       } else {
         rank = 'bronze';
@@ -1288,8 +1336,8 @@
       bonusPts,
       bonusResults,
       totalScore,
-      goldScore: compDef.goldScore,
-      silverScore: compDef.silverScore,
+      goldScore: effScores.goldScore,
+      silverScore: effScores.silverScore,
       prizes: { ...compDef.prizes },
       rank,
       rankMeta: RANK_LABELS[rank],
@@ -1736,6 +1784,10 @@
     if (checkAndApplyClearState()) {
       _pendingEndingAfterComp = true;
     }
+    if (global.DXTrophy && typeof global.DXTrophy.checkAndUnlock === 'function') {
+      const tRes = global.DXTrophy.checkAndUnlock(gs, { suppressEndingModal: true });
+      if (tRes && tRes.triggeredTrueEnding) _pendingEndingAfterComp = true;
+    }
     if (typeof _deps.saveGame === 'function') _deps.saveGame();
 
     return { newCombos, newFurniture };
@@ -2163,9 +2215,10 @@
     const btnForfeit = document.getElementById('btn-comp-forfeit');
 
     const isComp = Boolean(stage && stage.competition);
+    const isReno = Boolean(!isComp && stage && stage.renovation);
     if (lblBudget) lblBudget.textContent = isComp ? '予算残' : '残資金';
-    if (lblSpent) lblSpent.textContent = isComp ? '建築費' : '総投資';
-    if (lblScore) lblScore.textContent = isComp ? '審査点' : '現在査定';
+    if (lblSpent) lblSpent.textContent = isComp ? '建築費' : (isReno ? '工事費' : '総投資');
+    if (lblScore) lblScore.textContent = isComp ? '審査点' : (isReno ? '請負報酬' : '現在査定');
     if (lblTarget) lblTarget.textContent = isComp ? (stage.competition.maxFloorCells ? '延床' : '金賞ライン') : '敷地活用';
 
     if (btnFinish) {
@@ -2452,6 +2505,8 @@
     if (opts.allowEnter) {
       if (alreadyPlayedThisMonth) {
         btnHtml = '<button type="button" class="btn btn-slate dxc-enter-btn" disabled>今月は出場済み</button>';
+      } else if (elig.trialLocked) {
+        btnHtml = `<button type="button" class="btn btn-slate dxc-enter-btn" onclick="window.DXDifficulty && window.DXDifficulty.openTrialUpsell && window.DXDifficulty.openTrialUpsell('上位コンペ（上級・4大大会）')">🔒 完全版で開放</button>`;
       } else if (!elig.canEnter) {
         btnHtml = `<button type="button" class="btn btn-slate dxc-enter-btn" disabled>🔒 ${esc(elig.lockReasons.join(' / '))}</button>`;
       } else if (!elig.fundsOk) {

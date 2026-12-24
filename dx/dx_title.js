@@ -20,17 +20,21 @@
   let offscreenBoardCanvas = null;
   let modelRoomsCache = null;
   let logoCacheReady = false;
-  let selectedLogoProps = ['furn_plant', 'furn_kotatsu'];
+  let lastMascotSpotIdx = -1;
 
-  const TITLE_PROP_POOL = [
-    'furn_plant', 'furn_bonsai', 'furn_kotatsu', 'furn_chabudai',
-    'furn_tv', 'furn_dining', 'furn_bookshelf', 'furn_cafe_table',
-    'furn_toy_box', 'furn_cat_tower', 'furn_gold_cat', 'furn_bench',
-    'furn_desk', 'furn_gaming_desk', 'furn_tree', 'furn_shoesbox',
-    'furn_drum_washer', 'furn_hammock_chair', 'furn_sunroom_planter'
+  // ロゴ背面から社長がひょっこり覗く位置パターン（起動・タイトル表示ごとにランダム切替）
+  const MASCOT_PEEK_SPOTS = [
+    { id: 'ma_top',   left: '16%', top: '13%', rot: -6  },
+    { id: 'do_ri',    left: '31%', top: '12%', rot: 7   },
+    { id: 'ri_top',   left: '39%', top: '12%', rot: -5  },
+    { id: 'bi_top',   left: '48%', top: '13%', rot: 0   },
+    { id: 'ru_da',    left: '63%', top: '12%', rot: 7   },
+    { id: 'ma_side',  left: '6%',  top: '36%', rot: -26 }
   ];
 
   const PARADE_ACTORS = [];
+  const ENABLE_PARADE_TALK = true;
+  let lastParadeWidth = 0;
 
   function clamp(val, min, max) {
     return Math.max(min, Math.min(max, val));
@@ -1047,36 +1051,43 @@
     }
   }
 
-  function pickRandomLogoProps() {
-    const pool = TITLE_PROP_POOL.filter(id =>
-      !global.PixelAssets || !global.PixelAssets.getSprite || global.PixelAssets.getSprite(id)
-    );
-    const src = pool.length >= 2 ? pool : TITLE_PROP_POOL;
-    const idxA = Math.floor(Math.random() * src.length);
-    let idxB = Math.floor(Math.random() * src.length);
-    if (src.length > 1 && idxB === idxA) {
-      idxB = (idxA + 1 + Math.floor(Math.random() * (src.length - 1))) % src.length;
-    }
-    selectedLogoProps = [src[idxA], src[idxB]];
-  }
+  function pickRandomMascotSpot() {
+    const mCanvas = document.getElementById('title-logo-mascot');
+    if (!mCanvas || MASCOT_PEEK_SPOTS.length === 0) return;
 
-  function renderLogoProps() {
-    if (!global.PixelAssets) return;
-    global.PixelAssets.initAllAssets();
-    const ids = ['title-logo-prop-a', 'title-logo-prop-b'];
-    ids.forEach((domId, i) => {
-      const c = document.getElementById(domId);
-      if (!c) return;
-      if (c.width !== 48 || c.height !== 48) {
-        c.width = 48;
-        c.height = 48;
+    let idx = -1;
+    try {
+      const param = new URLSearchParams(global.location.search).get('mascot');
+      if (param !== null && param !== '') {
+        const byId = MASCOT_PEEK_SPOTS.findIndex(s => s.id === param);
+        if (byId >= 0) idx = byId;
+        else {
+          const parsed = parseInt(param, 10);
+          if (!Number.isNaN(parsed) && parsed >= 0 && parsed < MASCOT_PEEK_SPOTS.length) {
+            idx = parsed;
+          }
+        }
       }
-      const pctx = c.getContext('2d');
-      pctx.imageSmoothingEnabled = false;
-      pctx.clearRect(0, 0, 48, 48);
-      const sprId = selectedLogoProps[i] || 'furn_plant';
-      global.PixelAssets.drawSprite(pctx, sprId, 0, 0, 48, 48);
-    });
+    } catch (e) {}
+
+    if (idx < 0) {
+      if (MASCOT_PEEK_SPOTS.length === 1) {
+        idx = 0;
+      } else {
+        let next = Math.floor(Math.random() * MASCOT_PEEK_SPOTS.length);
+        if (next === lastMascotSpotIdx) {
+          next = (next + 1 + Math.floor(Math.random() * (MASCOT_PEEK_SPOTS.length - 1))) % MASCOT_PEEK_SPOTS.length;
+        }
+        idx = next;
+      }
+    }
+
+    lastMascotSpotIdx = idx;
+    const spot = MASCOT_PEEK_SPOTS[idx];
+    mCanvas.style.left = spot.left;
+    mCanvas.style.top = spot.top;
+    mCanvas.style.setProperty('--peek-rot', `${spot.rot}deg`);
+    mCanvas.dataset.peekSpot = spot.id;
   }
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -1321,13 +1332,14 @@
     global.PixelAssets.initAllAssets();
 
     if (now - lastParadeRenderAt < 50) return;
+    const prevRenderAt = lastParadeRenderAt;
     lastParadeRenderAt = now;
 
     const gs = deps && typeof deps.getGameState === 'function' ? deps.getGameState() : null;
     const officeLv = (gs && gs.company && typeof gs.company.officeLevel === 'number') ? gs.company.officeLevel : 0;
     const bossSpr = officeLv >= 3 ? 'boss_2' : (officeLv >= 1 ? 'boss_1' : 'boss_0');
 
-    // 1. ロゴ左脇の社長マスコット（2フレーム待機アニメ）
+    // 1. ロゴ背面のひょっこり社長マスコット（2フレーム待機アニメ）
     const mCanvas = document.getElementById('title-logo-mascot');
     if (mCanvas) {
       const size = 48;
@@ -1342,11 +1354,11 @@
       global.PixelAssets.drawSprite(mctx, `${bossSpr}_${frame}`, 0, 0, size, size);
     }
 
-    // 2. メニュー上端をとことこ歩くミニパレード
+    // 2. メニュー上端をとことこ歩くミニパレード（両端に植え込み＋すれ違い立ち話）
     const pCanvas = document.getElementById('title-parade-canvas');
     if (pCanvas) {
       const pW = pCanvas.clientWidth || 340;
-      const pH = pCanvas.clientHeight || 36;
+      const pH = pCanvas.clientHeight || 46;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       if (pCanvas.width !== Math.round(pW * dpr) || pCanvas.height !== Math.round(pH * dpr)) {
         pCanvas.width = Math.round(pW * dpr);
@@ -1361,22 +1373,242 @@
         seedParadeActors(gs, bossSpr);
       }
 
+      const dt = (prevRenderAt > 0 && now >= prevRenderAt)
+        ? Math.min(120, now - prevRenderAt)
+        : 16;
+      const sprSize = Math.min(34, Math.max(26, pH - 12));
+      const clipInset = 10;
+      const minX = -sprSize * 0.45;
+      const maxX = pW - sprSize * 0.55;
+
+      // 初回または幅変更時の座標初期化
+      PARADE_ACTORS.forEach((act) => {
+        if (act.x === null || typeof act.x !== 'number') {
+          act.x = minX + act.offset * (maxX - minX);
+        } else if (lastParadeWidth > 0 && lastParadeWidth !== pW) {
+          const prevSpan = Math.max(1, (lastParadeWidth - sprSize * 0.55) - minX);
+          const ratio = (act.x - minX) / prevSpan;
+          act.x = clamp(minX + ratio * (maxX - minX), minX, maxX);
+        }
+      });
+      lastParadeWidth = pW;
+
+      // 状態更新（歩行・折り返し・立ち話判定）
+      let someoneTalking = PARADE_ACTORS.some(a => a.state === 'talk');
+      PARADE_ACTORS.forEach((act) => {
+        if (act.cooldown > 0) act.cooldown = Math.max(0, act.cooldown - dt);
+        if (act.respawnWait > 0) {
+          act.respawnWait = Math.max(0, act.respawnWait - dt);
+          return;
+        }
+        if (act.state === 'talk') {
+          act.talkElapsed += dt;
+          if (act.talkElapsed >= act.talkDuration) {
+            act.state = 'walk';
+            act.talkElapsed = 0;
+            act.partnerIdx = -1;
+            act.cooldown = 5200 + Math.random() * 2400;
+          }
+          return;
+        }
+        act.walkPhase += dt;
+        act.x += act.dir * act.speed * dt;
+        if (act.dir > 0 && act.x > maxX) {
+          act.x = minX;
+          act.respawnWait = 250 + Math.random() * 450;
+          act.cooldown = Math.max(act.cooldown, 600);
+        } else if (act.dir < 0 && act.x < minX) {
+          act.x = maxX;
+          act.respawnWait = 250 + Math.random() * 450;
+          act.cooldown = Math.max(act.cooldown, 600);
+        }
+      });
+
+      // すれ違い時の立ち話発生判定（同時1組＝2人のみ）
+      if (ENABLE_PARADE_TALK && !someoneTalking) {
+        const edgeSafeL = 36;
+        const edgeSafeR = pW - 36 - sprSize;
+        for (let i = 0; i < PARADE_ACTORS.length && !someoneTalking; i++) {
+          const a = PARADE_ACTORS[i];
+          if (a.state !== 'walk' || a.cooldown > 0 || a.respawnWait > 0) continue;
+          if (a.x < edgeSafeL || a.x > edgeSafeR) continue;
+          for (let j = i + 1; j < PARADE_ACTORS.length; j++) {
+            const b = PARADE_ACTORS[j];
+            if (b.state !== 'walk' || b.cooldown > 0 || b.respawnWait > 0) continue;
+            if (b.x < edgeSafeL || b.x > edgeSafeR) continue;
+            if (a.dir === b.dir) continue;
+            const leftAct = a.dir > 0 ? a : b;
+            const rightAct = a.dir > 0 ? b : a;
+            const gap = rightAct.x - leftAct.x;
+            if (gap >= sprSize * 0.72 && gap <= sprSize * 1.12) {
+              if (Math.random() < 0.5) {
+                const dur = 1900 + Math.random() * 700;
+                const bA = Math.floor(Math.random() * 4);
+                let bB = Math.floor(Math.random() * 4);
+                if (bB === bA) bB = (bA + 1) % 4;
+                leftAct.state = 'talk';
+                rightAct.state = 'talk';
+                leftAct.talkElapsed = 0;
+                rightAct.talkElapsed = 0;
+                leftAct.talkDuration = dur;
+                rightAct.talkDuration = dur;
+                leftAct.partnerIdx = PARADE_ACTORS.indexOf(rightAct);
+                rightAct.partnerIdx = PARADE_ACTORS.indexOf(leftAct);
+                leftAct.bubbleKind = bA;
+                rightAct.bubbleKind = bB;
+                leftAct.isFirstSpeaker = true;
+                rightAct.isFirstSpeaker = false;
+                someoneTalking = true;
+                break;
+              } else {
+                leftAct.cooldown = 2400;
+                rightAct.cooldown = 2400;
+              }
+            }
+          }
+        }
+      }
+
+      // キャラ描画（左右植え込みの内側にクリップして出入り感を出す）
       const WALK_CYCLE = [1, 0, 2, 0];
-      const sprSize = Math.min(34, pH);
-      const span = pW + sprSize * 2;
+      const baseFootY = pH - 2;
+      pctx.save();
+      pctx.beginPath();
+      pctx.rect(clipInset, 0, Math.max(0, pW - clipInset * 2), pH);
+      pctx.clip();
+
       PARADE_ACTORS.forEach((act, idx) => {
-        const rawX = ((now * act.speed + act.offset * span) % span);
-        const x = act.dir > 0 ? (rawX - sprSize) : (pW - rawX);
+        if (act.respawnWait > 0) return;
         const stepMs = Math.max(120, Math.round(170 * (0.025 / act.speed)));
-        const frame = WALK_CYCLE[(Math.floor(now / stepMs) + idx) % 4];
+        const isTalking = act.state === 'talk';
+        const frame = isTalking ? 0 : WALK_CYCLE[(Math.floor(act.walkPhase / stepMs) + idx) % 4];
         const dirName = act.dir > 0 ? 'right' : 'left';
         const sprId = global.PixelAssets.getSprite(`${act.spr}_${dirName}_${frame}`)
           ? `${act.spr}_${dirName}_${frame}`
           : `${act.spr}_${frame % 2}`;
-        const y = pH - sprSize + 2;
+        const talkPhase = isTalking ? (act.talkElapsed / Math.max(1, act.talkDuration)) : 0;
+        const isSpeaking = isTalking && (act.isFirstSpeaker ? talkPhase < 0.5 : talkPhase >= 0.5);
+        const nodY = (isSpeaking && Math.floor(now / 260) % 2 === 0) ? -1 : 0;
+        const y = baseFootY - sprSize + 2 + nodY;
 
-        global.PixelAssets.drawSprite(pctx, sprId, x, y, sprSize, sprSize);
+        global.PixelAssets.drawSprite(pctx, sprId, Math.round(act.x), Math.round(y), sprSize, sprSize);
+
+        if (isSpeaking) {
+          drawParadeBubble(pctx, Math.round(act.x + sprSize * 0.5), Math.round(y + 1), act.bubbleKind, now);
+        }
       });
+
+      pctx.restore();
+
+      // 左右端の植え込みを上描き（キャラが陰からひょいっと出入り）
+      drawParadeBush(pctx, 0, pH - 2, false);
+      drawParadeBush(pctx, pW, pH - 2, true);
+    }
+  }
+
+  function drawParadeBush(ctx, edgeX, bottomY, flip) {
+    // 丸みのある2山もこもこ植え込み（幅28px × 高さ32px・pixel_env.js drawTreeと同系色）
+    const p = 2;
+    const drawPx = (gx, gy, gw, gh, col) => {
+      const rx = flip ? (edgeX - (gx + gw) * p) : (edgeX + gx * p);
+      ctx.fillStyle = col;
+      ctx.fillRect(Math.round(rx), Math.round(bottomY + gy * p), Math.round(gw * p), Math.round(gh * p));
+    };
+
+    // 接地影
+    drawPx(0, 0, 14, 1, 'rgba(15, 23, 42, 0.22)');
+
+    // 外枠シルエット（大丸山＋内側小丸山）
+    // 大きい丸山（端側）
+    drawPx(0, -16, 5, 1, '#14532d');
+    drawPx(0, -15, 7, 1, '#14532d');
+    drawPx(0, -14, 8, 2, '#14532d');
+    drawPx(0, -12, 9, 12, '#14532d');
+    // 小さい丸山（内側・重なり段差）
+    drawPx(7, -10, 4, 1, '#14532d');
+    drawPx(6, -9, 6, 1, '#14532d');
+    drawPx(5, -8, 8, 8, '#14532d');
+    drawPx(13, -6, 1, 5, '#14532d');
+
+    // 下層の濃い陰影葉
+    drawPx(0, -4, 12, 3, '#15803d');
+    drawPx(0, -1, 11, 1, '#14532d');
+
+    // メインの丸葉クラスタ（大丸山）
+    drawPx(0, -14, 5, 10, '#16a34a');
+    drawPx(0, -12, 7, 8, '#16a34a');
+    drawPx(1, -15, 4, 2, '#16a34a');
+    drawPx(6, -12, 2, 5, '#15803d'); // 2山境目の陰
+
+    // メインの丸葉クラスタ（小丸山）
+    drawPx(7, -9, 4, 6, '#22c55e');
+    drawPx(6, -8, 6, 5, '#22c55e');
+    drawPx(8, -7, 4, 3, '#16a34a');
+
+    // 上部の明るいハイライト葉＋光沢ドット
+    drawPx(1, -14, 4, 2, '#4ade80');
+    drawPx(0, -12, 5, 2, '#4ade80');
+    drawPx(1, -13, 2, 1, '#bbf7d0');
+    drawPx(7, -8, 3, 2, '#4ade80');
+    drawPx(8, -8, 1, 1, '#bbf7d0');
+
+    // ちび花アクセント（左右で色を変えて彩り）
+    const flowerA = flip ? '#fde047' : '#fda4af';
+    const flowerB = flip ? '#fef9c3' : '#fff1f2';
+    drawPx(3, -9, 2, 2, flowerA);
+    drawPx(3, -9, 1, 1, flowerB);
+    drawPx(9, -4, 2, 2, flip ? '#7dd3fc' : '#fde047');
+    drawPx(9, -4, 1, 1, '#ffffff');
+  }
+
+  function drawParadeBubble(ctx, cx, anchorY, kind, now) {
+    const bw = 15;
+    const bh = 10;
+    const bx = Math.round(cx - bw / 2);
+    const by = Math.max(1, Math.round(anchorY - bh - 2));
+
+    // 外枠
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(bx + 1, by, bw - 2, bh);
+    ctx.fillRect(bx, by + 1, bw, bh - 2);
+    // しっぽ枠
+    ctx.fillRect(cx - 2, by + bh, 4, 1);
+    ctx.fillRect(cx - 1, by + bh + 1, 2, 1);
+
+    // 内側塗り
+    ctx.fillStyle = '#fffdf7';
+    ctx.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
+    ctx.fillRect(cx - 1, by + bh - 1, 2, 2);
+
+    // 中身アイコン（ドット絵）
+    const step = Math.floor(now / 260) % 3;
+    if (kind === 0) {
+      // 「…」ドット点滅
+      for (let d = 0; d < 3; d++) {
+        ctx.fillStyle = d <= step ? '#334155' : '#cbd5e1';
+        ctx.fillRect(bx + 3 + d * 4, by + 4, 2, 2);
+      }
+    } else if (kind === 1) {
+      // ちび音符 ♪
+      ctx.fillStyle = '#ec4899';
+      ctx.fillRect(bx + 7, by + 2, 2, 5);
+      ctx.fillRect(bx + 9, by + 2, 2, 2);
+      ctx.fillRect(bx + 5, by + 5, 3, 2);
+    } else if (kind === 2) {
+      // ちび家アイコン
+      ctx.fillStyle = '#ea580c';
+      ctx.fillRect(bx + 6, by + 2, 3, 1);
+      ctx.fillRect(bx + 5, by + 3, 5, 1);
+      ctx.fillRect(bx + 4, by + 4, 7, 1);
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(bx + 5, by + 5, 5, 3);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(bx + 7, by + 6, 1, 2);
+    } else {
+      // ちび「！」
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(bx + 6, by + 2, 2, 4);
+      ctx.fillRect(bx + 6, by + 7, 2, 1);
     }
   }
 
@@ -1395,12 +1627,23 @@
       if (picked.length >= 3) break;
     }
 
+    const initOffsets = [0.16, 0.72, 0.44];
     picked.forEach((spr, i) => {
       PARADE_ACTORS.push({
         spr,
         dir: i % 2 === 0 ? 1 : -1,
-        speed: 0.022 + i * 0.006,
-        offset: i * 0.34
+        speed: 0.022 + i * 0.005,
+        offset: initOffsets[i] != null ? initOffsets[i] : i * 0.32,
+        x: null,
+        walkPhase: i * 180,
+        state: 'walk',
+        talkElapsed: 0,
+        talkDuration: 0,
+        cooldown: i === 2 ? 1200 : 0,
+        respawnWait: 0,
+        partnerIdx: -1,
+        bubbleKind: 0,
+        isFirstSpeaker: false
       });
     });
   }
@@ -1546,6 +1789,18 @@
       recPill.textContent = `${cFound + fFound}/${cTot + fTot}`;
     }
 
+    const trophyPill = document.getElementById('title-trophy-pill');
+    if (trophyPill && global.DXTrophy && typeof global.DXTrophy.getProgressCounts === 'function') {
+      const tc = global.DXTrophy.getProgressCounts();
+      trophyPill.textContent = `${tc.got}/${tc.total}`;
+    }
+
+    const freeLockPill = document.getElementById('title-free-lock-pill');
+    if (freeLockPill) {
+      const isTrial = Boolean(global.DXDifficulty && global.DXDifficulty.isTrialEdition && global.DXDifficulty.isTrialEdition());
+      freeLockPill.style.display = isTrial ? 'inline-block' : 'none';
+    }
+
     const offLv = (gs && gs.company && typeof gs.company.officeLevel === 'number') ? gs.company.officeLevel : 0;
     const bossSpr = offLv >= 3 ? 'boss_2' : (offLv >= 1 ? 'boss_1' : 'boss_0');
     seedParadeActors(gs, bossSpr);
@@ -1582,6 +1837,14 @@
       syncPeekUI();
     });
 
+    document.getElementById('btn-title-slots')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!deps) return;
+      if (typeof deps.initAudio === 'function') deps.initAudio();
+      if (typeof deps.playSound === 'function') deps.playSound('tap');
+      if (typeof deps.onOpenSlots === 'function') deps.onOpenSlots('manage');
+    });
+
     document.getElementById('btn-title-sound')?.addEventListener('click', (e) => {
       e.stopPropagation();
       if (deps && typeof deps.onToggleSound === 'function') deps.onToggleSound();
@@ -1600,7 +1863,8 @@
       if (typeof deps.initAudio === 'function') deps.initAudio();
       if (typeof deps.playSound === 'function') deps.playSound('tap');
       if (deps.hasPlayableSave && deps.hasPlayableSave()) {
-        openContinueModal();
+        if (typeof deps.onOpenSlots === 'function') deps.onOpenSlots('continue');
+        else openContinueModal();
       } else {
         if (typeof deps.onStartNew === 'function') deps.onStartNew();
       }
@@ -1651,6 +1915,22 @@
       if (deps && typeof deps.onOpenRecords === 'function') deps.onOpenRecords();
     });
 
+    document.getElementById('btn-title-trophy')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!deps) return;
+      if (typeof deps.initAudio === 'function') deps.initAudio();
+      if (typeof deps.playSound === 'function') deps.playSound('tap');
+      if (typeof deps.onOpenTrophies === 'function') deps.onOpenTrophies();
+    });
+
+    document.getElementById('btn-title-freemode')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!deps) return;
+      if (typeof deps.initAudio === 'function') deps.initAudio();
+      if (typeof deps.playSound === 'function') deps.playSound('tap');
+      if (typeof deps.onOpenFreeMode === 'function') deps.onOpenFreeMode();
+    });
+
     if (document.fonts && document.fonts.ready && !logoCacheReady) {
       logoCacheReady = true;
       syncSvgLogoFontFallback();
@@ -1668,7 +1948,6 @@
     if (!deps || !isTitleVisible()) return;
     lastBgRenderAt = 0;
     syncSvgLogoFontFallback();
-    renderLogoProps();
     renderTitleBackground(performance.now(), true);
     renderMascotAndParade(performance.now());
   }
@@ -1678,11 +1957,10 @@
     isPeekMode = false;
     closeContinueModal();
     setOfficeBackdrop();
-    pickRandomLogoProps();
+    pickRandomMascotSpot();
     syncMenuUI();
     if (isTitleVisible()) {
       syncSvgLogoFontFallback();
-      renderLogoProps();
       renderTitleBackground(performance.now(), true);
       renderMascotAndParade(performance.now());
       startLoop();

@@ -247,8 +247,24 @@
     }
 
     if (curM >= 2 && Math.random() < 0.45) {
-      const pool = RANDOM_MARKET_IDS.filter(id => !(cur && cur.id === id));
-      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const diffProf = (global.DXDifficulty && typeof global.DXDifficulty.getProfile === 'function')
+        ? global.DXDifficulty.getProfile(state)
+        : null;
+      const allowNeg = diffProf ? diffProf.allowNegativeMarkets !== false : true;
+      const negBoost = diffProf ? (Number(diffProf.negativeMarketBoost) || 0) : 0;
+      const NEG_IDS = ['material_surge', 'market_chill'];
+      let pool = RANDOM_MARKET_IDS.filter(id => !(cur && cur.id === id));
+      if (!allowNeg) {
+        pool = pool.filter(id => !NEG_IDS.includes(id));
+      }
+      let picked = null;
+      if (allowNeg && negBoost > 0 && Math.random() < Math.min(0.75, 0.38 + negBoost)) {
+        const negPool = pool.filter(id => NEG_IDS.includes(id));
+        if (negPool.length > 0) picked = negPool[Math.floor(Math.random() * negPool.length)];
+      }
+      if (!picked) {
+        picked = pool[Math.floor(Math.random() * pool.length)];
+      }
       const dur = (picked === 'material_sale' || picked === 'material_surge') ? 1 : (Math.random() < 0.5 ? 2 : 1);
       const safeUntil = (dur === 2 && ((curM % 12) === 11)) ? curM : (curM + dur - 1);
       ev.activeMarket = { id: picked, untilMonth: safeUntil };
@@ -262,7 +278,11 @@
   function getOfficeMonthlyCost(gs) {
     const state = gs || gsRef();
     const lv = getOfficeLevel(state);
-    return OFFICE_MONTHLY_COSTS[lv] || 0;
+    const base = OFFICE_MONTHLY_COSTS[lv] || 0;
+    const mult = (global.DXDifficulty && typeof global.DXDifficulty.getMonthlyCostMult === 'function')
+      ? global.DXDifficulty.getMonthlyCostMult(state)
+      : 1.0;
+    return Math.round(base * mult * 10) / 10;
   }
 
   function getBuildCostMultiplier(gs) {
@@ -439,7 +459,10 @@
     if (ev.bailoutUsedRanks.includes(lv)) return null;
 
     const deficitBefore = Math.round(state.funds * 10) / 10;
-    const amount = BAILOUT_AMOUNTS[lv] || 45.0;
+    const bMult = (global.DXDifficulty && typeof global.DXDifficulty.getBailoutMult === 'function')
+      ? global.DXDifficulty.getBailoutMult(state)
+      : 1.0;
+    const amount = Math.round((BAILOUT_AMOUNTS[lv] || 45.0) * bMult * 10) / 10;
     state.funds = Math.round((state.funds + amount) * 10) / 10;
     ev.bailoutUsedRanks.push(lv);
 
@@ -671,6 +694,9 @@
       playerWins,
       categories: awards.filter(a => !a.isRival).map(a => a.category)
     });
+    if (global.DXTrophy && typeof global.DXTrophy.checkAndUnlock === 'function') {
+      global.DXTrophy.checkAndUnlock(state, { suppressEndingModal: true });
+    }
     return result;
   }
 
@@ -798,8 +824,11 @@
 
     let hasChoiceEvent = false;
     const curM = state.month || 1;
+    const evChance = (global.DXDifficulty && typeof global.DXDifficulty.getProfile === 'function')
+      ? (Number(global.DXDifficulty.getProfile(state).choiceEventChance) || 0.42)
+      : 0.42;
     if (!isYearEnd && !ev.pendingBailout && !isPractice && curM >= 3 && (curM - ev.lastEventMonth) >= 2) {
-      if (Math.random() < 0.42) {
+      if (Math.random() < evChance) {
         const cand = buildChoiceEventCandidate(state, false);
         if (cand) {
           ev.pendingChoiceEvent = cand;
@@ -838,7 +867,10 @@
       const risky = choice.riskyCount || 0;
       const lv = choice.lv || 0;
       if (risky > 0 && Math.random() < Math.min(0.85, 0.35 + risky * 0.15)) {
-        const dmg = Math.round(([6, 15, 32, 60, 100][lv] || 6) * Math.min(2, 0.7 + risky * 0.3));
+        const tMult = (global.DXDifficulty && typeof global.DXDifficulty.getProfile === 'function')
+          ? (Number(global.DXDifficulty.getProfile(state).typhoonDmgMult) || 1.0)
+          : 1.0;
+        const dmg = Math.round(([6, 15, 32, 60, 100][lv] || 6) * Math.min(2, 0.7 + risky * 0.3) * tMult);
         state.funds = Math.round(((state.funds || 0) - dmg) * 10) / 10;
         floatFn(`🌀 台風被害！修繕費 -${dmg}万`, '#f43f5e');
       } else {
@@ -1162,7 +1194,7 @@
           </div>
           <div class="dx-ev-stat-row">
             <span>🏛️ 現ランク商工会応援金枠</span>
-            <strong style="color:${bailUsed ? '#94a3b8' : '#34d399'};">${bailUsed ? '使用済み' : `未使用 (+${BAILOUT_AMOUNTS[lv]}万)`}</strong>
+            <strong style="color:${bailUsed ? '#94a3b8' : '#34d399'};">${bailUsed ? '使用済み' : `未使用 (+${(Math.round((BAILOUT_AMOUNTS[lv] || 45) * ((global.DXDifficulty && global.DXDifficulty.getBailoutMult) ? global.DXDifficulty.getBailoutMult(state) : 1) * 10) / 10)}万)`}</strong>
           </div>
           ${(ev && ev.nextBuildDiscount > 0) ? `
             <div class="dx-ev-stat-row">

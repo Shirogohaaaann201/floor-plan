@@ -394,6 +394,7 @@
   }
 
   function recordDiscoveredCombos(combos) {
+    if (window._inFreeMode) return [];
     ensureGameState();
     const newlyDiscovered = [];
     if (Array.isArray(combos)) {
@@ -427,6 +428,7 @@
   }
 
   function recordDiscoveredFurniture(furnitureIds) {
+    if (window._inFreeMode) return [];
     ensureGameState();
     const cat = window.FurnitureCatalog || null;
     const newlyDiscovered = [];
@@ -1253,7 +1255,12 @@
     rent += baseRent;
     const spaceLv = getStaffSkillLevel('space_designer');
     const spaceNote = spaceLv > 0 ? ` (空間デザインLv${spaceLv}適用)` : '';
-    reports.push({ icon:'ph-check text-emerald-600', text:`資産価値ベース利回り (+${baseRent.toFixed(1)}万)${spaceNote}` });
+    const isRenoStage = Boolean(STAGE && STAGE.renovation);
+    if (isRenoStage) {
+      reports.push({ icon:'ph-hammer text-amber-500', text:`施工規模ベース評価 (延床${counts.floorCells}ﾏｽ・基礎点 +${baseRent.toFixed(1)})` });
+    } else {
+      reports.push({ icon:'ph-check text-emerald-600', text:`資産価値ベース利回り (+${baseRent.toFixed(1)}万)${spaceNote}` });
+    }
 
     // 1.5 ホスピタリティバフ
     const conLv = getStaffSkillLevel('concierge');
@@ -1338,8 +1345,8 @@
 
     rent += customBonusDiff;
 
-    // 営業力・営業交渉スキル・雑誌特集イベントの成約家賃補正（コンペ時は除外）
-    if (!(STAGE && STAGE.competition)) {
+    // 営業力・営業交渉スキル・雑誌特集イベントの成約家賃補正（コンペ・スポットリフォーム時は除外）
+    if (!(STAGE && STAGE.competition) && !(STAGE && STAGE.renovation)) {
       const salesMult = (typeof getSalesRentMultiplier === 'function') ? getSalesRentMultiplier() : 1.0;
       if (salesMult > 1.001) {
         rent *= salesMult;
@@ -2007,9 +2014,87 @@
       const renoDiv = document.createElement('div');
       renoDiv.className = 'stage2-info-card stage2-info-card--reno';
       renoDiv.style.marginTop = '8px';
-      renoDiv.innerHTML = `<div style="font-weight:800; color:#fde68a; margin-bottom:2px;"><i class="ph-bold ph-hammer"></i> ${STAGE.renovation.title}</div><div style="color:#fef3c7;">${STAGE.renovation.summary}<br><span style="font-size:10px; color:#fcd34d;">※🔒固定躯体・鉄骨壁は撤去不可／橙破線の既存部屋は「🔨解体」で撤去可</span></div>`;
+      const baseFeeTxt = Number(STAGE.renovation.contractBase || 60).toFixed(0);
+      renoDiv.innerHTML = `<div style="font-weight:800; color:#fde68a; margin-bottom:2px;"><i class="ph-bold ph-hammer"></i> ${STAGE.renovation.title}</div><div style="color:#fef3c7;">${STAGE.renovation.summary}<br><span style="font-size:10px; color:#86efac; font-weight:700;">💰 スポット請負契約（管理枠不要／基本報酬 ${baseFeeTxt}万＋出来高）</span><br><span style="font-size:10px; color:#fcd34d;">※🔒固定躯体・鉄骨壁は撤去不可／橙破線の既存部屋は「🔨解体」で撤去可</span></div>`;
       mrl.appendChild(renoDiv);
     }
+  }
+
+  function computeRenovationRewardSnapshot(counts, combos, visited, rentRes, covOverride = null) {
+    if (!STAGE || !STAGE.renovation || typeof DXStage2 === 'undefined' || typeof DXStage2.calcRenovationReward !== 'function') {
+      return null;
+    }
+    const fp = calcFootprintStats(grid, encroachCount);
+    const cov = covOverride || calcCoverageMetrics(fp, STAGE);
+    let satisfiedCount = 0;
+    const reqs = Array.isArray(STAGE.requests) ? STAGE.requests : [];
+    for (const req of reqs) {
+      if (req && req.fn && req.fn(counts, { unreachable: counts.unreachable, visited }, STAGE)) {
+        satisfiedCount++;
+      }
+    }
+    let badCombos = 0;
+    let goodCombos = 0;
+    (combos || []).forEach(c => {
+      if (STAGE.customCombo && STAGE.customCombo.name === c.name && STAGE.customCombo.isNegativeInversion) {
+        goodCombos++;
+      } else if (c.bonus < 0) {
+        badCombos++;
+      } else {
+        goodCombos++;
+      }
+    });
+    if ((counts.unreachable || 0) > 0 && !(STAGE.customCombo && STAGE.customCombo.allowUnreachable)) {
+      badCombos++;
+    }
+    const optIds = (rentRes && Array.isArray(rentRes.satisfiedOptIds)) ? rentRes.satisfiedOptIds : [];
+    const optCnt = (rentRes && typeof rentRes.optSatisfiedCount === 'number') ? rentRes.optSatisfiedCount : optIds.length;
+    const amenPen = (rentRes && typeof rentRes.amenityPenalty === 'number') ? rentRes.amenityPenalty : 0;
+    const totalSpentCost = Math.round(((buildPiecePaidCost || 0) + (buildRerollCost || 0) + (buildWallRemoveCost || 0) + (buildEncroachCost || 0) + (buildDemolishCost || 0)) * 10) / 10;
+    const pseudoProp = {
+      usesCoverageModel: true,
+      baseLotCells: cov.baseLotCells,
+      unusedLotCells: cov.unusedLotCells,
+      allowGardenCoverage: cov.allowGardenCoverage,
+      countedGardenCells: cov.countedGardenCells,
+      targetCoveragePct: cov.targetCoveragePct,
+      coveragePct: cov.coveragePct,
+      satisfiedCount,
+      totalRequests: reqs.length,
+      optionalSatisfied: optCnt,
+      satisfiedOptIds: optIds,
+      amenityPenalty: amenPen,
+      badCombos,
+      goodCombos,
+      combosList: (combos || []).map(c => ({ name: c.name, icon: c.icon, bonus: c.bonus })),
+      floorCells: fp.floorCells,
+      marginGardenCells: fp.marginGardenCells,
+      occupiedArea: fp.occupiedArea,
+      encroachCount: fp.encroachedCells,
+      totalCost: totalSpentCost
+    };
+    const stats = calcPropertyStats(pseudoProp);
+    const salesMult = (typeof getSalesRentMultiplier === 'function') ? getSalesRentMultiplier() : 1.0;
+    const negMult = (typeof getNegotiatorRentMultiplier === 'function') ? getNegotiatorRentMultiplier() : 1.0;
+    const boostMult = (STAGE && typeof STAGE.rentBoostMult === 'number') ? STAGE.rentBoostMult : 1.0;
+    const reward = DXStage2.calcRenovationReward(STAGE, {
+      counts,
+      combos,
+      cov,
+      sat: stats.satisfaction,
+      satisfiedCount,
+      totalRequests: reqs.length,
+      optSatisfiedCount: optCnt,
+      totalSpentCost,
+      buildBaseCost: buildBaseCost || 0,
+      demolishCount: demolishCount || 0,
+      wallRemoveCount: wallRemoveCount || 0,
+      badCombos,
+      salesMult,
+      negMult,
+      boostMult
+    });
+    return { reward, sat: stats.satisfaction, cov, totalSpentCost };
   }
 
   function updateRealtimeRent(skipToast = false) {
@@ -2026,14 +2111,18 @@
     } else {
       const fp = calcFootprintStats(grid, encroachCount);
       const cov = calcCoverageMetrics(fp, STAGE);
+      const isReno = Boolean(STAGE && STAGE.renovation);
+      const renoSnap = isReno ? computeRenovationRewardSnapshot(counts, combos, visited, rentRes, cov) : null;
+      const displayVal = (renoSnap && renoSnap.reward) ? renoSnap.reward.totalPayout : rent;
+      const isHighlightOk = (renoSnap && renoSnap.reward) ? renoSnap.reward.isComplete : (cov.coverageOk && rent > 0);
       const rentEl = document.getElementById('realtime-rent-badge');
       if (rentEl) {
-        rentEl.innerHTML = `${rent.toFixed(1)}<span style="font-size:9px;color:var(--c-text2);">万</span>`;
+        rentEl.innerHTML = `${displayVal.toFixed(1)}<span style="font-size:9px;color:var(--c-text2);">万</span>`;
         rentEl.style.transform = 'scale(1.18)';
         rentEl.style.color = '#fbbf24';
         setTimeout(() => {
           rentEl.style.transform = 'scale(1)';
-          rentEl.style.color = (cov.coverageOk && rent > 0) ? 'var(--c-emerald)' : 'var(--c-amber-lt)';
+          rentEl.style.color = isHighlightOk ? 'var(--c-emerald)' : 'var(--c-amber-lt)';
         }, 200);
       }
       const hdrCovEl = document.getElementById('hdr-target-rent');
@@ -2129,6 +2218,11 @@
       ? DXStage2.calcPreservedBaseCost(grid)
       : 0;
 
+    const isSpotReno = Boolean(STAGE && STAGE.renovation);
+    const salesMult = (typeof getSalesRentMultiplier === 'function') ? getSalesRentMultiplier() : 1.0;
+    const negMult = (typeof getNegotiatorRentMultiplier === 'function') ? getNegotiatorRentMultiplier() : 1.0;
+    const boostMult = (STAGE && typeof STAGE.rentBoostMult === 'number') ? STAGE.rentBoostMult : 1.0;
+
     window.currentPropertyData = {
       rent: rent,
       normalRent: normalRent,
@@ -2151,8 +2245,9 @@
       encroachCount: fp.encroachedCells,
       demolishCost: buildDemolishCost || 0,
       demolishCount: demolishCount || 0,
-      isRenovation: !!(STAGE && STAGE.renovation),
-      renovationTitle: (STAGE && STAGE.renovation) ? STAGE.renovation.title : '',
+      isRenovation: isSpotReno,
+      isSpotContract: isSpotReno,
+      renovationTitle: isSpotReno ? STAGE.renovation.title : '',
       preservedBaseCost: preservedBaseCost,
       location: (STAGE && STAGE.location) ? { ...STAGE.location } : null,
       lotType: (STAGE && STAGE.lotType) ? STAGE.lotType : '',
@@ -2185,6 +2280,37 @@
     const stats = calcPropertyStats(window.currentPropertyData);
     const sat = stats.satisfaction;
 
+    const renoRewardInfo = (isSpotReno && typeof DXStage2 !== 'undefined' && typeof DXStage2.calcRenovationReward === 'function')
+      ? DXStage2.calcRenovationReward(STAGE, {
+          counts,
+          combos,
+          cov,
+          sat,
+          satisfiedCount,
+          totalRequests: STAGE.requests.length,
+          optSatisfiedCount: optSatisfiedCount || 0,
+          totalSpentCost,
+          buildBaseCost: buildBaseCost || 0,
+          demolishCount: demolishCount || 0,
+          wallRemoveCount: wallRemoveCount || 0,
+          badCombos,
+          salesMult,
+          negMult,
+          boostMult
+        })
+      : null;
+
+    if (renoRewardInfo) {
+      window.currentPropertyData.renoReward = renoRewardInfo.totalPayout;
+      window.currentPropertyData.renoBaseReward = renoRewardInfo.basePayout;
+      window.currentPropertyData.renoContractBase = renoRewardInfo.contractBase;
+      window.currentPropertyData.renoQualityBonus = renoRewardInfo.qualityBonus;
+      window.currentPropertyData.renoSalesBonus = renoRewardInfo.salesBonus;
+      window.currentPropertyData.renoNetProfit = renoRewardInfo.netProfit;
+      window.currentPropertyData.renoIsComplete = renoRewardInfo.isComplete;
+      window.currentPropertyData.renoSettlementRatePct = renoRewardInfo.settlementRatePct;
+    }
+
     const catch_ = genCatchphrase(counts, combos, optSatisfiedCount, grid, STAGE);
     const comment = genComment(counts, combos, optSatisfiedCount, sat, satisfiedReqs, unmetReqs, STAGE);
 
@@ -2202,9 +2328,15 @@
 
     // Populate result flyer header, specs & combo pills
     const headMetaEl = document.getElementById('flyer-head-meta');
-    if (headMetaEl) headMetaEl.textContent = `${flyerMeta.companyName} ｜ 物件 No.${flyerMeta.propNo}`;
+    if (headMetaEl) {
+      headMetaEl.textContent = window._inFreeMode
+        ? `フリー設計 ｜ ${(STAGE && STAGE.name) || '自由設計プラン'}`
+        : (isSpotReno
+          ? `${flyerMeta.companyName} ｜ スポットリフォーム案件`
+          : `${flyerMeta.companyName} ｜ 物件 No.${flyerMeta.propNo}`);
+    }
     const headStatusEl = document.getElementById('flyer-head-status');
-    if (headStatusEl) headStatusEl.textContent = flyerMeta.statusLabel;
+    if (headStatusEl) headStatusEl.textContent = window._inFreeMode ? '自由設計' : flyerMeta.statusLabel;
     const headRankEl = document.getElementById('flyer-head-rank');
     if (headRankEl) {
       const rk = getFlyerRankColors(flyerMeta.rank);
@@ -2220,10 +2352,14 @@
       const lotStr = flyerMeta.lotName
         ? `${flyerMeta.lotName}${locBadgeTxt} (${flyerMeta.facingText}${flyerMeta.isWideEnt ? '2ﾏｽ' : ''})`
         : `${flyerMeta.facingText}玄関${flyerMeta.isWideEnt ? ' (2ﾏｽ)' : ''}${locBadgeTxt}`;
+      const row3Label = isSpotReno ? '契約' : '築年数';
+      const row3Val = isSpotReno
+        ? `スポット請負（管理外） ・ 品質Rank ${flyerMeta.rank}`
+        : `${flyerMeta.ageLabel} ・ 品質Rank ${flyerMeta.rank}`;
       specRowsEl.innerHTML = `
         <div class="flyer-spec-row"><span class="flyer-spec-k">間取り</span><span class="flyer-spec-v">${flyerMeta.madori}（延床${flyerMeta.floorCells}ﾏｽ${gardenTxt}）</span></div>
         <div class="flyer-spec-row"><span class="flyer-spec-k">敷地</span><span class="flyer-spec-v">${lotStr}</span></div>
-        <div class="flyer-spec-row"><span class="flyer-spec-k">築年数</span><span class="flyer-spec-v">${flyerMeta.ageLabel} ・ 品質Rank ${flyerMeta.rank}</span></div>
+        <div class="flyer-spec-row"><span class="flyer-spec-k">${row3Label}</span><span class="flyer-spec-v">${row3Val}</span></div>
       `;
     }
 
@@ -2242,7 +2378,30 @@
     // Populate result UI
     document.getElementById('flyer-sub-catch').textContent = flyerMeta.subCatch;
     document.getElementById('flyer-main-catch').textContent = flyerMeta.mainCatch;
-    document.getElementById('flyer-rent').textContent = rent.toFixed(1);
+    const rentBoxEl = document.querySelector('#screen-result .flyer-rent-box');
+    const rentLabelEl = rentBoxEl?.querySelector('.flyer-rent-label');
+    const rentUnitEl = rentBoxEl?.querySelector('.flyer-rent-unit');
+    const rentNoteEl = rentBoxEl?.querySelector('.flyer-rent-note');
+    if (isSpotReno && renoRewardInfo) {
+      document.getElementById('flyer-rent').textContent = renoRewardInfo.totalPayout.toFixed(1);
+      if (rentLabelEl) rentLabelEl.textContent = renoRewardInfo.isComplete ? '請負報酬（一括受取）' : '請負報酬（未達成・減額精算）';
+      if (rentUnitEl) rentUnitEl.textContent = '万円（一括）';
+      if (rentNoteEl) {
+        const profitSign = renoRewardInfo.netProfit >= 0 ? '+' : '';
+        rentNoteEl.textContent = `施工収支: ${profitSign}${renoRewardInfo.netProfit.toFixed(1)}万（受取 ${renoRewardInfo.totalPayout.toFixed(1)}万 − 工事費 ${totalSpentCost.toFixed(1)}万）`;
+        rentNoteEl.style.color = renoRewardInfo.netProfit >= 0 ? '#059669' : '#dc2626';
+        rentNoteEl.style.fontWeight = '700';
+      }
+    } else {
+      document.getElementById('flyer-rent').textContent = rent.toFixed(1);
+      if (rentLabelEl) rentLabelEl.textContent = '月額家賃';
+      if (rentUnitEl) rentUnitEl.textContent = '万円 / 月';
+      if (rentNoteEl) {
+        rentNoteEl.textContent = '敷金0・礼金0 / 仲介手数料無料';
+        rentNoteEl.style.color = '';
+        rentNoteEl.style.fontWeight = '';
+      }
+    }
 
     // Populate flyer construction cost & ROI summary
     const fTotalEl = document.getElementById('flyer-total-cost');
@@ -2252,7 +2411,15 @@
     window.activeFlyerBreakdownKey = null;
     if (fDrawerEl) fDrawerEl.style.display = 'none';
     const fCostRow = document.getElementById('flyer-cost-row');
-    if (fCostRow) fCostRow.style.background = 'transparent';
+    if (fCostRow) {
+      fCostRow.style.background = 'transparent';
+      const costTitleSpan = fCostRow.querySelector('span');
+      if (costTitleSpan) {
+        costTitleSpan.innerHTML = isSpotReno
+          ? '💰 工事費（解体・新設） <i class="ph-bold ph-info" style="font-size:11px; color:#64748b;"></i>'
+          : '💰 建築費 <i class="ph-bold ph-info" style="font-size:11px; color:#64748b;"></i>';
+      }
+    }
 
     if (fTotalEl) fTotalEl.textContent = `${totalSpentCost.toFixed(1)}万円`;
     if (fDetailEl) {
@@ -2268,15 +2435,28 @@
       fDetailEl.textContent = `ピース原価 ${buildBaseCost.toFixed(1)}万 ・ ${extraPart}${discPart}`;
     }
     if (fRoiEl) {
-      const netMonthly = Math.round((rent - stats.maintCost) * 10) / 10;
-      const paybackText = netMonthly > 0
-        ? (totalSpentCost <= 0 ? '即時回収' : `回収目安: <strong>約${Math.ceil(totalSpentCost / netMonthly)}ヶ月</strong>`)
-        : '<strong>回収不可</strong>';
-      fRoiEl.innerHTML = `
-        <span id="flyer-pill-val" onclick="toggleFlyerBreakdown('val')" style="cursor:pointer; padding:2px 5px; border-radius:4px; transition:background 0.15s;" title="タップで査定額の内訳">査定額: <strong>${stats.resaleValue}万</strong> <i class="ph-bold ph-info" style="font-size:10px; opacity:0.75;"></i></span>
-        <span id="flyer-pill-maint" onclick="toggleFlyerBreakdown('maint')" style="cursor:pointer; padding:2px 5px; border-radius:4px; transition:background 0.15s;" title="タップで維持費の内訳">維持費: <strong>-${stats.maintCost.toFixed(1)}万/月</strong> <i class="ph-bold ph-info" style="font-size:10px; opacity:0.75;"></i></span>
-        <span id="flyer-pill-roi" onclick="toggleFlyerBreakdown('roi')" style="cursor:pointer; padding:2px 5px; border-radius:4px; transition:background 0.15s;" title="タップで回収目安の内訳">${paybackText} <i class="ph-bold ph-info" style="font-size:10px; opacity:0.75;"></i></span>
-      `;
+      if (isSpotReno && renoRewardInfo) {
+        const extraSum = Math.round((renoRewardInfo.qualityBonus + renoRewardInfo.salesBonus) * 10) / 10;
+        const valPillTxt = renoRewardInfo.isComplete
+          ? `請負内訳: <strong>基本${renoRewardInfo.basePayout.toFixed(0)}＋出来高${extraSum.toFixed(1)}万</strong>`
+          : `減額精算: <strong>${renoRewardInfo.settlementRatePct}% (${renoRewardInfo.totalPayout.toFixed(1)}万)</strong>`;
+        const profitColor = renoRewardInfo.netProfit >= 0 ? '#059669' : '#e11d48';
+        fRoiEl.innerHTML = `
+          <span id="flyer-pill-val" onclick="toggleFlyerBreakdown('val')" style="cursor:pointer; padding:2px 5px; border-radius:4px; transition:background 0.15s;" title="タップで請負報酬の内訳">${valPillTxt} <i class="ph-bold ph-info" style="font-size:10px; opacity:0.75;"></i></span>
+          <span id="flyer-pill-cost" onclick="toggleFlyerBreakdown('cost')" style="cursor:pointer; padding:2px 5px; border-radius:4px; transition:background 0.15s;" title="タップで工事費の内訳">工事費: <strong>-${totalSpentCost.toFixed(1)}万</strong></span>
+          <span id="flyer-pill-roi" onclick="toggleFlyerBreakdown('roi')" style="cursor:pointer; padding:2px 5px; border-radius:4px; transition:background 0.15s;" title="タップで施工収支の内訳">施工収支: <strong style="color:${profitColor};">${renoRewardInfo.netProfit >= 0 ? '+' : ''}${renoRewardInfo.netProfit.toFixed(1)}万</strong> <i class="ph-bold ph-info" style="font-size:10px; opacity:0.75;"></i></span>
+        `;
+      } else {
+        const netMonthly = Math.round((rent - stats.maintCost) * 10) / 10;
+        const paybackText = netMonthly > 0
+          ? (totalSpentCost <= 0 ? '即時回収' : `回収目安: <strong>約${Math.ceil(totalSpentCost / netMonthly)}ヶ月</strong>`)
+          : '<strong>回収不可</strong>';
+        fRoiEl.innerHTML = `
+          <span id="flyer-pill-val" onclick="toggleFlyerBreakdown('val')" style="cursor:pointer; padding:2px 5px; border-radius:4px; transition:background 0.15s;" title="タップで査定額の内訳">査定額: <strong>${stats.resaleValue}万</strong> <i class="ph-bold ph-info" style="font-size:10px; opacity:0.75;"></i></span>
+          <span id="flyer-pill-maint" onclick="toggleFlyerBreakdown('maint')" style="cursor:pointer; padding:2px 5px; border-radius:4px; transition:background 0.15s;" title="タップで維持費の内訳">維持費: <strong>-${stats.maintCost.toFixed(1)}万/月</strong> <i class="ph-bold ph-info" style="font-size:10px; opacity:0.75;"></i></span>
+          <span id="flyer-pill-roi" onclick="toggleFlyerBreakdown('roi')" style="cursor:pointer; padding:2px 5px; border-radius:4px; transition:background 0.15s;" title="タップで回収目安の内訳">${paybackText} <i class="ph-bold ph-info" style="font-size:10px; opacity:0.75;"></i></span>
+        `;
+      }
     }
 
     const badge = document.getElementById('flyer-clear-badge');
@@ -2292,7 +2472,9 @@
     
     // 足切り撤廃：常に納品（引き渡し）可能
     btnNext.style.display = 'block';
-    btnNext.innerHTML = '<i class="ph-bold ph-key" style="font-size:13px; margin-right:4px;"></i>物件を引き渡す';
+    btnNext.innerHTML = isSpotReno
+      ? '<i class="ph-bold ph-key" style="font-size:13px; margin-right:4px;"></i>リフォームを引き渡す'
+      : '<i class="ph-bold ph-key" style="font-size:13px; margin-right:4px;"></i>物件を引き渡す';
     if (btnGiveup) btnGiveup.style.display = isTutResult ? 'none' : 'block';
     btnNext.classList.toggle('tutorial-spotlight', isTutResult);
     if (tutResultGuide) {
@@ -2350,14 +2532,14 @@
     // Report list
     const rl = document.getElementById('report-list');
     rl.innerHTML = '';
-    if (pendingNewCombos.length > 0) {
+    if (!window._inFreeMode && pendingNewCombos.length > 0) {
       const newBanner = document.createElement('div');
       newBanner.className = 'report-item';
       newBanner.style.cssText = 'background:#fef3c7; border:1px solid #f59e0b; color:#92400e; font-weight:bold;';
       newBanner.innerHTML = `<i class="ph-fill ph-trophy" style="font-size:15px; color:#d97706;"></i><span>🆕 引き渡しでコンボ図鑑に初登録：「${pendingNewCombos.join('」「')}」</span>`;
       rl.appendChild(newBanner);
     }
-    if (pendingNewFurniture.length > 0) {
+    if (!window._inFreeMode && pendingNewFurniture.length > 0) {
       const cat = window.FurnitureCatalog || null;
       const sampleNames = pendingNewFurniture.slice(0, 4).map(id => cat?.getById(id)?.name || id);
       const moreTxt = pendingNewFurniture.length > 4 ? ` ほか+${pendingNewFurniture.length - 4}種` : '';
@@ -2366,6 +2548,22 @@
       furnBanner.style.cssText = 'background:#e0f2fe; border:1px solid #38bdf8; color:#0c4a6e; font-weight:bold;';
       furnBanner.innerHTML = `<i class="ph-fill ph-armchair" style="font-size:15px; color:#0284c7;"></i><span>🪑 引き渡しで家具図鑑に初登録 (${pendingNewFurniture.length}種)：「${sampleNames.join('」「')}」${moreTxt}</span>`;
       rl.appendChild(furnBanner);
+    }
+    if (renoRewardInfo) {
+      const sumBanner = document.createElement('div');
+      sumBanner.className = 'report-item';
+      const okCol = renoRewardInfo.isComplete ? '#065f46' : '#9f1239';
+      const okBg = renoRewardInfo.isComplete ? '#ecfdf5' : '#fff1f2';
+      const okBd = renoRewardInfo.isComplete ? '#10b981' : '#fb7185';
+      sumBanner.style.cssText = `background:${okBg}; border:1px solid ${okBd}; color:${okCol}; font-weight:bold;`;
+      if (renoRewardInfo.isComplete) {
+        sumBanner.innerHTML = `<i class="ph-fill ph-check-circle" style="font-size:15px; color:#059669;"></i><span>🔨 リフォーム完工：請負報酬 ${renoRewardInfo.totalPayout.toFixed(1)}万（基本 ${renoRewardInfo.basePayout.toFixed(1)}万＋出来高 ${renoRewardInfo.qualityBonus.toFixed(1)}万${renoRewardInfo.salesBonus > 0 ? `＋営業補正 ${renoRewardInfo.salesBonus.toFixed(1)}万` : ''}）</span>`;
+      } else if (!renoRewardInfo.hasWorkDone) {
+        sumBanner.innerHTML = `<i class="ph-fill ph-warning-octagon" style="font-size:15px; color:#e11d48;"></i><span>⚠️ リフォーム未施工：解体・建築が行われていないため報酬は 0.0万 になります</span>`;
+      } else {
+        sumBanner.innerHTML = `<i class="ph-fill ph-warning-octagon" style="font-size:15px; color:#e11d48;"></i><span>⚠️ 条件未達・欠陥あり：減額精算 (${renoRewardInfo.settlementRatePct}%) → 受取 ${renoRewardInfo.totalPayout.toFixed(1)}万</span>`;
+      }
+      rl.appendChild(sumBanner);
     }
     for (const rep of reports) {
       const item = document.createElement('div');
@@ -2392,8 +2590,14 @@
       } catch(e) {}
     }
 
+    if (window._inFreeMode && window.DXFreeMode && typeof window.DXFreeMode.syncResultScreen === 'function') {
+      window.DXFreeMode.syncResultScreen();
+    }
     const finishToResult = () => {
       showScreen('result');
+      if (window._inFreeMode && window.DXFreeMode && typeof window.DXFreeMode.syncResultScreen === 'function') {
+        window.DXFreeMode.syncResultScreen();
+      }
       if (!isRestoring) {
         if (sat >= 75) {
           playSound('clear');
@@ -2566,7 +2770,8 @@
         blocks.push(`<div class="stage2-info-card"><div style="font-weight:800; color:${STAGE.location.badgeFg || '#7dd3fc'}; margin-bottom:2px;"><i class="ph-bold ${STAGE.location.icon || 'ph-compass'}"></i> 立地：${STAGE.location.name}</div><div style="color:#cbd5e1;">${STAGE.location.desc}</div></div>`);
       }
       if (STAGE.renovation) {
-        blocks.push(`<div class="stage2-info-card stage2-info-card--reno"><div style="font-weight:800; color:#fde68a; margin-bottom:2px;"><i class="ph-bold ph-hammer"></i> リフォーム：${STAGE.renovation.title}（固定${STAGE.renovation.lockedCount}／解体可${STAGE.renovation.removableCount}）</div><div style="color:#fef3c7;">${STAGE.renovation.summary}</div></div>`);
+        const baseFeeTxt = Number(STAGE.renovation.contractBase || 60).toFixed(0);
+        blocks.push(`<div class="stage2-info-card stage2-info-card--reno"><div style="font-weight:800; color:#fde68a; margin-bottom:2px;"><i class="ph-bold ph-hammer"></i> リフォーム：${STAGE.renovation.title}（固定${STAGE.renovation.lockedCount}／解体可${STAGE.renovation.removableCount}）</div><div style="color:#fef3c7;">${STAGE.renovation.summary}</div><div style="margin-top:4px; font-size:10.5px; color:#86efac; font-weight:700;">💰 スポット請負：基本報酬 ${baseFeeTxt}万＋出来高（管理枠不要・一括受取）</div></div>`);
       }
       if (blocks.length > 0) {
         s2InfoEl.innerHTML = blocks.join('<div style="height:6px;"></div>');
@@ -2754,6 +2959,15 @@
     }
     if (window.DXCompetition && window.DXCompetition.syncGameScreenChrome) {
       window.DXCompetition.syncGameScreenChrome(STAGE);
+    } else {
+      const lblSpent = document.getElementById('hdr-spent-cost')?.previousElementSibling;
+      const lblScore = document.getElementById('realtime-rent-badge')?.previousElementSibling;
+      const isRenoChrome = Boolean(STAGE && STAGE.renovation);
+      if (lblSpent) lblSpent.textContent = isRenoChrome ? '工事費' : '総投資';
+      if (lblScore) lblScore.textContent = isRenoChrome ? '請負報酬' : '現在査定';
+    }
+    if (STAGE && STAGE.renovation && typeof updateRealtimeRent === 'function') {
+      updateRealtimeRent(true);
     }
     updateBudgetUI();
     
@@ -2815,7 +3029,7 @@
     closeCapacityAlertModal();
   });
 
-  function ensureCanStartBuild() {
+  function ensureCanStartBuild(targetMission = null) {
     const deadEnd = checkDeadEndBankruptcy();
     if (deadEnd.isBankrupt) {
       playSound('error');
@@ -2823,8 +3037,10 @@
       return false;
     }
 
-    // 管理戸数上限チェック（未受注の新規着工時のみ）
-    if (!GameState.currentMission) {
+    // 管理戸数上限チェック（スポット請負のリフォーム案件は管理枠を消費しないため除外）
+    const activeMission = targetMission || GameState.currentMission;
+    const isSpotReno = Boolean(activeMission && activeMission.renovation);
+    if (!GameState.currentMission && !isSpotReno) {
       const activeCount = getActivePropertyCount();
       const maxCap = getMaxPropertyCapacity();
       if (activeCount >= maxCap) {
@@ -3258,6 +3474,10 @@
 
   document.getElementById('btn-finish').addEventListener('click', () => {
     initAudio();
+    if (window._inFreeMode) {
+      evaluate();
+      return;
+    }
     const tutStep = (typeof getCurrentTutorialStep === 'function') ? getCurrentTutorialStep() : null;
     if (tutStep) {
       if (!tutStep.isFinish) {
@@ -3280,13 +3500,20 @@
     }
     if (!counts.hasToilet) warnings.push('⚠️ トイレがありません');
     if (!counts.hasBath)   warnings.push('⚠️ 浴室がありません');
-    if (STAGE && STAGE.renovation && STAGE.requests) {
-      const hasUnmetReno = STAGE.requests.some(r => (r.id === 'reno_no_ng' || r.id === 'reno_no_ub') && !(r.fn && r.fn(counts, { unreachable: counts.unreachable, visited }, STAGE)));
-      if (hasUnmetReno) warnings.push('🔨 リフォーム改修条件（NGゼロ/UB撤去）が未達成です');
+    const isSpotReno = Boolean(STAGE && STAGE.renovation);
+    if (isSpotReno && STAGE.requests) {
+      const fpCheck = calcFootprintStats(grid, encroachCount);
+      const covCheck = calcCoverageMetrics(fpCheck, STAGE);
+      const unmetCount = STAGE.requests.filter(r => !(r.fn && r.fn(counts, { unreachable: counts.unreachable, visited }, STAGE))).length;
+      if (!covCheck.coverageOk || unmetCount > 0) {
+        warnings.push('🔨 リフォーム要件または目標活用率が未達のため請負報酬が減額されます');
+      }
     }
     const confirmMsg = warnings.length > 0
       ? `設計を完了して査定に進みますか？\n\n${warnings.join('\n')}`
-      : "設計を完了して査定に進みますか？\n（現在の状態から家賃が確定されます）";
+      : (isSpotReno
+        ? "設計を完了してリフォーム査定に進みますか？\n（現在の状態から請負報酬が確定されます）"
+        : "設計を完了して査定に進みますか？\n（現在の状態から家賃が確定されます）");
     if (confirm(confirmMsg)) {
       evaluate();
     }
@@ -3296,6 +3523,10 @@
 
   document.getElementById('btn-restart').addEventListener('click', () => {
     initAudio();
+    if (window._inFreeMode && window.DXFreeMode) {
+      window.DXFreeMode.handleResultBackToEdit();
+      return;
+    }
     if (GameState.attempts > 0) {
       if (!confirm(`現在の間取りを破棄し、もう一度設計し直しますか？\n（残り再設計回数: ${GameState.attempts}回 → ${GameState.attempts - 1}回）`)) return;
       if (GameState.lastFunds !== undefined) GameState.funds = GameState.lastFunds;
@@ -3327,7 +3558,14 @@
     if (!container) return;
     const pool = GameState.availableMissions || [];
     const sub = document.getElementById('mission-select-subtitle');
-    if (sub) sub.textContent = `${formatYearMonth(GameState.month)} ｜ ${pool.length}件から選択`;
+    const activePropsCount = typeof getActivePropertyCount === 'function' ? getActivePropertyCount() : 0;
+    const maxPropsCap = typeof getMaxPropertyCapacity === 'function' ? getMaxPropertyCapacity() : 99;
+    const isCapFull = activePropsCount >= maxPropsCap;
+    if (sub) {
+      sub.textContent = isCapFull
+        ? `${formatYearMonth(GameState.month)} ｜ 管理上限(${activePropsCount}/${maxPropsCap}棟)・リフォームのみ可`
+        : `${formatYearMonth(GameState.month)} ｜ ${pool.length}件から選択`;
+    }
     if (pool.length === 0) {
       container.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:30px;">現在提示可能な案件がありません</div>';
       return;
@@ -3348,11 +3586,17 @@
       if (cleanTypeBadge.includes('リフォーム')) badgeBg = 'background:rgba(217,119,6,0.25); color:#fde68a; border:1px solid #f59e0b;';
       if (isSpecial) badgeBg = 'background:rgba(168,85,247,0.28); color:#e9d5ff; border:1px solid #c084fc;';
 
+      const missingPiece = (m.requiredPieceId && typeof isPieceUnlocked === 'function' && !isPieceUnlocked(m.requiredPieceId))
+        ? ((typeof PIECE_MAP !== 'undefined' && PIECE_MAP[m.requiredPieceId]) ? PIECE_MAP[m.requiredPieceId] : { id: m.requiredPieceId, name: m.requiredPieceId })
+        : null;
+      const isCapBlocked = !m.renovation && isCapFull;
+
       const locTagHtml = m.location
         ? `<span style="display:inline-block; font-size:10px; font-weight:bold; padding:1px 6px; border-radius:4px; margin-top:2px; margin-left:4px; background:${m.location.badgeBg}; color:${m.location.badgeFg}; border:1px solid ${m.location.badgeBorder};">${m.location.shortTag}</span>`
         : '';
+      const renoFeeTxt = (m.renovation && m.renovation.contractBase) ? `基本報酬 ${Number(m.renovation.contractBase).toFixed(0)}万＋出来高` : 'スポット請負報酬';
       const renoBoxHtml = m.renovation
-        ? `<div style="margin-bottom:8px; padding:6px 9px; border-radius:6px; background:rgba(120,53,15,0.28); border:1px solid rgba(245,158,11,0.45); font-size:10.5px; color:#fef3c7;"><strong>🔨 ${m.renovation.title}</strong>（固定${m.renovation.lockedCount}・解体可${m.renovation.removableCount}）<br><span style="color:#fde68a;">${m.renovation.summary}</span></div>`
+        ? `<div style="margin-bottom:8px; padding:6px 9px; border-radius:6px; background:rgba(120,53,15,0.28); border:1px solid rgba(245,158,11,0.45); font-size:10.5px; color:#fef3c7;"><strong>🔨 ${m.renovation.title}</strong>（固定${m.renovation.lockedCount}・解体可${m.renovation.removableCount}）<br><span style="color:#fde68a;">${m.renovation.summary}</span><div style="margin-top:3px; color:#86efac; font-weight:700;">💰 ${renoFeeTxt}（管理枠不要・一括受取）</div></div>`
         : '';
       const locNoteHtml = m.location
         ? `<div style="margin-bottom:8px; padding:5px 8px; border-radius:6px; background:rgba(15,23,42,0.55); border:1px solid ${m.location.badgeBorder || 'rgba(56,189,248,0.4)'}; font-size:10px; color:#cbd5e1;"><strong style="color:${m.location.badgeFg || '#7dd3fc'};">${m.location.name}</strong>：${m.location.desc}</div>`
@@ -3370,6 +3614,41 @@
         </span>
       `).join('');
 
+      const boostBadgeTxt = (m.rentBoostMult && m.rentBoostMult > 1.01)
+        ? (m.renovation ? '<div style="font-size:9.5px; color:#fde047; font-weight:700;">📣報酬+18%</div>' : '<div style="font-size:9.5px; color:#fde047; font-weight:700;">📣家賃+18%</div>')
+        : '';
+      const spotRightBadge = m.renovation
+        ? `<div style="font-size:9.5px; color:#fbbf24; font-weight:800;">🔨スポット(${Number(m.renovation.contractBase || 60).toFixed(0)}万〜)</div>`
+        : '';
+
+      let actionBtnHtml = '';
+      if (missingPiece) {
+        const unlockInfo = missingPiece.unlockCost ? ` (開発${missingPiece.unlockCost}万)` : '';
+        actionBtnHtml = `
+          <button class="btn btn-slate btn-select-mission" data-idx="${idx}" aria-disabled="true" style="width:100%; padding:10px; font-size:12px; font-weight:bold; gap:6px; justify-content:center; opacity:0.68; border:1px dashed rgba(248,113,113,0.55); color:#fecaca;">
+            <i class="ph-bold ph-lock"></i> R&D未開発: ${missingPiece.name}${unlockInfo} が必要
+          </button>
+        `;
+      } else if (isCapBlocked) {
+        actionBtnHtml = `
+          <button class="btn btn-slate btn-select-mission" data-idx="${idx}" aria-disabled="true" style="width:100%; padding:10px; font-size:12px; font-weight:bold; gap:6px; justify-content:center; opacity:0.68; border:1px dashed rgba(248,113,113,0.45); color:#fca5a5;">
+            <i class="ph-bold ph-warning"></i> 管理上限(${activePropsCount}/${maxPropsCap})のため新築不可
+          </button>
+        `;
+      } else if (m.renovation) {
+        actionBtnHtml = `
+          <button class="btn btn-amber btn-select-mission" data-idx="${idx}" style="width:100%; padding:10px; font-size:13px; font-weight:bold; gap:6px; justify-content:center;">
+            <i class="ph-bold ph-hammer"></i> このリフォームを受注する（管理枠不要）
+          </button>
+        `;
+      } else {
+        actionBtnHtml = `
+          <button class="btn btn-amber btn-select-mission" data-idx="${idx}" style="width:100%; padding:10px; font-size:13px; font-weight:bold; gap:6px; justify-content:center;">
+            <i class="ph-bold ph-pencil-simple-line"></i> この案件を受注する
+          </button>
+        `;
+      }
+
       html += `
         <div class="mission-card">
           <!-- Header -->
@@ -3386,8 +3665,9 @@
             <div style="text-align:right; flex-shrink:0;">
               <div style="font-size:10px; color:var(--c-text2);">目標活用</div>
               <div class="font-num" style="font-size:16px; font-weight:900; color:var(--c-amber-lt);">${m.targetCoveragePct || 80}<span style="font-size:10px; color:var(--c-text2); font-weight:normal;">%</span></div>
+              ${spotRightBadge}
               ${(typeof isGardenCoverageAllowed === 'function' && isGardenCoverageAllowed(m)) ? '<div style="font-size:9.5px; color:#86efac; font-weight:700;">🌿庭もOK</div>' : ''}
-              ${(m.rentBoostMult && m.rentBoostMult > 1.01) ? '<div style="font-size:9.5px; color:#fde047; font-weight:700;">📣家賃+18%</div>' : ''}
+              ${boostBadgeTxt}
             </div>
           </div>
 
@@ -3410,9 +3690,7 @@
           ${m.customCombo ? `<div style="margin-bottom:12px;">${formatCustomComboHtml(m.customCombo)}</div>` : ''}
 
           <!-- Action Button -->
-          <button class="btn btn-amber btn-select-mission" data-idx="${idx}" style="width:100%; padding:10px; font-size:13px; font-weight:bold; gap:6px; justify-content:center;">
-            <i class="ph-bold ph-pencil-simple-line"></i> この案件を受注する
-          </button>
+          ${actionBtnHtml}
         </div>
       `;
     });
@@ -3448,12 +3726,19 @@
 
   function selectMission(idx) {
     initAudio();
-    if (!ensureCanStartBuild()) return;
     if (!GameState.availableMissions || !GameState.availableMissions[idx]) return;
+    const picked = GameState.availableMissions[idx];
+    if (picked.requiredPieceId && typeof isPieceUnlocked === 'function' && !isPieceUnlocked(picked.requiredPieceId)) {
+      const pInfo = (typeof PIECE_MAP !== 'undefined' && PIECE_MAP[picked.requiredPieceId]) ? PIECE_MAP[picked.requiredPieceId] : { name: picked.requiredPieceId };
+      playSound('error');
+      showFloatingText(`🔒 「オフィス＞技術開発」で${pInfo.name}を開放すると受注できます`, '#fca5a5');
+      return;
+    }
+    if (!ensureCanStartBuild(picked)) return;
     if (typeof DXDeck !== 'undefined' && typeof DXDeck.clearMissionTempDeck === 'function') {
       DXDeck.clearMissionTempDeck();
     }
-    GameState.currentMission = GameState.availableMissions[idx];
+    GameState.currentMission = picked;
     STAGE = GameState.currentMission;
     attachRequestFunctions(STAGE);
     GameState.attempts = getMaxAttempts();
@@ -3523,7 +3808,15 @@
       showScreen('mission');
       return;
     }
-    if (!ensureCanStartBuild()) return;
+    const pendingMission = GameState.currentMission || (GameState.activeBuild && GameState.activeBuild.stage) || null;
+    const hasSelectableReno = !pendingMission && Array.isArray(GameState.availableMissions) && GameState.availableMissions.some(m =>
+      m && m.renovation && (!m.requiredPieceId || (typeof isPieceUnlocked === 'function' && isPieceUnlocked(m.requiredPieceId)))
+    );
+    if (hasSelectableReno) {
+      if (!ensureCanStartBuild({ renovation: true })) return;
+    } else {
+      if (!ensureCanStartBuild(pendingMission)) return;
+    }
     if (GameState.activeBuild && GameState.activeBuild.stage) {
       if (restoreActiveBuild()) return;
     }
@@ -3611,6 +3904,10 @@
       badgeEl.textContent = '物件引き渡し';
       badgeEl.className = 'badge badge-emerald';
       subtitleEl.textContent = '物件を引き渡しました。';
+    } else if (type === 'deliver_reno') {
+      badgeEl.textContent = 'リフォーム納品';
+      badgeEl.className = 'badge badge-amber';
+      subtitleEl.textContent = 'リフォームを引き渡し、請負報酬を受け取りました。';
     } else if (type === 'skip') {
       if (monthsElapsed > 1) {
         badgeEl.textContent = '一括月送り';
@@ -3635,7 +3932,11 @@
       subtitleEl.textContent = 'コンペを棄権しました。';
     }
 
-    if (reward > 0) {
+    const rewardLabelEl = rewardBox?.querySelector('span');
+    if (rewardLabelEl) {
+      rewardLabelEl.textContent = type === 'deliver_reno' ? 'リフォーム請負報酬:' : '完工・設計報酬:';
+    }
+    if (reward > 0 || type === 'deliver_reno') {
       if (rewardBox) rewardBox.style.display = 'flex';
       if (rewardEl) rewardEl.textContent = `+${reward.toFixed(1)}万`;
     } else {
@@ -4289,28 +4590,57 @@
 
   document.getElementById('btn-giveup')?.addEventListener('click', () => {
     initAudio();
-    if (GameState.lastFunds !== undefined) GameState.funds = GameState.lastFunds;
-    window._lastBuiltPlan = null;
-    clearActiveBuild();
-    const result = processMonthEnd();
-    showMonthEndModal({
-      type: 'giveup',
-      month: GameState.month - 1,
-      ...result,
-      onConfirm: () => {
-        GameState.attempts = getMaxAttempts();
-        GameState.currentMission = null;
-        clearActiveBuild();
-        GameState.availableMissions = generateMissionPool(GameState.level);
-        saveGame();
-        updateHomeUI();
-        showScreen('home');
-      }
-    });
+    if (window._inFreeMode && window.DXFreeMode) {
+      window.DXFreeMode.exitToTitle();
+      return;
+    }
+    const isReno = Boolean((window.currentPropertyData && (window.currentPropertyData.isSpotContract || window.currentPropertyData.isRenovation)) || (STAGE && STAGE.renovation));
+    const ctx = {
+      isRenovation: isReno,
+      isSpotContract: isReno,
+      contractBase: (STAGE && STAGE.renovation && STAGE.renovation.contractBase) || 0,
+      baseLotCells: (STAGE && STAGE.baseLotCells) || 16,
+      piecePaidCost: buildPiecePaidCost || 0,
+      rerollCost: buildRerollCost || 0,
+      wallRemoveCost: buildWallRemoveCost || 0,
+      encroachCost: buildEncroachCost || 0,
+      demolishCost: buildDemolishCost || 0
+    };
+    const executeGiveup = (pen) => {
+      const baseFunds = (GameState.lastFunds !== undefined) ? GameState.lastFunds : GameState.funds;
+      const loss = (pen && typeof pen.totalLoss === 'number') ? pen.totalLoss : 0;
+      GameState.funds = Math.round((baseFunds - loss) * 10) / 10;
+      window._lastBuiltPlan = null;
+      clearActiveBuild();
+      const result = processMonthEnd();
+      showMonthEndModal({
+        type: 'giveup',
+        month: GameState.month - 1,
+        ...result,
+        onConfirm: () => {
+          GameState.attempts = getMaxAttempts();
+          GameState.currentMission = null;
+          clearActiveBuild();
+          GameState.availableMissions = generateMissionPool(GameState.level);
+          saveGame();
+          updateHomeUI();
+          showScreen('home');
+        }
+      });
+    };
+    if (window.DXDifficulty && typeof window.DXDifficulty.confirmGiveup === 'function') {
+      window.DXDifficulty.confirmGiveup(GameState, ctx, executeGiveup);
+    } else {
+      executeGiveup({ totalLoss: 0 });
+    }
   });
 
   document.getElementById('btn-next-stage')?.addEventListener('click', () => {
     initAudio();
+    if (window._inFreeMode && window.DXFreeMode) {
+      window.DXFreeMode.handleResultPrimarySave();
+      return;
+    }
     // トランザクション確定: ここで初めて正式に資金・コンボ・家具図鑑を更新！
     GameState.funds = budget;
     clearActiveBuild();
@@ -4321,7 +4651,46 @@
       ? p.discoveredFurniture
       : ((window._lastBuiltPlan && window._lastBuiltPlan.catalogIds) ? window._lastBuiltPlan.catalogIds : []);
     recordDiscoveredFurniture(builtFurnIds);
+    if (window.DXTrophy && typeof window.DXTrophy.checkAndUnlock === 'function') {
+      window.DXTrophy.checkAndUnlock(GameState);
+    }
     window._lastBuiltPlan = null;
+
+    const wasTutorialBuild = !!(STAGE && STAGE.isTutorial && isTutorialPhaseActive());
+    const isSpotReno = Boolean(p.isSpotContract || p.isRenovation || (STAGE && STAGE.renovation));
+
+    if (isSpotReno) {
+      const spotReward = Math.max(0, Math.round((Number(p.renoReward) || 0) * 10) / 10);
+      if (spotReward > 0) {
+        GameState.funds = Math.round((GameState.funds + spotReward) * 10) / 10;
+      }
+      if (window.DXEvents && window.DXEvents.consumeNextBuildDiscount && !wasTutorialBuild && !isTutorialPracticeMode) {
+        window.DXEvents.consumeNextBuildDiscount(GameState);
+      }
+      const result = processMonthEnd();
+      showMonthEndModal({
+        type: 'deliver_reno',
+        month: GameState.month - 1,
+        reward: spotReward,
+        ...result,
+        onConfirm: () => {
+          GameState.level++;
+          if (!GameState.stats) getLifetimeStats();
+          GameState.stats.lifetimeClearedMissions = (GameState.stats.lifetimeClearedMissions || 0) + 1;
+          GameState.stats.lifetimeGoodCombos = (GameState.stats.lifetimeGoodCombos || 0) + (p.goodCombos || 0);
+          GameState.stats.lifetimeBadCombos = (GameState.stats.lifetimeBadCombos || 0) + (p.badCombos || 0);
+          GameState.attempts = getMaxAttempts();
+          GameState.currentMission = null;
+          clearActiveBuild();
+          GameState.availableMissions = generateMissionPool(GameState.level);
+          saveGame();
+          updateHomeUI();
+          showScreen('home');
+        }
+      });
+      return;
+    }
+
     // currentPropertyData がない場合のフォールバック（念のため）
     const rentToSave = p.rent !== undefined ? p.rent : parseFloat(document.getElementById('flyer-rent').textContent);
     // gridの簡易コピーを保存 (type, label, roomId, pieceLibId, encroached, walls)
@@ -4409,7 +4778,6 @@
     };
     GameState.properties.push(newPropObj);
 
-    const wasTutorialBuild = !!(STAGE && STAGE.isTutorial && isTutorialPhaseActive());
     const deliveryReward = (window.DXEvents && !wasTutorialBuild && !isTutorialPracticeMode && window.DXEvents.calcDeliveryBonus)
       ? window.DXEvents.calcDeliveryBonus(newPropObj, STAGE, GameState) : 0;
     if (deliveryReward > 0) {
@@ -4842,6 +5210,7 @@
       ? !!p.isWideEntrance
       : !!(isResultPreview && STAGE && STAGE.entranceCells && STAGE.entranceCells.length >= 2);
     const isReno = Boolean(p.isRenovation || (isResultPreview && typeof STAGE !== 'undefined' && STAGE && STAGE.renovation));
+    const isSpotContract = Boolean(p.isSpotContract || (isResultPreview && typeof STAGE !== 'undefined' && STAGE && STAGE.renovation));
     const locObj = p.location || (isResultPreview && typeof STAGE !== 'undefined' && STAGE ? STAGE.location : null);
     const ageLabel = isResultPreview ? (isReno ? 'リノベ完了' : '新築') : formatBuildingAge(stats.buildingAge);
 
@@ -4890,6 +5259,10 @@
       lotName: p.lotName || '',
       locationName: locObj ? locObj.name : '',
       isRenovation: isReno,
+      isSpotContract,
+      renoReward: p.renoReward !== undefined ? p.renoReward : rentVal,
+      renoNetProfit: p.renoNetProfit !== undefined ? p.renoNetProfit : 0,
+      totalCost: p.totalCost !== undefined ? p.totalCost : 0,
       facingText,
       isWideEnt,
       combos: p.combosList || [],
@@ -5016,7 +5389,10 @@
     ctx.fillStyle = '#f8fafc';
     ctx.font = `bold 13.5px ${fontSans}`;
     ctx.textAlign = 'left';
-    const titleText = fitCanvasText(ctx, `${data.companyName} ｜ 物件 No.${data.propNo}`, 275);
+    const headerTitleStr = data.isSpotContract
+      ? `${data.companyName} ｜ スポットリフォーム案件`
+      : `${data.companyName} ｜ 物件 No.${data.propNo}`;
+    const titleText = fitCanvasText(ctx, headerTitleStr, 275);
     ctx.fillText(titleText, innerX + 102, headerY + 25.5);
 
     // Right status & Rank badges
@@ -5124,20 +5500,24 @@
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#92400e';
     ctx.font = `bold 11px ${fontSans}`;
-    ctx.fillText(data.isVacant ? '募集家賃（現在空室）' : '月額家賃', rightX + 14, heroY + 9);
+    const boxTitle = data.isSpotContract ? '請負報酬（一括受取）' : (data.isVacant ? '募集家賃（現在空室）' : '月額家賃');
+    ctx.fillText(boxTitle, rightX + 14, heroY + 9);
 
     ctx.fillStyle = '#0f172a';
     ctx.font = `900 34px ${fontNum}`;
-    const rentStr = data.rent.toFixed(1);
+    const rentStr = (data.isSpotContract ? (data.renoReward || 0) : data.rent).toFixed(1);
     ctx.fillText(rentStr, rightX + 14, heroY + 25);
     const rentW = ctx.measureText(rentStr).width;
     ctx.fillStyle = '#475569';
     ctx.font = `bold 14px ${fontSans}`;
-    ctx.fillText('万円 / 月', rightX + 19 + rentW, heroY + 41);
+    ctx.fillText(data.isSpotContract ? '万円（一括）' : '万円 / 月', rightX + 19 + rentW, heroY + 41);
 
-    ctx.fillStyle = '#78716c';
-    ctx.font = `10px ${fontSans}`;
-    ctx.fillText('敷金0・礼金0 / 仲介手数料無料', rightX + 14, heroY + 64);
+    ctx.fillStyle = data.isSpotContract ? ((data.renoNetProfit || 0) >= 0 ? '#059669' : '#dc2626') : '#78716c';
+    ctx.font = `${data.isSpotContract ? 'bold ' : ''}10px ${fontSans}`;
+    const noteLine = data.isSpotContract
+      ? `施工収支: ${(data.renoNetProfit || 0) >= 0 ? '+' : ''}${(data.renoNetProfit || 0).toFixed(1)}万（工事費 ${(data.totalCost || 0).toFixed(1)}万）`
+      : '敷金0・礼金0 / 仲介手数料無料';
+    ctx.fillText(fitCanvasText(ctx, noteLine, rightW - 22), rightX + 14, heroY + 64);
 
     // Right B: Property Spec Box
     const specY = heroY + rentBoxH + 10;
@@ -5156,7 +5536,9 @@
     const specRows = [
       { k: '間取り', v: `${data.madori}（延床${data.floorCells}ﾏｽ${gardenTxt}）` },
       { k: '敷地',   v: lotStr },
-      { k: '築年数', v: `${data.ageLabel} ・ 品質Rank ${data.rank}` }
+      data.isSpotContract
+        ? { k: '契約', v: `スポット請負 ・ 品質Rank ${data.rank}` }
+        : { k: '築年数', v: `${data.ageLabel} ・ 品質Rank ${data.rank}` }
     ];
     specRows.forEach((row, idx) => {
       const ry = specY + 8 + idx * 20;
@@ -5499,10 +5881,29 @@
       if (encroachCost > 0) rows.push(`<div style="display:flex; justify-content:space-between; color:#d97706;"><span>障害物(✕)造成費 (${stats.encroachedCells}ﾏｽ):</span><strong>+${encroachCost.toFixed(1)}万</strong></div>`);
       if (demolishCost > 0) rows.push(`<div style="display:flex; justify-content:space-between; color:#ea580c;"><span>既存間取り解体費:</span><strong>+${demolishCost.toFixed(1)}万</strong></div>`);
       if (rows.length === 1) rows.push(`<div style="display:flex; justify-content:space-between; opacity:0.75;"><span>追加経費:</span><span>0.0万</span></div>`);
-      return `<div style="font-weight:bold; margin-bottom:3px; border-bottom:1px dashed rgba(148,163,184,0.35); padding-bottom:2px;">💰 建築費の内訳（計 ${totalCost.toFixed(1)}万）</div>` + rows.join('');
+      const costTitle = (p.isRenovation && p.isSpotContract) ? '工事費の内訳' : '建築費の内訳';
+      return `<div style="font-weight:bold; margin-bottom:3px; border-bottom:1px dashed rgba(148,163,184,0.35); padding-bottom:2px;">💰 ${costTitle}（計 ${totalCost.toFixed(1)}万）</div>` + rows.join('');
     }
 
     if (key === 'val') {
+      if (p.isRenovation && p.isSpotContract) {
+        const rows = [];
+        const totalPayout = Number(p.renoReward || 0);
+        const basePayout = Number(p.renoBaseReward || p.renoContractBase || 0);
+        const qualityBonus = Number(p.renoQualityBonus || 0);
+        const salesBonus = Number(p.renoSalesBonus || 0);
+        if (p.renoIsComplete) {
+          rows.push(`<div style="display:flex; justify-content:space-between;"><span>基本請負額:</span><strong>+${basePayout.toFixed(1)}万</strong></div>`);
+          rows.push(`<div style="display:flex; justify-content:space-between; color:#059669;"><span>品質・コンボ・要望出来高:</span><strong>+${qualityBonus.toFixed(1)}万</strong></div>`);
+          if (salesBonus > 0.01) {
+            rows.push(`<div style="display:flex; justify-content:space-between; color:#0284c7;"><span>営業力・交渉スキル補正:</span><strong>+${salesBonus.toFixed(1)}万</strong></div>`);
+          }
+        } else {
+          rows.push(`<div style="display:flex; justify-content:space-between; color:#e11d48;"><span>未達・欠陥による減額精算 (${p.renoSettlementRatePct || 0}%):</span><strong>+${totalPayout.toFixed(1)}万</strong></div>`);
+          rows.push(`<div style="font-size:10px; color:#64748b;">※目標活用80%以上・必須要望全達成・NGゼロで基本請負額＋出来高を満額受取</div>`);
+        }
+        return `<div style="font-weight:bold; margin-bottom:3px; border-bottom:1px dashed rgba(148,163,184,0.35); padding-bottom:2px;">📜 請負報酬の内訳（計 ${totalPayout.toFixed(1)}万）</div>` + rows.join('');
+      }
       const rows = [];
       const isBaseDiscounted = (stats.satBaseFactor || 1) < 0.999;
       const baseDiscountPct = Math.round((1 - (stats.satBaseFactor || 1)) * 100);
@@ -5594,6 +5995,16 @@
     }
 
     if (key === 'roi') {
+      if (p.isRenovation && p.isSpotContract) {
+        const totalPayout = Number(p.renoReward || 0);
+        const netProfit = Number(p.renoNetProfit !== undefined ? p.renoNetProfit : (totalPayout - totalCost));
+        return `
+          <div style="font-weight:bold; margin-bottom:3px; border-bottom:1px dashed rgba(148,163,184,0.35); padding-bottom:2px;">📊 施工収支の内訳</div>
+          <div style="display:flex; justify-content:space-between;"><span>請負報酬（一括受取）:</span><strong style="color:#059669;">+${totalPayout.toFixed(1)}万</strong></div>
+          <div style="display:flex; justify-content:space-between;"><span>工事費合計（支出）:</span><strong style="color:#e11d48;">-${totalCost.toFixed(1)}万</strong></div>
+          <div style="display:flex; justify-content:space-between; border-top:1px dashed rgba(148,163,184,0.35); margin-top:3px; padding-top:2px;"><span>最終純利益:</span><strong style="color:${netProfit >= 0 ? '#059669' : '#e11d48'};">${netProfit >= 0 ? '+' : ''}${netProfit.toFixed(1)}万</strong></div>
+        `;
+      }
       const rentVal = stats.isVacant ? 0 : stats.currentRent;
       const netMonthly = Math.round((rentVal - stats.maintCost) * 10) / 10;
       const monthsStr = netMonthly > 0
@@ -5627,7 +6038,7 @@
     const activeKey = window.activeFlyerBreakdownKey;
     const costRow = document.getElementById('flyer-cost-row');
     if (costRow) costRow.style.background = (activeKey === 'cost') ? '#e2e8f0' : 'transparent';
-    ['val', 'maint', 'roi'].forEach(k => {
+    ['val', 'cost', 'maint', 'roi'].forEach(k => {
       const el = document.getElementById(`flyer-pill-${k}`);
       if (el) el.style.background = (activeKey === k) ? '#bae6fd' : 'transparent';
     });
@@ -7690,6 +8101,7 @@
       playSound('clear');
       if (GameState.company.debt === 0) {
         showUpgradeFeedback(`🎉 銀行からの借入金を全額完済しました！`, 'var(--c-emerald)');
+        if (window.DXTrophy && window.DXTrophy.checkAndUnlock) window.DXTrophy.checkAndUnlock(GameState);
       } else {
         showUpgradeFeedback(`💸 借入金を ${repayAmt.toFixed(1)}万円 繰上返済しました（残債 ${GameState.company.debt.toFixed(1)}万）`, 'var(--c-emerald)');
       }
@@ -7755,6 +8167,7 @@
       playSound('clear');
       if (GameState.company.emergencyDebt === 0) {
         showUpgradeFeedback(`🎉 街金・緊急融資を全額完済しました！重い利息から解放されました！`, 'var(--c-emerald)');
+        if (window.DXTrophy && window.DXTrophy.checkAndUnlock) window.DXTrophy.checkAndUnlock(GameState);
       } else {
         showUpgradeFeedback(`💸 街金に ${repayAmt.toFixed(1)}万円 返済しました（残債 ${GameState.company.emergencyDebt.toFixed(1)}万）`, 'var(--c-emerald)');
       }
@@ -7841,6 +8254,8 @@
   function openResetConfirmModal() {
     initAudio();
     playSound('tap');
+    const lbl = document.getElementById('reset-confirm-slot-label');
+    if (lbl && window.DXSave) lbl.textContent = `スロット${window.DXSave.getActiveSlot()}`;
     const modal = document.getElementById('reset-confirm-modal');
     if (modal) modal.style.display = 'flex';
   }
@@ -7852,56 +8267,28 @@
     if (modal) modal.style.display = 'none';
   }
 
-  function resetGameFull() {
+  function resetGameFull(targetSlotNo, chosenDifficulty) {
     initAudio();
-    try {
-      localStorage.removeItem(SAVE_KEY);
-    } catch(e) {}
-    GameState.companyName = '焼飯不動産';
-    GameState.hasNamedCompany = false;
+    const slotNo = (window.DXSave)
+      ? (Number(targetSlotNo) || window.DXSave.getActiveSlot())
+      : 1;
+    if (window.DXSave) {
+      window.DXSave.deleteSlot(slotNo);
+      window.DXSave.setActiveSlot(slotNo);
+    } else {
+      try { localStorage.removeItem(SAVE_KEY); } catch(e) {}
+    }
     isTutorialPracticeMode = false;
     tutorialPracticeSnapshot = null;
-    GameState.tutorialPhase = 'start_home';
     tutorialBuildStep = 0;
     window.justCompletedTutorial = false;
     window.tutorialDoneMessage = '';
-    GameState.hasCleared = false;
-    GameState.clearedMonth = null;
-    GameState.clearedSnapshot = null;
-    GameState.funds = 100.0;
-    GameState.lastFunds = 100.0;
-    GameState.month = 1;
-    GameState.level = 0;
-    GameState.attempts = 2;
-    GameState.currentMission = null;
-    GameState.activeBuild = null;
-    GameState.properties = [];
-    GameState.discovered = { combos: [], furniture: [] };
+    resetGameStateFields();
+    if (chosenDifficulty === 'easy' || chosenDifficulty === 'normal' || chosenDifficulty === 'hard') {
+      GameState.difficulty = chosenDifficulty;
+    }
     window._lastBuiltPlan = null;
-    GameState.company = {
-      salesLevel: 1,
-      brandLevel: 1,
-      officeLevel: 0,
-      deskCount: 0,
-      capacityLevel: 0,
-      debt: 0,
-      emergencyDebt: 0,
-      features: { freeFlip: 0, extraRerolls: 0, extraAttempts: 0, handSize: 0 },
-      hiredStaff: [],
-      recruitment: { status: 'none', candidates: [] },
-      unlockedPieces: [...STARTER_UNLOCKED_IDS],
-      deck: { slotOverrides: {}, customSlots: [null, null, null, null] }
-    };
-    GameState.stats = {
-      lifetimeClearedMissions: 0,
-      lifetimeEarnedRent: 0,
-      lifetimeGoodCombos: 0,
-      lifetimeBadCombos: 0
-    };
-    GameState.events = null;
-    GameState.competition = null;
-    GameState.pendingTrainingResults = [];
-    STAGE = null;
+    window._latestHomeFinance = null;
     currentLevelIdx = 0;
     window.pendingSalaryNegMonth = null;
     window.dismissConfirmingStaffId = null;
@@ -7911,6 +8298,9 @@
     window.activePdBreakdownKey = null;
     window.currentDetailProp = null;
     window.currentViewerProp = null;
+    selectedWallTarget = null;
+    selectedDemolishTarget = null;
+    demolishMode = false;
 
     ensureDeckState();
     ensureGameState();
@@ -7942,6 +8332,31 @@
     openCompanyNameModal(true);
   }
 
+  function switchToSlot(slotNo) {
+    isTutorialPracticeMode = false;
+    tutorialPracticeSnapshot = null;
+    window._lastBuiltPlan = null;
+    window._latestHomeFinance = null;
+    window.pendingSalaryNegMonth = null;
+    window.dismissConfirmingStaffId = null;
+    window.replacingCandidateId = null;
+    window.activeDeckEditingSlot = null;
+    window.activeFlyerBreakdownKey = null;
+    window.activePdBreakdownKey = null;
+    window.currentDetailProp = null;
+    window.currentViewerProp = null;
+    selectedWallTarget = null;
+    selectedDemolishTarget = null;
+    demolishMode = false;
+    loadGame(slotNo);
+    currentLevelIdx = GameState.level || 0;
+    backfillDiscoveredFurnitureFromProperties();
+    updateCompanyUI();
+    updateHomeUI();
+    if (window.DXEvents && window.DXEvents.renderHomeBanner) window.DXEvents.renderHomeBanner(GameState);
+    enterFromTitleContinue();
+  }
+
   function buyCompanyUpgrade(type, key) {
     initAudio();
     ensureDeckState();
@@ -7959,6 +8374,10 @@
         : { unlocked: true };
       if (!compGate.unlocked) {
         playSound('error');
+        if (compGate.trialLocked && window.DXDifficulty && window.DXDifficulty.openTrialUpsell) {
+          window.DXDifficulty.openTrialUpsell('Rank 4〜5 オフィス移転');
+          return;
+        }
         showUpgradeFeedback(`🔒 昇格必須条件 未達成（${compGate.label}）`, 'var(--c-rose)');
         return;
       }
@@ -7981,6 +8400,10 @@
         showUpgradeFeedback(isHqNow ? '🏢 Rank 5「本社自社ビル」完成！社員4人目・🏆4大大会が解禁されました！' : `🏢 本社オフィスを「Rank ${co.officeLevel + 1} ${nextDef.name}」へ移転しました！プリセット枠・各種上限が拡張されました！`, 'var(--c-emerald)');
         if (isHqNow && window.DXCompetition && typeof window.DXCompetition.checkAndApplyClearState === 'function') {
           if (window.DXCompetition.checkAndApplyClearState()) triggeredEnding = true;
+        }
+        if (window.DXTrophy && typeof window.DXTrophy.checkAndUnlock === 'function') {
+          const tRes = window.DXTrophy.checkAndUnlock(GameState, { suppressEndingModal: triggeredEnding });
+          if (tRes && tRes.triggeredTrueEnding) triggeredEnding = true;
         }
       };
     } else if (type === 'desk') {
@@ -8445,11 +8868,15 @@
     initAudio();
     switchUpgradeTab('bank');
   });
-  document.getElementById('btn-gameover-reset')?.addEventListener('click', resetGameFull);
+  document.getElementById('btn-gameover-reset')?.addEventListener('click', () => resetGameFull());
   document.getElementById('btn-open-reset-confirm')?.addEventListener('click', openResetConfirmModal);
+  document.getElementById('btn-open-save-transfer')?.addEventListener('click', () => {
+    initAudio(); playSound('tap');
+    if (window.DXSave) window.DXSave.openTransferModal({ mode: 'export', target: window.DXSave.getActiveSlot() });
+  });
   document.getElementById('btn-close-reset-confirm')?.addEventListener('click', closeResetConfirmModal);
   document.getElementById('btn-reset-cancel')?.addEventListener('click', closeResetConfirmModal);
-  document.getElementById('btn-reset-execute')?.addEventListener('click', resetGameFull);
+  document.getElementById('btn-reset-execute')?.addEventListener('click', () => resetGameFull());
   document.getElementById('reset-confirm-modal')?.addEventListener('click', (e) => {
     if (e.target && e.target.id === 'reset-confirm-modal') closeResetConfirmModal();
   });
@@ -8592,10 +9019,14 @@ function updateHomeUI() {
     if (badgesEl) {
       const curOfficeLv = GameState.company.officeLevel || 0;
       const curOfficeDef = UPGRADE_CONFIG.office[curOfficeLv] || UPGRADE_CONFIG.office[0];
+      const diffBadge = (window.DXDifficulty && typeof window.DXDifficulty.renderDiffBadgeHtml === 'function')
+        ? window.DXDifficulty.renderDiffBadgeHtml(GameState)
+        : '';
       badgesEl.innerHTML = `
         <button id="btn-home-office-badge" type="button" class="btn" title="タップで会社強化を開く" style="font-size:11px; background:#fef3c7; color:#b45309; border:1px solid #fde68a; padding:2.5px 8px; border-radius:10px; font-weight:800; display:inline-flex; align-items:center; gap:3.5px; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,0.06); line-height:1.25;">
           <i class="ph-bold ph-buildings"></i>Rank ${curOfficeLv + 1} ${curOfficeDef.name}
         </button>
+        ${diffBadge}
       `;
 
       const officeBtn = document.getElementById('btn-home-office-badge');
@@ -8737,6 +9168,7 @@ function updateHomeUI() {
       emergLoanPay: emergPay.total || 0,
       netIncome
     };
+    window._latestHomeFinance = latestHomeFinance;
     const incomeEl = document.getElementById('home-co-income');
     const incomeSubEl = document.getElementById('home-co-income-sub');
     if (incomeEl) {
@@ -9071,6 +9503,21 @@ function updateHomeUI() {
 
     const nameEl = document.getElementById('ending-company-name');
     if (nameEl) nameEl.textContent = `${s.companyName} 殿`;
+    const isTrue = Boolean(GameState.hasTrueCleared);
+    const eIcon = document.getElementById('ending-icon');
+    const eEng = document.getElementById('ending-eng-subtitle');
+    const eTitle = document.getElementById('ending-main-title');
+    const eBody = document.getElementById('ending-body-copy');
+    const eRec = document.getElementById('ending-record-badge');
+    if (eIcon) eIcon.textContent = isTrue ? '🌟👑' : '🏆';
+    if (eEng) eEng.textContent = isTrue ? 'TRUE ENDING — GRAND MASTER ARCHITECT' : 'CERTIFICATE OF EXCELLENCE';
+    if (eTitle) eTitle.textContent = isTrue ? '伝説の建築王 認定証（真エンド）' : '一流不動産会社認定 表彰状';
+    if (eBody) {
+      eBody.textContent = isTrue
+        ? '難易度 Hard にて「本社自社ビル建設・4大大会全4冠・無借金経営・年間最優秀設計賞」の4大偉業を完全制覇しました！日本一の伝説的建築会社ここに誕生です！'
+        : 'おめでとうございます！小さな個人事務所から始まった不動産屋は、立派な本社自社ビルを築き上げ、見事「4大大会 全4冠」を達成して全国屈指の建築・不動産会社へと昇り詰めました！';
+    }
+    if (eRec) eRec.textContent = isTrue ? '🌟 Hard 真エンディング完全制覇' : '🏆 4大大会 全4冠制覇';
     const dateEl = document.getElementById('ending-date');
     if (dateEl) dateEl.textContent = formatYearMonthStr(s.month);
     const fundsEl = document.getElementById('ending-funds');
@@ -9924,6 +10371,9 @@ function updateHomeUI() {
   updateHomeUI();
 
   function hasPlayableSaveData() {
+    if (window.DXSave && typeof window.DXSave.hasAnyPlayableSave === 'function') {
+      return window.DXSave.hasAnyPlayableSave();
+    }
     if (!GameState) return false;
     return Boolean(
       GameState.hasNamedCompany ||
@@ -9958,14 +10408,23 @@ function updateHomeUI() {
     }
   }
 
-  function enterFromTitleStartNew() {
-    if (hasPlayableSaveData()) {
-      openResetConfirmModal();
+  function startNewWithDifficulty(slotNo) {
+    if (window.DXDifficulty && typeof window.DXDifficulty.openSelectModal === 'function') {
+      window.DXDifficulty.openSelectModal({
+        slotNo,
+        onConfirm: (diff) => resetGameFull(slotNo, diff)
+      });
       return;
     }
-    updateHomeUI();
-    showScreen('home');
-    openCompanyNameModal(true);
+    resetGameFull(slotNo, 'normal');
+  }
+
+  function enterFromTitleStartNew() {
+    if (window.DXSave && window.DXSave.hasAnyPlayableSave()) {
+      window.DXSave.openSlotsModal({ mode: 'new' });
+      return;
+    }
+    startNewWithDifficulty(1);
   }
 
   if (window.DXTitle) {
@@ -9978,6 +10437,20 @@ function updateHomeUI() {
      PIXEL SANDBOX UI HOOKS (Step A)
   ============================================================ */
   (function initPixelSandboxUI() {
+    window.DX_SHOW_DEV_TOOLS = (() => {
+      if (window.MADORI_DEV_MODE === true) return true;
+      try {
+        if (new URLSearchParams(window.location.search).get('dev') === '1') return true;
+        if (localStorage.getItem('madori_dx_dev') === '1') return true;
+      } catch (e) {}
+      return false;
+    })();
+    if (!window.DX_SHOW_DEV_TOOLS) {
+      const devHome = document.getElementById('btn-sandbox-tools-home');
+      const devGame = document.getElementById('btn-sandbox-tools');
+      if (devHome) devHome.style.display = 'none';
+      if (devGame) devGame.style.display = 'none';
+    }
     function syncTogglePixelBtn() {
       const btn = document.getElementById('btn-toggle-pixel-view');
       if (!btn) return;
@@ -10275,7 +10748,7 @@ function updateHomeUI() {
       GameState.company.brandLevel = Math.max(3, GameState.company.brandLevel || 1);
       GameState.currentMission = null;
       GameState.activeBuild = null;
-      const renoIds = ['reno_ub_single', 'reno_ng_fix_dinks', 'reno_park_villa'];
+      const renoIds = ['reno_ub_single', 'reno_highway_noise', 'reno_park_villa'];
       if (typeof DXStage2 !== 'undefined' && DXStage2.generateRenovationMission) {
         const brandLv = GameState.company.brandLevel || 3;
         const lv = Math.max(2, GameState.level || 0);
@@ -10414,6 +10887,146 @@ function updateHomeUI() {
         }
       });
     }
+    if (window.DXDifficulty && typeof window.DXDifficulty.init === 'function') {
+      window.DXDifficulty.init({
+        getGameState: () => GameState,
+        initAudio,
+        playSound
+      });
+    }
+    if (window.DXFreeMode && typeof window.DXFreeMode.init === 'function') {
+      window.DXFreeMode.init({
+        getGameState: () => GameState,
+        getT: () => T,
+        getLotDefinitions: () => LOT_DEFINITIONS,
+        getPieceLib: () => PIECE_LIB,
+        pickEntranceForLot,
+        calcBaseLotAreaFromObstacles,
+        renderMiniPieceShape,
+        showScreen,
+        showFloatingText,
+        initAudio,
+        playSound,
+        launchFreeStage: (stageObj, savedGrid) => {
+          STAGE = stageObj;
+          GameState.currentMission = stageObj;
+          budget = 999999;
+          buildBaseCost = 0; buildPiecePaidCost = 0; buildMirrorExtraCost = 0; buildCycleExtraCost = 0;
+          buildRerollCost = 0; buildWallRemoveCost = 0; wallRemoveCount = 0;
+          buildEncroachCost = 0; encroachCount = 0; buildDemolishCost = 0; demolishCount = 0;
+          selectedWallTarget = null; selectedDemolishTarget = null; demolishMode = false;
+          previewMode = false; hoverCell = null; selectedRot = 0; isMirrored = false;
+          turnsLeft = 999;
+          initGrid();
+          if (Array.isArray(savedGrid) && typeof deserializeGrid === 'function') {
+            deserializeGrid(savedGrid);
+            let maxRid = 0;
+            for (let r = 0; r < GRID; r++) {
+              for (let c = 0; c < GRID; c++) {
+                const rid = grid[r]?.[c]?.roomId;
+                if (typeof rid === 'number' && rid > maxRid) maxRid = rid;
+              }
+            }
+            nextRoomId = maxRid + 1;
+          }
+          draftSlots = [null];
+          keepStates = [false];
+          keepCounts = [0];
+          selectedSlot = 0;
+          updateBudgetUI();
+          resizeCanvas();
+          showScreen('game');
+          drawPlan();
+        },
+        selectPieceById: (pid) => {
+          const p = PIECE_MAP[pid];
+          if (!p) return;
+          draftSlots = [{ ...p, deckCycle: 1 }];
+          selectedSlot = 0;
+          selectedRot = 0;
+          isMirrored = false;
+          previewMode = false;
+          hoverCell = null;
+          selectedWallTarget = null;
+          updatePieceLabel();
+          drawPlan();
+        },
+        clearPlacementSelection: () => {
+          selectedSlot = null;
+          hoverCell = null;
+          previewMode = false;
+          selectedWallTarget = null;
+          showConfirmUI(false);
+          drawPlan();
+        },
+        clearPlacedRooms: () => {
+          if (!STAGE) return;
+          initGrid();
+          selectedWallTarget = null;
+          hoverCell = null;
+          previewMode = false;
+          if (typeof updateRealtimeRent === 'function') updateRealtimeRent();
+          drawPlan();
+          showFloatingText('🧹 盤面をクリアしました', '#64748b');
+        },
+        captureCurrentFreeBlueprint: () => ({
+          stage: STAGE,
+          grid: serializeGrid()
+        }),
+        afterExit: () => {
+          STAGE = GameState.currentMission || null;
+          if (STAGE) attachRequestFunctions(STAGE);
+          updateCompanyUI();
+          updateHomeUI();
+        }
+      });
+    }
+    if (window.DXTrophy && typeof window.DXTrophy.init === 'function') {
+      window.DXTrophy.init({
+        getGameState: () => GameState,
+        getComboFound: getDiscoveredMasterComboCount,
+        getComboTotal: () => (typeof COMBO_MASTER_LIST !== 'undefined' ? COMBO_MASTER_LIST.length : 46),
+        getFurnitureFound: getDiscoveredFurnitureCount,
+        getFurnitureTotal: () => (window.FurnitureCatalog && Array.isArray(window.FurnitureCatalog.ITEMS) ? window.FurnitureCatalog.ITEMS.length : 78),
+        captureClearedSnapshot,
+        openEndingModal,
+        saveGame,
+        showFloatingText,
+        initAudio,
+        playSound
+      });
+    }
+    if (window.DXSave && typeof window.DXSave.init === 'function') {
+      window.DXSave.init({
+        getComboFoundForSet: (arr) => {
+          const s = new Set(arr || []);
+          return (typeof COMBO_MASTER_LIST !== 'undefined') ? COMBO_MASTER_LIST.filter(i => s.has(i.name)).length : s.size;
+        },
+        getComboTotal: () => (typeof COMBO_MASTER_LIST !== 'undefined' ? COMBO_MASTER_LIST.length : 46),
+        getFurnitureFoundForSet: (arr) => {
+          const s = new Set(arr || []);
+          const cat = window.FurnitureCatalog || null;
+          return (cat && Array.isArray(cat.ITEMS)) ? cat.ITEMS.filter(i => s.has(i.id)).length : s.size;
+        },
+        getFurnitureTotal: () => (window.FurnitureCatalog && Array.isArray(window.FurnitureCatalog.ITEMS) ? window.FurnitureCatalog.ITEMS.length : 78),
+        getOfficeRankInfo: (lv) => (UPGRADE_CONFIG.office[lv] || UPGRADE_CONFIG.office[0]),
+        formatCalendarMonth: formatYearMonth,
+        getFinanceSummary: () => latestHomeFinance,
+        onLoadSlot: (slotNo) => switchToSlot(slotNo),
+        onStartNewSlot: (slotNo) => startNewWithDifficulty(slotNo),
+        onDataChanged: () => {
+          loadGame();
+          backfillDiscoveredFurnitureFromProperties();
+          updateCompanyUI();
+          updateHomeUI();
+          if (window.DXEvents && window.DXEvents.renderHomeBanner) window.DXEvents.renderHomeBanner(GameState);
+          if (window.DXTitle && typeof window.DXTitle.refresh === 'function') window.DXTitle.refresh();
+        },
+        showFloatingText,
+        initAudio,
+        playSound
+      });
+    }
     if (window.DXTitle && typeof window.DXTitle.init === 'function') {
       window.DXTitle.init({
         getGameState: () => GameState,
@@ -10431,6 +11044,17 @@ function updateHomeUI() {
         getFinanceSummary: () => latestHomeFinance,
         onContinue: enterFromTitleContinue,
         onStartNew: enterFromTitleStartNew,
+        onOpenSlots: (mode) => { if (window.DXSave) window.DXSave.openSlotsModal({ mode: mode || 'manage' }); },
+        onOpenTrophies: () => { if (window.DXTrophy) window.DXTrophy.openModal(); },
+        onOpenFreeMode: () => {
+          if (window.DXDifficulty && window.DXDifficulty.isTrialEdition && window.DXDifficulty.isTrialEdition()) {
+            window.DXDifficulty.openTrialUpsell('フリーモード（自由設計）');
+            return;
+          }
+          if (window.DXFreeMode && typeof window.DXFreeMode.openLauncher === 'function') {
+            window.DXFreeMode.openLauncher();
+          }
+        },
         onOpenRecords: () => openRecordsModal(),
         onOpenHelp: () => openHelpModal('basic'),
         onToggleSound: () => toggleSound('icon-sound-mission'),
