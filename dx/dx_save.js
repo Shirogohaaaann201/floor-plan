@@ -831,6 +831,27 @@
           </div>
         </div>
       </div>
+
+      <!-- テキストコピー用モーダル（window.prompt代替） -->
+      <div id="app-copy-text-modal" class="title-modal-overlay" style="display:none; z-index:345;">
+        <div class="save-modal-card" style="max-width:360px;" role="dialog" aria-modal="true" aria-labelledby="app-copy-text-heading">
+          <button id="btn-close-copy-text" type="button" class="title-continue-close" aria-label="閉じる">
+            <i class="ph-bold ph-x"></i>
+          </button>
+          <div id="app-copy-text-heading" class="title-continue-heading" style="margin-bottom:8px;">
+            <i class="ph-bold ph-copy" style="color:#0284c7;"></i>
+            <span id="app-copy-text-title">テキストをコピー</span>
+          </div>
+          <textarea id="app-copy-text-area" class="save-textarea" readonly rows="7" style="font-size:11.5px; line-height:1.5; margin-bottom:8px;"></textarea>
+          <div id="app-copy-text-status" class="save-status-banner" style="display:none; margin-bottom:8px;"></div>
+          <div class="save-confirm-actions">
+            <button id="btn-copy-text-close" type="button" class="btn btn-slate" style="flex:1; padding:10px;">閉じる</button>
+            <button id="btn-copy-text-do" type="button" class="btn btn-primary" style="flex:1.2; padding:10px;">
+              <i class="ph-bold ph-copy"></i> コピー
+            </button>
+          </div>
+        </div>
+      </div>
     `;
     while (wrap.firstChild) {
       document.body.appendChild(wrap.firstChild);
@@ -972,20 +993,64 @@
       closeConfirmModal();
       if (typeof cb === 'function') cb();
     });
+
+    document.getElementById('btn-close-copy-text')?.addEventListener('click', () => { playTap(); closeCopyTextModal(); });
+    document.getElementById('btn-copy-text-close')?.addEventListener('click', () => { playTap(); closeCopyTextModal(); });
+    document.getElementById('app-copy-text-modal')?.addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'app-copy-text-modal') { playTap(); closeCopyTextModal(); }
+    });
+    document.getElementById('btn-copy-text-do')?.addEventListener('click', async () => {
+      playTap();
+      const area = document.getElementById('app-copy-text-area');
+      const status = document.getElementById('app-copy-text-status');
+      const val = area ? area.value : '';
+      let copied = false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(val);
+          copied = true;
+        } catch (e) {}
+      }
+      if (!copied && area) {
+        area.focus();
+        area.select();
+        try {
+          copied = document.execCommand && document.execCommand('copy');
+        } catch (e) {}
+      }
+      if (status) {
+        status.className = copied ? 'save-status-banner is-ok' : 'save-status-banner is-info';
+        status.textContent = copied ? 'コピーしました！' : '全選択しました。Ctrl+C（または長押し）でコピーしてください。';
+        status.style.display = 'block';
+      }
+    });
   }
 
-  function openConfirmModal({ title, htmlBody, okText, danger = false, onConfirm }) {
+  function openConfirmModal({ title, htmlBody, message, okText, cancelText, danger = false, onConfirm }) {
     ensureModals();
     const modal = document.getElementById('save-slot-confirm-modal');
     const titleEl = document.getElementById('save-confirm-heading');
     const bodyEl = document.getElementById('save-confirm-body');
     const okBtn = document.getElementById('btn-save-confirm-ok');
+    const cancelBtn = document.getElementById('btn-save-confirm-cancel');
     if (titleEl) {
       titleEl.innerHTML = danger
-        ? `<i class="ph-bold ph-warning-octagon" style="color:#be123c; font-size:18px;"></i> <span>${escapeHtml(title)}</span>`
-        : `<i class="ph-fill ph-question" style="color:#0284c7; font-size:18px;"></i> <span>${escapeHtml(title)}</span>`;
+        ? `<i class="ph-bold ph-warning-octagon" style="color:#be123c; font-size:18px;"></i> <span>${escapeHtml(title || '確認')}</span>`
+        : `<i class="ph-fill ph-question" style="color:#0284c7; font-size:18px;"></i> <span>${escapeHtml(title || '確認')}</span>`;
     }
-    if (bodyEl) bodyEl.innerHTML = htmlBody || '';
+    if (bodyEl) {
+      if (htmlBody !== undefined) {
+        bodyEl.innerHTML = htmlBody || '';
+      } else if (message !== undefined) {
+        const escaped = escapeHtml(String(message)).split('\n').join('<br>');
+        bodyEl.innerHTML = `<div style="line-height:1.55;">${escaped}</div>`;
+      } else {
+        bodyEl.innerHTML = '';
+      }
+    }
+    if (cancelBtn) {
+      cancelBtn.textContent = cancelText || 'キャンセル';
+    }
     if (okBtn) {
       okBtn.textContent = okText || '実行する';
       okBtn.style.background = danger ? 'linear-gradient(135deg, #f43f5e, #e11d48)' : '';
@@ -999,6 +1064,34 @@
   function closeConfirmModal() {
     confirmCallback = null;
     const modal = document.getElementById('save-slot-confirm-modal');
+    if (modal) modal.style.display = 'none';
+  }
+
+  function openCopyTextModal({ title, text }) {
+    ensureModals();
+    const modal = document.getElementById('app-copy-text-modal');
+    const titleEl = document.getElementById('app-copy-text-title');
+    const area = document.getElementById('app-copy-text-area');
+    const status = document.getElementById('app-copy-text-status');
+    if (titleEl) titleEl.textContent = title || 'テキストをコピー';
+    if (area) area.value = String(text || '');
+    if (status) {
+      status.style.display = 'none';
+      status.textContent = '';
+    }
+    if (modal) modal.style.display = 'flex';
+    if (area) {
+      setTimeout(() => {
+        try {
+          area.focus();
+          area.select();
+        } catch (e) {}
+      }, 30);
+    }
+  }
+
+  function closeCopyTextModal() {
+    const modal = document.getElementById('app-copy-text-modal');
     if (modal) modal.style.display = 'none';
   }
 
@@ -1370,6 +1463,10 @@
     openSlotsModal,
     closeSlotsModal,
     openTransferModal,
-    closeTransferModal
+    closeTransferModal,
+    openConfirmModal,
+    closeConfirmModal,
+    openCopyTextModal,
+    closeCopyTextModal
   };
 })(window);

@@ -3218,6 +3218,7 @@
     GameState.events = null;
     GameState.competition = null;
     GameState.pendingTrainingResults = [];
+    GameState.hasShownTrialClear = false;
     delete GameState._summaryNetIncome;
     delete GameState.savedAt;
     STAGE = null;
@@ -3422,6 +3423,9 @@
   }
 
   function initAudio() {
+    if (window.DXBgm && !window.__MADORI_GATE_LOCKED__ && soundEnabled && typeof window.DXBgm.unlock === 'function') {
+      window.DXBgm.unlock();
+    }
     if (synth || !window.Tone) return;
     try {
       synth = new Tone.PolySynth(Tone.Synth, {
@@ -3954,21 +3958,30 @@
   }
 
   function playSound(type) {
-    if (!soundEnabled || !synth) return;
+    if (!soundEnabled || !window.Tone || window.__MADORI_GATE_LOCKED__) return;
+    if (!synth) initAudio();
+    if (!synth) return;
     try {
       if (Tone.context.state !== 'running') Tone.start();
       const now = Tone.now();
-      if      (type === 'place')  synth.triggerAttackRelease(['C5','G5'], '16n', now);
-      else if (type === 'rotate') synth.triggerAttackRelease('E5', '32n', now);
-      else if (type === 'error')  synth.triggerAttackRelease('F3', '16n', now);
-      else if (type === 'clear')  synth.triggerAttackRelease(['C4','G4','C5','E5'], '8n', now);
-      else if (type === 'combo')  synth.triggerAttackRelease(['D5','F#5','A5'], '16n', now);
-      else if (type === 'reveal') synth.triggerAttackRelease(['G3','C4','E4','G4'], '4n', now);
+      // 秒指定に統一して BGM の BPM 変更（Tone.Transport.bpm）の影響を受けないようにする
+      if      (type === 'tap')    synth.triggerAttackRelease('A5', 0.032, now, 0.48);
+      else if (type === 'coin') {
+        synth.triggerAttackRelease('B5', 0.075, now, 0.70);
+        synth.triggerAttackRelease('E6', 0.21, now + 0.065, 0.75);
+      }
+      else if (type === 'place')  synth.triggerAttackRelease(['C5','G5'], 0.125, now);
+      else if (type === 'rotate') synth.triggerAttackRelease('E5', 0.0625, now);
+      else if (type === 'error')  synth.triggerAttackRelease('F3', 0.125, now);
+      else if (type === 'clear')  synth.triggerAttackRelease(['C4','G4','C5','E5'], 0.25, now);
+      else if (type === 'combo')  synth.triggerAttackRelease(['D5','F#5','A5'], 0.125, now);
+      else if (type === 'reveal') synth.triggerAttackRelease(['G3','C4','E4','G4'], 0.5, now);
       else if (type === 'fanfare') {
-        synth.triggerAttackRelease(['C4','G4','C5'], '8n', now);
-        synth.triggerAttackRelease(['E4','G4','E5'], '8n', now + 0.16);
-        synth.triggerAttackRelease(['G4','C5','G5'], '8n', now + 0.32);
-        synth.triggerAttackRelease(['C5','E5','G5','C6'], '2n', now + 0.50);
+        if (window.DXBgm && typeof window.DXBgm.duck === 'function') window.DXBgm.duck(1.7, -10);
+        synth.triggerAttackRelease(['C4','G4','C5'], 0.25, now);
+        synth.triggerAttackRelease(['E4','G4','E5'], 0.25, now + 0.16);
+        synth.triggerAttackRelease(['G4','C5','G5'], 0.25, now + 0.32);
+        synth.triggerAttackRelease(['C5','E5','G5','C6'], 1.0, now + 0.50);
       }
     } catch(e) {}
   }
@@ -3981,6 +3994,9 @@
       el.style.color = soundEnabled ? '' : 'var(--c-text3)';
     });
     if (soundEnabled) initAudio();
+    if (window.DXBgm && typeof window.DXBgm.setMuted === 'function') {
+      window.DXBgm.setMuted(!soundEnabled);
+    }
   }
 
   /* ============================================================
@@ -4069,6 +4085,19 @@
       } else if (typeof window.PixelRenderer.stopMissionSelectIdle === 'function') {
         window.PixelRenderer.stopMissionSelectIdle();
       }
+    }
+    if (window.DXBgm && typeof window.DXBgm.setScene === 'function') {
+      const stageVariant = (window._inFreeMode || (STAGE && STAGE.freeMode))
+        ? 'free'
+        : (STAGE && STAGE.competition)
+          ? 'competition'
+          : (STAGE && STAGE.renovation)
+            ? 'renovation'
+            : 'normal';
+      window.DXBgm.setScene(name, {
+        variant: (name === 'game' || name === 'result') ? stageVariant : 'normal',
+        clearOverlays: ['tour']
+      });
     }
   }
 
@@ -6775,7 +6804,9 @@ filled ? `border:1.5px solid ${style.border};` : ''}">`;
 
     if (textEl) {
       const hasSel = (selectedSlot !== null && !!draftSlots[selectedSlot]);
-      if (hasSel) {
+      if (window._inFreeMode && window.DXFreeMode && window.DXFreeMode.isEraseMode && window.DXFreeMode.isEraseMode()) {
+        textEl.textContent = '🧹 消去したい部屋をタップ';
+      } else if (hasSel) {
         textEl.textContent = '玄関の隣の明るいマスをタップ';
       } else if (STAGE && STAGE.renovation) {
         textEl.textContent = '🔨「解体」で古い部屋を壊すか、カードを選んで増改築';

@@ -209,6 +209,7 @@
     if (ev.pendingChoiceEvent === undefined) ev.pendingChoiceEvent = null;
     if (ev.pendingBailout === undefined) ev.pendingBailout = null;
     if (ev.pendingAward === undefined) ev.pendingAward = null;
+    if (ev.pendingTrueEnding === undefined) ev.pendingTrueEnding = false;
     return ev;
   }
 
@@ -695,7 +696,10 @@
       categories: awards.filter(a => !a.isRival).map(a => a.category)
     });
     if (global.DXTrophy && typeof global.DXTrophy.checkAndUnlock === 'function') {
-      global.DXTrophy.checkAndUnlock(state, { suppressEndingModal: true });
+      const tRes = global.DXTrophy.checkAndUnlock(state, { suppressEndingModal: true });
+      if (tRes && tRes.triggeredTrueEnding) {
+        ev.pendingTrueEnding = true;
+      }
     }
     return result;
   }
@@ -1105,6 +1109,13 @@
     const ev = ensureEventsState(state);
     const done = () => {
       if (typeof o.onAllDone === 'function') o.onAllDone();
+      if (ev && ev.pendingTrueEnding) {
+        ev.pendingTrueEnding = false;
+        if (deps && typeof deps.saveGame === 'function') deps.saveGame();
+        if (typeof global.openEndingModal === 'function') {
+          setTimeout(() => global.openEndingModal(true), 250);
+        }
+      }
     };
 
     const runStep4Choice = () => {

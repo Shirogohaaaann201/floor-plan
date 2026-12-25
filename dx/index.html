@@ -8,12 +8,16 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#1e293b">
   <meta name="description" content="壁・部屋・ドア・動線で間取り図を構築するパズルゲーム。不動産チラシ風のリザルトを楽しもう！">
-  <title>マドリビルダー DX 〜間取り図パズル〜 v1.22</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Lilita+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
-  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js"></script>
-  <link rel="stylesheet" href="style.css?v=s8">
+  <title>マドリビルダー DX 〜間取り図パズル〜 v1.00</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="vendor/fonts/fonts.css?v=v100">
+  <link rel="stylesheet" href="vendor/phosphor/bold/style.css?v=v100">
+  <link rel="stylesheet" href="vendor/phosphor/fill/style.css?v=v100">
+  <script src="vendor/tone/Tone.min.js?v=v100"></script>
+  <link rel="stylesheet" href="style.css?v=v101">
 
 </head>
 
@@ -122,7 +126,7 @@
         </div>
 
         <footer class="title-footer">
-          <span class="title-version-text">マドリビルダー DX v1.22</span>
+          <span class="title-version-text">マドリビルダー DX v1.00</span>
         </footer>
       </div>
     </div>
@@ -1009,7 +1013,7 @@
                 <i class="ph-bold ph-map-pin"></i> 敷地のルール（白マス・✕マス・隣接）
               </div>
               <div class="help-wiki-body">
-                ・<strong>白いマス</strong>：通常の建築可能エリア。提供敷地を無駄なく使い切る（<strong>建ぺい率 80%以上</strong>、90/95/100%でさらに高評価＋5%まで加点）ほど満足度が上がり、荒地管理費も防げます。<br>
+                ・<strong>白いマス</strong>：通常の建築可能エリア。提供敷地を無駄なく使い切る（<strong>建ぺい率 Normal/Hard 80%以上・Easy 75%以上</strong>、90/95/100%でさらに高評価＋5%まで加点）ほど満足度が上がり、荒地管理費も防げます。<br>
                 ・<strong>網掛け✕マス（敷地外・障害物）</strong>：隣地・中庭・道路などの<strong>建築不可エリア</strong>です。変形地や中庭を避けて間取りを組みましょう。<br>
                 ・<strong>隣接必須（飛び地NG）</strong>：どのピースも、玄関か既に置いた部屋・廊下に<strong>1辺でも接していないと配置できません</strong>。
               </div>
@@ -1021,7 +1025,7 @@
               </div>
               <div class="help-wiki-body">
                 建物を囲う<strong>最小の長方形の内側</strong>にできた空きマス（✕マスは除外）が、自動的に緑枠の<strong>「庭」</strong>として認識されます。<br>
-                ・庭付き依頼や自然立地（公園・海・桜）の案件では、緑枠内の庭も<strong>敷地の35%まで活用率に加算</strong>されます（枠外の空き地は砂利の未活用地扱い）。<br>
+                ・庭付き依頼や自然立地（公園・海・桜）の案件では、緑枠内の庭も<strong>敷地の Normal/Hard 35%・Easy 45% まで活用率に加算</strong>されます（枠外の空き地は砂利の未活用地扱い）。<br>
                 ※ 庭には<strong>毎月 0.05万/マス</strong>、枠外に放置した未活用の空き地には<strong>毎月 0.08万/マス</strong>の維持費がかかります。
               </div>
             </div>
@@ -1095,7 +1099,7 @@
               </div>
               <div class="help-wiki-body">
                 ・<strong>山札の2周目以降</strong>：山札を引き切って捨て札を戻すと、建築費が<strong>2周目 +25% / 3周目以降 +50%</strong>になります（割増率は<strong>引いた時点</strong>で固定／左上の「山札」ボタンで残り内訳を確認可能）。<br>
-                ・<strong>もう一度設計／諦める</strong>：結果画面の「もう一度設計」は着工前の資金に戻して再設計（通常2回、設備「再設計保険」で最大4回）。<strong>「諦める」</strong>も建築費は戻りますが、<strong>1ヶ月が経過</strong>（月次収支・給与・返済が発生）し依頼一覧3件が入れ替わります。<br>
+                ・<strong>もう一度設計／諦める</strong>：結果画面の「もう一度設計」は着工前の資金に戻して再設計（通常2回、設備「再設計保険」で最大4回）。<strong>「諦める」</strong>は建築費の元本は戻りますが、諸経費や撤去費・難易度に応じた違約金が差し引かれ（確認モーダルで内訳表示）、<strong>1ヶ月が経過</strong>（月次収支・給与・返済が発生）し依頼一覧3件が入れ替わります。<br>
                 ・<strong>依頼詳細・コンボ確認</strong>：画面上の要望バー（「詳細」）タップで達成状況と発生コンボを確認できます。
               </div>
             </div>
@@ -1154,7 +1158,7 @@
                 <i class="ph-bold ph-buildings"></i> オフィス移転割引と営業・ブランド・設備投資
               </div>
               <div class="help-wiki-body">
-                ・<strong>ゲーム目標</strong>：オフィスを移転して<strong>Rank 5「本社自社ビル」</strong>へ到達し、さらに最高峰コンペ<strong>「4大大会 全4冠（金賞制覇）」を達成するとゲームクリア</strong>となります（クリア後もエンドレス継続可）。「施工実績・設計品質・累計家賃」で移転費が大幅割引され、各コンペ実績を満たすと上位オフィスや4大大会が解放されます。<br>
+                ・<strong>ゲーム目標</strong>：オフィスを移転して<strong>Rank 5「本社自社ビル」</strong>へ到達し、さらに最高峰コンペ<strong>「4大大会 全4冠（金賞制覇）」を達成するとゲームクリア</strong>となります（クリア後もエンドレス継続可）。<strong>Hard</strong>ではさらに「無借金経営・年間最優秀設計賞」を加えた<strong>4大偉業達成で真エンディング</strong>に到達します。「施工実績・設計品質・累計家賃」で移転費が大幅割引され、各コンペ実績を満たすと上位オフィスや4大大会が解放されます。<br>
                 ・<strong>営業力（Lv1〜5）</strong>：設計時の成約家賃が <strong>最大 +25%</strong> 上昇＋空室再入居率 <strong>+2% × (Lv-1)（最大 +8%）</strong>。<br>
                 ・<strong>ブランド（Lv1〜5）</strong>：ファミリー・豪邸案件の出現率UP＋<strong>銀行融資枠 +200万 × (Lv-1)（最大 +800万）</strong>＋空室再入居率 <strong>+3% × (Lv-1)（最大 +12%）</strong>。
               </div>
@@ -1198,13 +1202,25 @@
                 → スキップ中に<strong>退去・再入居・当座貸越／緊急融資・月末イベント・年末アワード・研修結果・倒産</strong>が発生した月、および<strong>12月（年末／年越し）</strong>到達時に自動的に停止します。
               </div>
             </div>
+
+            <div id="wiki-card-dx-modes" class="help-wiki-card highlight-sky">
+              <div class="help-wiki-title" style="color:#0284c7;">
+                <i class="ph-bold ph-sliders-horizontal"></i> DX版：セーブ・難易度・フリーモード
+              </div>
+              <div class="help-wiki-body">
+                ・<strong>3スロットセーブ</strong>：最大3つの会社データを保存可能。<strong>コンボ図鑑・家具図鑑・トロフィー・フリーモードの設計図</strong>は全スロット共通で記録されます。<br>
+                ・<strong>データ引き継ぎ</strong>：タイトル画面や下部「データ管理」から、<strong>JSONファイル保存／引き継ぎコード（MDXZ1）</strong>でバックアップや別環境への移行ができます。<br>
+                ・<strong>難易度3段階</strong>：新規開始時に <strong>Easy / Normal / Hard</strong> を選択可能（目標活用率・維持費・逆風市況・コンペ難易度・撤退コストなどが変化）。<br>
+                ・<strong>フリーモード</strong>：資金・手札制限なしで自由に間取りを組めるクリエイティブ機能です（図鑑・トロフィー・経営記録には影響しません）。最大20件の設計図を保存してツアー・チラシ画像保存も楽しめます。
+              </div>
+            </div>
           </div>
 
         </div>
 
         <div style="flex-shrink:0; margin-top:10px; padding-top:8px; border-top:1px solid #cbd5e1; display:flex; flex-direction:column; gap:8px;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:10.5px; color:#64748b; font-weight:bold;">
-            <span>マドリビルダー DX v1.22</span>
+            <span>マドリビルダー DX v1.00</span>
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
               <button id="btn-replay-tutorial-footer" type="button" style="background:none; border:none; padding:3px 2px; color:#0284c7; font-size:10.5px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:3px; text-decoration:underline; text-underline-offset:2px;">
                 <i class="ph-bold ph-graduation-cap"></i> チュートリアル
@@ -2067,20 +2083,33 @@
   <script src="furniture_catalog.js?v=a3e"></script>
   <script src="dx_stage2.js?v=d5"></script>
   <script src="dx_stage3.js?v=d2"></script>
-  <script src="dx_deck.js?v=d1"></script>
+  <script src="dx_deck.js?v=v103"></script>
   <script src="dx_staff.js?v=b2b"></script>
   <script src="dx_rivals.js?v=r1"></script>
-  <script src="dx_events.js?v=d5"></script>
+  <script src="dx_events.js?v=v102"></script>
   <script src="dx_competition.js?v=d5"></script>
   <script src="pixel_env.js?v=env11"></script>
   <script src="pixel_renderer.js?v=dir4"></script>
   <script src="pixel_office.js?v=t1"></script>
-  <script src="dx_save.js?v=s1"></script>
-  <script src="dx_difficulty.js?v=s2"></script>
+  <script src="dx_save.js?v=v102"></script>
+  <script src="dx_difficulty.js?v=v103"></script>
   <script src="dx_trophy.js?v=s3"></script>
-  <script src="dx_freemode.js?v=s5"></script>
+  <script src="dx_freemode.js?v=v101"></script>
   <script src="dx_title.js?v=s8"></script>
-  <script src="game-1.js?v=s1"></script>
-  <script src="game-2.js?v=s5"></script>
+  <script src="dx_bgm_data.js?v=bgm1"></script>
+  <script src="dx_bgm.js?v=bgm1"></script>
+  <script src="game-1.js?v=v103"></script>
+  <script src="game-2.js?v=v102"></script>
+  <script src="game-3.js?v=v103"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      const h = location.hostname;
+      if (location.protocol === 'https:' || h === 'localhost' || h === '127.0.0.1') {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    }
+  </script>
 </body>
 </html>

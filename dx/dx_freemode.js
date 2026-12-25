@@ -201,6 +201,7 @@
       eraseMode = !eraseMode;
       syncFreeToolbar();
       if (eraseMode && deps && deps.clearPlacementSelection) deps.clearPlacementSelection();
+      if (typeof syncHintOverlay === 'function') syncHintOverlay(false);
       if (deps && deps.showFloatingText) {
         deps.showFloatingText(eraseMode ? '🧹 消したい部屋をタップしてください' : '建築モードに戻りました', eraseMode ? '#be123c' : '#0284c7');
       }
@@ -333,10 +334,13 @@
     syncFreeToolbar();
     renderPalettePieces();
     requestAnimationFrame(() => {
-      const sel = document.querySelector('#fm-piece-strip .fm-piece-btn.is-selected');
-      if (sel && typeof sel.scrollIntoView === 'function') {
-        sel.scrollIntoView({ block: 'nearest', inline: 'center' });
+      const strip = document.getElementById('fm-piece-strip');
+      const sel = strip ? strip.querySelector('.fm-piece-btn.is-selected') : null;
+      if (strip && sel) {
+        const targetLeft = sel.offsetLeft - Math.max(0, (strip.clientWidth - sel.clientWidth) * 0.5);
+        strip.scrollLeft = Math.max(0, targetLeft);
       }
+      if (typeof syncAppViewport === 'function') syncAppViewport();
     });
     const mbt = document.getElementById('mission-banner-text');
     if (mbt) mbt.textContent = `🎨 フリー設計：${currentBpTitle}（${stageObj.lotName}）`;

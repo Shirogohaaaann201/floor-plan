@@ -58,7 +58,7 @@
       height: var(--app-height, 100dvh);
       overflow: hidden;
       overscroll-behavior: none;
-      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       background: var(--c-bg);
       color: var(--c-text);
       touch-action: manipulation;
@@ -103,7 +103,7 @@
       display: inline-flex; align-items: center; justify-content: center;
       gap: 6px; padding: 10px 18px;
       border: none; border-radius: var(--r-md);
-      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       font-weight: 700; font-size: 13px; cursor: pointer;
       transition: filter 0.15s, transform 0.1s;
     }
@@ -826,7 +826,7 @@
       border: 1px solid #94a3b8;
       background: #f1f5f9;
       color: #475569;
-      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       font-size: 8.5px;
       font-weight: 800;
       line-height: 1.2;
@@ -1351,7 +1351,9 @@
         grid-area: footer;
         height: 100%;
         min-height: 0;
+        min-width: 0;
         overflow-y: auto;
+        overflow-x: hidden;
         border-top: none;
         border-left: 2px solid #1e293b;
         border-right: 1px solid rgba(30, 41, 59, 0.14);
@@ -1488,7 +1490,7 @@
       border: 2px solid #1e293b;
       background: #fffdf7;
       color: #0f172a;
-      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       font-size: 12px;
       font-weight: 800;
       white-space: nowrap;
@@ -1603,7 +1605,7 @@
       border: 1.5px solid #0284c7;
       background: #e0f2fe;
       color: #0c4a6e;
-      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       font-size: 10.5px;
       font-weight: 800;
       line-height: 1.2;
@@ -1798,7 +1800,7 @@
       flex-shrink: 0;
       padding: 4px 9px;
       border-radius: 999px;
-      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       font-size: 10.5px;
       font-weight: 800;
       cursor: pointer;
@@ -1821,7 +1823,7 @@
       border: 1px solid rgba(251, 191, 36, 0.55);
       background: rgba(30, 41, 59, 0.95);
       color: #fde68a;
-      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       font-size: 10px;
       line-height: 1.25;
       font-weight: 700;
@@ -3973,7 +3975,7 @@
       border: 2px solid #1e293b;
       background: #fffdf7;
       color: #1e293b;
-      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       font-size: 12px;
       font-weight: 900;
       display: inline-flex;
@@ -4033,7 +4035,7 @@
       font-weight: 400;
     }
     .title-logo-svg.is-fallback-font #title-logo-layers text {
-      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       font-weight: 900;
     }
     .title-logo-mascot {
@@ -4142,7 +4144,7 @@
       border: 2px solid #1e293b;
       background: rgba(255, 253, 247, 0.92);
       color: #0f172a;
-      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       font-size: 11px;
       font-weight: 800;
       cursor: pointer;
@@ -4209,7 +4211,7 @@
     }
     .title-btn {
       width: 100%;
-      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       font-weight: 900;
       border: 2.5px solid #1e293b;
       border-radius: 12px;
@@ -4941,7 +4943,7 @@
       justify-content: center;
       gap: 5px;
       padding: 8px;
-      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       font-size: 12.5px;
       font-weight: 900;
       color: #475569;
@@ -4971,7 +4973,7 @@
     .save-select {
       width: 100%;
       padding: 8px 10px;
-      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       font-size: 12px;
       font-weight: 700;
       color: #0f172a;
@@ -5318,6 +5320,9 @@
       flex-direction: column;
       gap: 6px;
       width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
     }
     .fm-top-actions {
       display: grid;
@@ -5348,7 +5353,7 @@
     .fm-cat-btn {
       flex: 0 0 auto;
       padding: 4px 8px;
-      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       font-size: 10px;
       font-weight: 800;
       color: #475569;
@@ -5363,9 +5368,12 @@
       border-color: #1e293b;
     }
     .fm-piece-strip {
+      position: relative;
       display: flex;
       gap: 6px;
       overflow-x: auto;
+      min-width: 0;
+      max-width: 100%;
       padding: 2px 1px 5px;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: thin;

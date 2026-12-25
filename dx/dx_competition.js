@@ -2008,6 +2008,9 @@
 
     modal.style.display = 'flex';
     bodyEl.scrollTop = 0;
+    if (global.DXBgm && typeof global.DXBgm.enterOverlay === 'function') {
+      global.DXBgm.enterOverlay('award', { variant: 'competition' });
+    }
     callSound(res.rank === 'none' ? 'error' : 'clear');
   }
 
@@ -2016,6 +2019,9 @@
     const modal = document.getElementById('comp-award-modal');
     if (modal) modal.style.display = 'none';
     _pendingAwardNextFn = null;
+    if (global.DXBgm && typeof global.DXBgm.exitOverlay === 'function') {
+      global.DXBgm.exitOverlay('award');
+    }
     if (typeof fn === 'function') fn();
   }
 

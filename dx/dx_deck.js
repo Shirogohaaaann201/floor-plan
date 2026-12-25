@@ -1574,10 +1574,11 @@
       }
       for (const lp of lockedCandidates) {
         const cells = countCells(lp.shape);
+        const isTrialPiece = Boolean(window.DXDifficulty && window.DXDifficulty.isTrialLockedPiece && window.DXDifficulty.isTrialLockedPiece(lp));
         cardsHtml += `
-          <div style="display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:5px 4px; border-radius:6px; background:rgba(15,23,42,0.35); border:1px dashed rgba(148,163,184,0.2); opacity:0.55; min-height:70px;">
+          <div style="display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:5px 4px; border-radius:6px; background:rgba(15,23,42,0.35); border:1px dashed ${isTrialPiece ? 'rgba(245,158,11,0.45)' : 'rgba(148,163,184,0.2)'}; opacity:0.65; min-height:70px;">
             <div style="width:100%; display:flex; justify-content:space-between; font-size:8px; color:#f59e0b;">
-              <span>🔒${lp.unlockCost}万</span><span style="color:#94a3b8;">${cells}ﾏｽ</span>
+              <span>${isTrialPiece ? '🔒完全版' : `🔒${lp.unlockCost}万`}</span><span style="color:#94a3b8;">${cells}ﾏｽ</span>
             </div>
             <div style="margin:2px 0; min-height:22px; display:flex; align-items:center; justify-content:center;">
               ${renderMiniShapeSafe(lp, 5)}

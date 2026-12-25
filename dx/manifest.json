@@ -1,0 +1,32 @@
+{
+  "name": "マドリビルダー DX 〜間取り図パズル〜",
+  "short_name": "マドリビルダーDX",
+  "description": "壁・部屋・ドア・動線で間取り図を構築し、不動産会社を育てる2.5Dドット絵パズル＆経営ゲーム。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#dbe8f3",
+  "theme_color": "#1e293b",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

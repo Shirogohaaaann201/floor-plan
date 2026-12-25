@@ -4866,11 +4866,24 @@
     if (replayBtn) replayBtn.style.display = 'none';
     setTourSpeed(tourSpeed);
     modal.style.display = 'flex';
+    if (window.DXBgm && typeof window.DXBgm.enterOverlay === 'function') {
+      const tourVariant = isCompTour
+        ? 'competition'
+        : ((window._inFreeMode || (stageObj && stageObj.freeMode)) ? 'free' : 'normal');
+      window.DXBgm.enterOverlay('tour', { variant: tourVariant });
+    }
 
     const closeAndFinish = () => {
       stopActiveTour();
       modal.style.display = 'none';
-      if (typeof onFinish === 'function') onFinish();
+      if (typeof onFinish === 'function') {
+        onFinish();
+        if (window.DXBgm && typeof window.DXBgm.hasOverlay === 'function' && window.DXBgm.hasOverlay('tour')) {
+          window.DXBgm.exitOverlay('tour');
+        }
+      } else if (window.DXBgm && typeof window.DXBgm.exitOverlay === 'function') {
+        window.DXBgm.exitOverlay('tour');
+      }
     };
 
     if (finishBtn) {

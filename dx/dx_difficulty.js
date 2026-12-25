@@ -184,6 +184,36 @@
     return getProfile(gs).rank3PromoRule === 'easy';
   }
 
+  const TRIAL_LOCKED_PIECE_IDS = new Set([
+    'room-23',   // 洋室(中6) 220万
+    'room-wa2',  // 和室(中6) 240万
+    'bath-wide', // 大型浴室(4) 260万
+    'ldk-23',    // 大型LDK(6) 300万
+    'ldk-33'     // 特大LDK(9) 350万
+  ]);
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .split('&').join('&amp;')
+      .split('<').join('&lt;')
+      .split('>').join('&gt;')
+      .split('"').join('&quot;')
+      .split("'").join('&#39;');
+  }
+
+  function getStoreUrl() {
+    return (typeof global.MADORI_STORE_URL === 'string' && global.MADORI_STORE_URL.trim())
+      ? global.MADORI_STORE_URL.trim()
+      : '';
+  }
+
+  function isTrialLockedPiece(pieceOrId) {
+    if (!isTrialEdition()) return false;
+    if (typeof pieceOrId === 'string') return TRIAL_LOCKED_PIECE_IDS.has(pieceOrId);
+    if (!pieceOrId || typeof pieceOrId !== 'object') return false;
+    return TRIAL_LOCKED_PIECE_IDS.has(pieceOrId.id) || (Number(pieceOrId.unlockCost) || 0) >= 220;
+  }
+
   function isTrialLockedRank(targetLv) {
     return isTrialEdition() && targetLv >= 3; // Rank 4-5 locked in trial
   }
@@ -291,8 +321,41 @@
             <span>完全版で開放される要素です</span>
           </div>
           <div id="trial-upsell-body" class="save-panel-desc" style="text-align:left; background:#fffbeb; border:1.5px solid #f59e0b; border-radius:10px; padding:10px 12px; margin-bottom:12px;"></div>
-          <button id="btn-trial-upsell-close" type="button" class="title-btn title-btn--primary" style="width:100%; padding:10px;">
+          <button id="btn-trial-upsell-store" type="button" class="title-btn title-btn--primary" style="width:100%; padding:10px; margin-bottom:8px; display:none;">
+            <span class="title-btn-main"><i class="ph-bold ph-shopping-bag"></i> 完全版をチェックする</span>
+          </button>
+          <button id="btn-trial-upsell-close" type="button" class="title-btn title-btn--cream" style="width:100%; padding:10px;">
             <span class="title-btn-main">とじる</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 体験版クリア記念モーダル（Rank 3 到達時） -->
+      <div id="trial-clear-modal" class="title-modal-overlay" style="display:none; z-index:346;">
+        <div class="save-modal-card" style="max-width:366px; text-align:center;" role="dialog" aria-modal="true" aria-labelledby="trial-clear-title">
+          <div style="font-size:34px; margin-bottom:2px;">🎉</div>
+          <div id="trial-clear-title" class="title-continue-heading" style="justify-content:center; padding-right:0; margin-bottom:2px;">
+            <span>体験版クリア！</span>
+          </div>
+          <div style="font-size:12px; font-weight:800; color:#047857; margin-bottom:10px;">
+            Rank 3「駅前オフィス」到達おめでとうございます！
+          </div>
+          <div id="trial-clear-stats" style="text-align:left; background:#f0fdf4; border:1.5px solid #34d399; border-radius:10px; padding:9px 12px; margin-bottom:9px; font-size:11.5px; line-height:1.65; color:#0f172a;"></div>
+          <div style="text-align:left; background:#fffbeb; border:1.5px solid #f59e0b; border-radius:10px; padding:9px 12px; margin-bottom:11px; font-size:11px; line-height:1.55; color:#1e293b;">
+            <div style="font-weight:900; color:#b45309; margin-bottom:4px;">👑 完全版で開放される要素</div>
+            ・<strong>Normal / Hard 難易度</strong>（Hard真エンディング対応）<br>
+            ・<strong>Rank 4〜5 オフィス移転</strong>＆<strong>上級・4大大会</strong><br>
+            ・<strong>上位大型ピース5種</strong>（洋室中6 / 和室中6 / 大型浴室4 / 大型LDK6 / 特大LDK9）<br>
+            ・<strong>フリーモード</strong>（自由設計・設計図20件保存）
+          </div>
+          <button id="btn-trial-clear-export" type="button" class="title-btn title-btn--primary" style="width:100%; padding:10px; margin-bottom:7px; background:linear-gradient(135deg,#10b981,#059669); border-color:#065f46; color:#fff;">
+            <span class="title-btn-main"><i class="ph-bold ph-floppy-disk"></i> セーブデータを書き出す（完全版へ引き継ぎ）</span>
+          </button>
+          <button id="btn-trial-clear-store" type="button" class="title-btn title-btn--primary" style="width:100%; padding:10px; margin-bottom:7px; display:none;">
+            <span class="title-btn-main"><i class="ph-bold ph-shopping-bag"></i> 完全版をチェックする</span>
+          </button>
+          <button id="btn-trial-clear-continue" type="button" class="title-btn title-btn--cream" style="width:100%; padding:9px;">
+            <span class="title-btn-main" style="font-size:12px;">このまま体験版で遊び続ける（Rank 3上限）</span>
           </button>
         </div>
       </div>
@@ -323,9 +386,35 @@
       if (typeof cb === 'function') cb();
     });
 
+    document.getElementById('btn-trial-upsell-store')?.addEventListener('click', () => {
+      playTap();
+      const url = getStoreUrl();
+      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    });
     document.getElementById('btn-trial-upsell-close')?.addEventListener('click', () => { playTap(); closeTrialUpsell(); });
     document.getElementById('trial-upsell-modal')?.addEventListener('click', (e) => {
       if (e.target && e.target.id === 'trial-upsell-modal') { playTap(); closeTrialUpsell(); }
+    });
+
+    document.getElementById('btn-trial-clear-export')?.addEventListener('click', () => {
+      playTap();
+      closeTrialClearModal();
+      if (global.DXSave && typeof global.DXSave.openTransferModal === 'function') {
+        const slotNo = (typeof global.DXSave.getActiveSlot === 'function') ? global.DXSave.getActiveSlot() : 1;
+        global.DXSave.openTransferModal({ mode: 'export', target: slotNo });
+      }
+    });
+    document.getElementById('btn-trial-clear-store')?.addEventListener('click', () => {
+      playTap();
+      const url = getStoreUrl();
+      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    });
+    document.getElementById('btn-trial-clear-continue')?.addEventListener('click', () => {
+      playTap();
+      closeTrialClearModal();
+    });
+    document.getElementById('trial-clear-modal')?.addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'trial-clear-modal') { playTap(); closeTrialClearModal(); }
     });
   }
 
@@ -334,19 +423,56 @@
     const body = document.getElementById('trial-upsell-body');
     if (body) {
       body.innerHTML = `
-        <strong>${featureText || 'このモード・コンテンツ'}</strong>は、マドリビルダー DX <strong>完全版</strong>でお楽しみいただけます。<br><br>
+        <strong>${escapeHtml(featureText || 'このモード・コンテンツ')}</strong>は、マドリビルダー DX <strong>完全版</strong>でお楽しみいただけます。<br><br>
         ・<strong>Normal / Hard 難易度</strong>（真エンディング対応）<br>
         ・<strong>Rank 4〜5 オフィス移転</strong>＆<strong>上級・4大大会</strong><br>
+        ・<strong>上位大型ピース5種</strong>（洋室中6・和室中6・大型浴室4・大型LDK6・特大LDK9）<br>
         ・<strong>フリーモード（自由設計）</strong>＆設計図保存<br><br>
         ※ 体験版のセーブデータ・図鑑は「データ管理」のJSONファイルまたは引き継ぎコードで完全版へそのまま引き継げます。
       `;
     }
+    const storeBtn = document.getElementById('btn-trial-upsell-store');
+    if (storeBtn) storeBtn.style.display = getStoreUrl() ? 'flex' : 'none';
     const modal = document.getElementById('trial-upsell-modal');
     if (modal) modal.style.display = 'flex';
   }
 
   function closeTrialUpsell() {
     const modal = document.getElementById('trial-upsell-modal');
+    if (modal) modal.style.display = 'none';
+  }
+
+  function openTrialClearModal() {
+    ensureModals();
+    const gs = gsRef();
+    const statsEl = document.getElementById('trial-clear-stats');
+    if (statsEl) {
+      const coName = escapeHtml((gs && gs.companyName) || '焼飯不動産');
+      const monthRaw = (gs && gs.month) || 1;
+      const monthText = (deps && typeof deps.formatCalendarMonth === 'function')
+        ? deps.formatCalendarMonth(monthRaw)
+        : `${monthRaw}ヶ月目`;
+      const clearedCnt = (gs && gs.stats && Number(gs.stats.lifetimeClearedMissions)) || 0;
+      const comboFound = (deps && typeof deps.getComboFound === 'function') ? deps.getComboFound() : 0;
+      const comboTotal = (deps && typeof deps.getComboTotal === 'function') ? deps.getComboTotal() : 46;
+      const furnFound = (deps && typeof deps.getFurnitureFound === 'function') ? deps.getFurnitureFound() : 0;
+      const furnTotal = (deps && typeof deps.getFurnitureTotal === 'function') ? deps.getFurnitureTotal() : 78;
+      statsEl.innerHTML = `
+        <div>🏢 社名：<strong>${coName}</strong></div>
+        <div>📅 到達年月：<strong>${escapeHtml(monthText)}</strong> ／ 累計施工：<strong>${clearedCnt}件</strong></div>
+        <div>📖 コンボ図鑑：<strong>${comboFound}/${comboTotal}種</strong> ／ 家具図鑑：<strong>${furnFound}/${furnTotal}種</strong></div>
+      `;
+    }
+    const storeBtn = document.getElementById('btn-trial-clear-store');
+    if (storeBtn) storeBtn.style.display = getStoreUrl() ? 'flex' : 'none';
+    const modal = document.getElementById('trial-clear-modal');
+    if (modal) modal.style.display = 'flex';
+    if (deps && typeof deps.initAudio === 'function') deps.initAudio();
+    if (deps && typeof deps.playSound === 'function') deps.playSound('fanfare');
+  }
+
+  function closeTrialClearModal() {
+    const modal = document.getElementById('trial-clear-modal');
     if (modal) modal.style.display = 'none';
   }
 
@@ -489,12 +615,16 @@
     isRank3Shortened,
     isTrialLockedRank,
     isTrialLockedCompTier,
+    isTrialLockedPiece,
+    getStoreUrl,
     calcGiveupPenalty,
     renderDiffBadgeHtml,
     openSelectModal,
     closeSelectModal,
     confirmGiveup,
     openTrialUpsell,
-    closeTrialUpsell
+    closeTrialUpsell,
+    openTrialClearModal,
+    closeTrialClearModal
   };
 })(window);
